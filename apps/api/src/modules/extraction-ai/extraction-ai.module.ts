@@ -6,8 +6,6 @@ import { CostCapService } from './cost-cap.service.js';
 import { ReparseService } from './reparse.service.js';
 import { ConfidenceCalculator } from './confidence.calculator.js';
 import { AiParseProcessor } from './ai-parse.processor.js';
-import { OpenAIAdapter } from './adapters/openai.adapter.js';
-import { AnthropicAdapter } from './adapters/anthropic.adapter.js';
 import { GeminiAdapter } from './adapters/gemini.adapter.js';
 import { EvalRunner } from './eval/runner.js';
 import { EXTRACTION_PORT, localExtractionAdapter } from './adapters/local.js';
@@ -15,17 +13,13 @@ import { EXTRACTION_PORT, localExtractionAdapter } from './adapters/local.js';
 /**
  * S10 EXTRACTION-AI-SERVICE — NestJS module.
  *
- * Exports:
- *   - ExtractionService: bound directly (within-module use)
- *   - EXTRACTION_PORT: bound via local adapter for sibling modules
- *     (S9 enqueues on raw_email.received, S11 calls reparse, S13 reads
- *     monthly cost).
+ * Single provider: Google Gemini (free 1500 req/day tier).
+ * Falls back to deterministic mock JSON when GEMINI_API_KEY is empty
+ * (handled inside GeminiAdapter via LLM_PROVIDER=stub or missing key).
  *
- * Heavy stubs:
- *   - OpenAIAdapter / AnthropicAdapter return mock structured JSON
- *     (TASK-080 wires the real SDKs).
- *   - AiParseProcessor is defined but not registered with BullMQ yet
- *     (TASK-081 adds `@Processor('ai-parse')` + `BullModule.registerQueue`).
+ * OpenAI / Anthropic adapters were removed — both require paid API
+ * access. If you ever need them back, recreate the adapter file
+ * implementing LlmClient from adapters/types.ts and register here.
  */
 @Module({
   controllers: [ExtractionRulesController, ExtractionRunsController],
@@ -34,8 +28,6 @@ import { EXTRACTION_PORT, localExtractionAdapter } from './adapters/local.js';
     CostCapService,
     ReparseService,
     ConfidenceCalculator,
-    OpenAIAdapter,
-    AnthropicAdapter,
     GeminiAdapter,
     AiParseProcessor,
     EvalRunner,

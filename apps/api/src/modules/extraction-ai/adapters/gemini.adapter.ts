@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION } from '../prompts/system-prompt.js';
 import { buildUserPrompt, type UserPromptInput } from '../prompts/user-prompt.js';
-import type { LlmCallResult, LlmClient } from './openai.adapter.js';
+import type { LlmCallResult, LlmClient } from './types.js';
 
 /**
  * S10 EXTRACTION-AI — Google Gemini adapter (free tier).

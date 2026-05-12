@@ -7,7 +7,7 @@ export interface ExtractionRunSnapshot {
   id: string;
   workspaceId: string;
   rawEmailId: string;
-  provider: 'openai_gpt4o_mini' | 'claude_haiku_4_5';
+  provider: 'gemini_flash' | 'openai_gpt4o_mini' | 'claude_haiku_4_5';
   status: 'queued' | 'running' | 'completed' | 'cancelled' | 'failed';
   costCents: number;
   tokensIn: number;

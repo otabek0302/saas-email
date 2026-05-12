@@ -1,8 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { ExtractedFields, LlmProvider } from '@promptlab/types';
-import { OpenAIAdapter } from './adapters/openai.adapter.js';
-import { AnthropicAdapter } from './adapters/anthropic.adapter.js';
+import { GeminiAdapter } from './adapters/gemini.adapter.js';
 import { ConfidenceCalculator } from './confidence.calculator.js';
 import { ExtractionRepository } from './repository.js';
 import { EXTRACTION_EVENTS, type RunCompletedPayload, type RunStartedPayload } from './events.js';
@@ -52,8 +51,7 @@ export class AiParseProcessor {
   private readonly logger = new Logger(AiParseProcessor.name);
 
   constructor(
-    private readonly openai: OpenAIAdapter,
-    private readonly anthropic: AnthropicAdapter,
+    private readonly gemini: GeminiAdapter,
     private readonly confidence: ConfidenceCalculator,
     private readonly repo: ExtractionRepository,
     private readonly events: EventEmitter2,
@@ -61,7 +59,7 @@ export class AiParseProcessor {
 
   /** Entry point invoked by BullMQ once `@Processor` is wired in TASK-081. */
   async process(job: AiParseJob): Promise<AiParseResult> {
-    const adapter = job.provider === 'claude-haiku-4-5' ? this.anthropic : this.openai;
+    const adapter = this.gemini; // single provider: Gemini (free tier)
     const startedAt = new Date();
 
     await this.repo.updateRun(job.runId, { status: 'running', startedAt });
@@ -135,7 +133,7 @@ export class AiParseProcessor {
    * `maxRetries + 1` total calls.
    */
   private async callWithRetry(
-    adapter: OpenAIAdapter | AnthropicAdapter,
+    adapter: GeminiAdapter,
     job: AiParseJob,
     maxRetries: number,
   ) {

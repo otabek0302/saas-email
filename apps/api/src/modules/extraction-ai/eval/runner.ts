@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ExtractedFields } from '@promptlab/types';
-import { OpenAIAdapter } from '../adapters/openai.adapter.js';
-import { AnthropicAdapter } from '../adapters/anthropic.adapter.js';
+import { GeminiAdapter } from '../adapters/gemini.adapter.js';
 import { ConfidenceCalculator } from '../confidence.calculator.js';
 import {
   fieldMatches,
@@ -35,8 +34,8 @@ const FIELDS: Array<keyof ExtractedFields> = [
  * NOT wired to a CLI or CI yet (TASK-083). Today it's a programmatic API
  * the team can call from a script:
  *
- *   const runner = new EvalRunner(openai, anthropic, confidence);
- *   const report = await runner.run(corpus, 'openai-gpt4o-mini');
+ *   const runner = new EvalRunner(gemini, confidence);
+ *   const report = await runner.run(corpus, 'gemini-flash');
  *   console.log(report.aggregate);
  */
 @Injectable()
@@ -44,16 +43,15 @@ export class EvalRunner {
   private readonly logger = new Logger(EvalRunner.name);
 
   constructor(
-    private readonly openai: OpenAIAdapter,
-    private readonly anthropic: AnthropicAdapter,
+    private readonly gemini: GeminiAdapter,
     private readonly confidence: ConfidenceCalculator,
   ) {}
 
   async run(
     corpus: GoldExample[],
-    model: 'openai-gpt4o-mini' | 'claude-haiku-4-5',
+    model: 'gemini-flash' = 'gemini-flash',
   ): Promise<EvalReport> {
-    const adapter = model === 'openai-gpt4o-mini' ? this.openai : this.anthropic;
+    const adapter = this.gemini; // single provider
     const rows: EvalRow[] = [];
 
     for (const example of corpus) {

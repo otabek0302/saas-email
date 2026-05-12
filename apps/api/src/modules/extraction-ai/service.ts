@@ -14,8 +14,7 @@ import { ExtractionRepository } from './repository.js';
 import { CostCapService } from './cost-cap.service.js';
 import { ReparseService } from './reparse.service.js';
 import { AiParseProcessor } from './ai-parse.processor.js';
-import { OpenAIAdapter } from './adapters/openai.adapter.js';
-import { AnthropicAdapter } from './adapters/anthropic.adapter.js';
+import { GeminiAdapter } from './adapters/gemini.adapter.js';
 
 export interface CreateRuleInput {
   workspaceId: string;
@@ -54,8 +53,7 @@ export class ExtractionService implements ExtractionPort {
     private readonly costCap: CostCapService,
     private readonly reparseService: ReparseService,
     private readonly processor: AiParseProcessor,
-    private readonly openai: OpenAIAdapter,
-    private readonly anthropic: AnthropicAdapter,
+    private readonly gemini: GeminiAdapter,
     private readonly events: EventEmitter2,
   ) {}
 
@@ -71,12 +69,12 @@ export class ExtractionService implements ExtractionPort {
     //   6. queue.add('ai-parse', payload)
     // Stub returns a freshly-created row without dispatch.
     this.logger.warn(`enqueue stub for raw_email=${rawEmailId}`);
-    const provider: PrismaLlmProvider = 'openai_gpt4o_mini';
+    const provider: PrismaLlmProvider = 'gemini_flash';
     const run = await this.repo.createRun({
       workspaceId: '00000000-0000-0000-0000-000000000000',
       rawEmailId,
       provider,
-      modelVersion: this.openai.meta().promptVersion,
+      modelVersion: this.gemini.meta().promptVersion,
       status: 'queued',
     });
     return { runId: run.id };
@@ -85,11 +83,11 @@ export class ExtractionService implements ExtractionPort {
   async reparse(recordId: string): Promise<{ runId: string }> {
     // TODO(TASK-082): look up prior runId via DataPort.getRecord(recordId).
     // Stub uses recordId as the prior runId so the flow compiles end-to-end.
-    const provider: PrismaLlmProvider = 'openai_gpt4o_mini';
+    const provider: PrismaLlmProvider = 'gemini_flash';
     const out = await this.reparseService.createReparseRun({
       priorRunId: recordId,
       provider,
-      modelVersion: this.openai.meta().promptVersion,
+      modelVersion: this.gemini.meta().promptVersion,
     });
     return { runId: out.runId };
   }

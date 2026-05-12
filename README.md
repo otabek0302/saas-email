@@ -7,8 +7,8 @@ AI-powered email parsing platform for procurement teams. Connect Gmail / Microso
 ## Quickstart (worker)
 
 ```bash
-git clone <repo-url>
-cd <repo-folder>/apps/promptlab
+git clone <repo-url> saas-email
+cd saas-email
 
 # 1. Get the env file (one of):
 cp .env.example .env                # use defaults (stub mode)
