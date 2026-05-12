@@ -1,0 +1,193 @@
+# PromptLab — one-command dev stack.
+#
+# Worker quickstart:
+#   cp .env.example .env       # or use a shared .env
+#   docker compose up -d       # builds images first run, ~5-10 min
+#   open http://localhost      # marketing + sign-in (via Caddy)
+#   open http://localhost:3000 # web direct
+#
+# Demo credentials (seeded automatically on first `up`):
+#   email:    demo@promptlab.local
+#   password: Demo123!
+#
+# Lifecycle (auto-orchestrated by compose dependencies):
+#   postgres + redis ───► migrate (one-shot) ───► api ───► seed (one-shot)
+#                                                  └────► web
+#                                                  └────► caddy
+
+name: promptlab
+
+services:
+  # ─── Postgres ──────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-promptlab}
+      POSTGRES_USER: ${POSTGRES_USER:-promptlab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-promptlab}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-promptlab}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - promptlab
+
+  # ─── Redis ─────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - promptlab
+
+  # ─── DB migrate (one-shot) ─────────────────────────────────────
+  # Runs `prisma db push` + applies raw-SQL trigger migrations.
+  # Idempotent — safe to re-run on every `up`.
+  migrate:
+    image: promptlab-api:latest
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: "no"
+    entrypoint: ["/sbin/tini", "--", "/app/migrate.sh"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-promptlab}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+  # ─── API ───────────────────────────────────────────────────────
+  api:
+    image: promptlab-api:latest
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-prod-please-32-chars-min}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      JWT_REFRESH_TTL_SECONDS: ${JWT_REFRESH_TTL_SECONDS:-2592000}
+      KMS_KEK: ${KMS_KEK:-promptlab-dev-kek-32-bytes-pad!!}
+      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-http://localhost:4000/api/auth/oauth/google/callback}
+      GMAIL_OAUTH_CLIENT_ID: ${GMAIL_OAUTH_CLIENT_ID:-}
+      GMAIL_OAUTH_CLIENT_SECRET: ${GMAIL_OAUTH_CLIENT_SECRET:-}
+      GMAIL_OAUTH_REDIRECT_URI: ${GMAIL_OAUTH_REDIRECT_URI:-http://localhost:4000/api/accounts/gmail/callback}
+      MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+      MICROSOFT_OAUTH_CLIENT_SECRET: ${MICROSOFT_OAUTH_CLIENT_SECRET:-}
+      MICROSOFT_OAUTH_TENANT: ${MICROSOFT_OAUTH_TENANT:-common}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-hello@trypromptlab.com}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "4000:4000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+  # ─── Demo data seed (one-shot) ─────────────────────────────────
+  # Creates demo@promptlab.local + workspace + 5 sample records.
+  # Idempotent — safe to re-run; existing user → 409 ignored.
+  seed:
+    image: promptlab-api:latest
+    restart: "no"
+    entrypoint: ["/sbin/tini", "--", "/app/seed.sh"]
+    environment:
+      API_URL: http://api:4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-promptlab}
+      SEED_EMAIL: ${SEED_EMAIL:-demo@promptlab.local}
+      SEED_PASSWORD: ${SEED_PASSWORD:-Demo123!}
+      SEED_WORKSPACE: ${SEED_WORKSPACE:-Demo Workspace}
+    volumes:
+      - ./infra/scripts/seed.sh:/app/seed.sh:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+  # ─── Web ───────────────────────────────────────────────────────
+  web:
+    image: promptlab-web:latest
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      API_URL: http://api:4000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+  # ─── Caddy (reverse proxy) ─────────────────────────────────────
+  # http://localhost/        → web:3000
+  # http://localhost/api/*   → api:4000
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL:-dev@localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    networks:
+      - promptlab
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  promptlab:
+    driver: bridge

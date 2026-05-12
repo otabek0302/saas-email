@@ -1,0 +1,105 @@
+name: LLM Eval
+
+# Runs the extraction eval harness whenever:
+#   - The prompt files in apps/api/src/modules/extraction-ai/** change
+#   - The eval golden dataset under apps/api/src/modules/extraction-ai/evals/** changes
+#   - The model config (provider/version) changes
+# A PR that lowers the pass rate below the threshold is blocked.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/extraction-ai/**'
+      - 'packages/types/src/extraction.ts'
+      - '.github/workflows/llm-eval.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/src/modules/extraction-ai/**'
+  workflow_dispatch:
+    inputs:
+      threshold:
+        description: 'Minimum pass rate (0-1)'
+        required: false
+        default: '0.90'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: llm-eval-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: Extraction eval harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY_EVAL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_EVAL }}
+      EVAL_THRESHOLD: ${{ inputs.threshold || '0.90' }}
+      EVAL_CONCURRENCY: '4'
+      EVAL_OUTPUT_DIR: ./eval-results
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Detect changed prompt/model files
+        id: detect
+        run: |
+          changed="$(git diff --name-only origin/${{ github.base_ref || 'main' }}...HEAD || true)"
+          echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -E 'extraction-ai/(prompts|models|config)' >/dev/null; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run eval harness
+        if: steps.detect.outputs.should_run == 'true'
+        run: pnpm --filter @promptlab/api eval:extraction --threshold "$EVAL_THRESHOLD" --concurrency "$EVAL_CONCURRENCY" --out "$EVAL_OUTPUT_DIR"
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: ${{ env.EVAL_OUTPUT_DIR }}
+          retention-days: 90
+
+      - name: Comment summary on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const dir = process.env.EVAL_OUTPUT_DIR;
+            let summary = '## LLM extraction eval results\n\n';
+            const reportPath = path.join(dir, 'summary.md');
+            if (fs.existsSync(reportPath)) {
+              summary += fs.readFileSync(reportPath, 'utf8');
+            } else {
+              summary += 'No eval summary produced; check the job logs.';
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: summary,
+            });

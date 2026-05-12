@@ -1,0 +1,54 @@
+# ─── Node / pnpm ───
+node_modules/
+.pnpm-store/
+.pnpm-debug.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Builds ───
+dist/
+build/
+.next/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# ─── Secrets (NEVER commit) ───
+.env
+.env.local
+.env.*.local
+.env.production
+*.pem
+*.key
+
+# ─── IDE / OS ───
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ─── Docker / runtime ───
+docker-volumes/
+postgres-data/
+redis-data/
+
+# ─── Test artifacts ───
+playwright-report/
+test-results/
+*.lcov
+
+# ─── Logs ───
+*.log
+logs/
+
+# ─── Claude Code session ───
+.claude/projects/
+.claude/scheduled_tasks.lock
+
+# ─── Agentic workflow internal state (keep deliverables, skip state) ───
+agentic-workflow/state/
+agentic-workflow/memory/mcp-cache/

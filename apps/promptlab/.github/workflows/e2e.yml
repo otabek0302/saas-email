@@ -1,0 +1,146 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'apps/api/**'
+      - 'packages/**'
+      - '.github/workflows/e2e.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Required for the merge-to-main gate per TASK-150 acceptance.
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright (F1/F2/F3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: promptlab_e2e
+          POSTGRES_USER: promptlab
+          POSTGRES_PASSWORD: promptlab
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U promptlab"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql://promptlab:promptlab@localhost:5432/promptlab_e2e
+      REDIS_URL: redis://localhost:6379
+      E2E_TEST_TOKEN: e2e-test-token-ci
+      PLAYWRIGHT_API_URL: http://localhost:4000
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      NODE_ENV: test
+      CI: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+
+      - name: Install Playwright browsers
+        run: pnpm --filter @promptlab/web exec playwright install --with-deps chromium firefox webkit
+
+      - name: Generate Prisma client
+        run: pnpm --filter @promptlab/api prisma:generate
+
+      - name: Run migrations
+        run: pnpm --filter @promptlab/api prisma:migrate-deploy
+
+      - name: Start API (background)
+        run: |
+          pnpm --filter @promptlab/api start &
+          echo $! > /tmp/api.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:4000/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:4000/health
+
+      - name: Build web
+        run: pnpm --filter @promptlab/web build
+
+      - name: Start web (background)
+        run: |
+          pnpm --filter @promptlab/web start &
+          echo $! > /tmp/web.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/ >/dev/null; then break; fi
+            sleep 2
+          done
+
+      - name: Run Playwright tests
+        run: pnpm --filter @promptlab/web exec playwright test --reporter=github,html,junit
+
+      - name: Stop background processes
+        if: always()
+        run: |
+          [ -f /tmp/api.pid ] && kill $(cat /tmp/api.pid) || true
+          [ -f /tmp/web.pid ] && kill $(cat /tmp/web.pid) || true
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 14
+
+      - name: Upload Playwright traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          retention-days: 7
+
+  # Merge-gate marker — branch protection blocks main on this job's failure
+  merge-gate:
+    if: github.event_name == 'pull_request'
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark E2E gate passed
+        run: echo "E2E gate passed for PR #${{ github.event.pull_request.number }}"

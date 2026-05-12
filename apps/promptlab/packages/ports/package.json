@@ -1,0 +1,19 @@
+{
+  "name": "@promptlab/ports",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo '(no source-level lint here; consumed as types only)'",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  },
+  "dependencies": {
+    "@promptlab/types": "workspace:*",
+    "@promptlab/events": "workspace:*"
+  }
+}

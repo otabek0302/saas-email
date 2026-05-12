@@ -1,0 +1,646 @@
+// PromptLab database schema — all 22 tables.
+//
+// HYBRID CONTRACT (HARD):
+//   - Tables are grouped by module via comment sections (`// === SN service ===`).
+//   - Within-module FKs use Prisma `@relation` decorators.
+//   - Cross-module references are plain `String @db.Uuid` columns annotated
+//     `/// ref → <table>.id (module: SN)` — no `@relation` and no DB-level FK.
+//   - No cross-module SQL JOINs in repository code; lookups go through ports.
+//
+// Trigger-driven invariants (added by separate migrations):
+//   - 00002_audit_immutability: BEFORE UPDATE/DELETE on audit_events → exception
+//   - 00003_tsvector: maintain extracted_records.search_tsv on INSERT/UPDATE
+//   - 00004_seat_count: keep subscriptions.seat_count synced with workspace_members count
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch", "postgresqlExtensions"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext, pg_trgm]
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  Enums (mirror packages/types/src/index.ts)
+// ═════════════════════════════════════════════════════════════════
+
+enum PlatformRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum WorkspaceRole {
+  workspace_owner
+  workspace_admin
+  workspace_reviewer
+  workspace_member
+}
+
+enum UserStatus {
+  active
+  suspended
+  deleted
+}
+
+enum NotificationChannel {
+  email
+  in_app
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  failed
+}
+
+enum ActorType {
+  user
+  system
+}
+
+enum Plan {
+  trial
+  free
+  pro
+  enterprise
+  custom
+}
+
+enum BillingCycle {
+  monthly
+  yearly
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  canceled
+}
+
+enum InvoiceStatus {
+  paid
+  open
+  void
+  uncollectible
+}
+
+enum ConnectorProvider {
+  gmail
+  microsoft365
+  imap
+}
+
+enum AccountStatus {
+  connecting
+  active
+  paused
+  error
+  revoked
+  deleted
+}
+
+enum CredentialType {
+  oauth_refresh
+  imap_password
+}
+
+enum SyncType {
+  backfill
+  incremental
+}
+
+enum SyncStatus {
+  pending
+  running
+  paused
+  completed
+  failed
+}
+
+enum AiParseStatus {
+  pending
+  parsing
+  parsed
+  failed
+  skipped
+}
+
+enum LlmProvider {
+  openai_gpt4o_mini
+  claude_haiku_4_5
+}
+
+enum ExtractionRunStatus {
+  queued
+  running
+  completed
+  cancelled
+  failed
+}
+
+enum RecordStatus {
+  needs_review
+  confirmed
+  rejected
+}
+
+enum ExtractionRuleStatus {
+  active
+  archived
+}
+
+enum ExportFormat {
+  csv
+  xlsx
+  json
+  zip
+}
+
+enum ExportStatus {
+  queued
+  running
+  ready
+  expired
+  cancelled
+  failed
+}
+
+enum FeatureFlagScope {
+  user
+  plan
+  workspace
+  global
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S1 IDENTITY-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model User {
+  id                 String       @id @default(uuid()) @db.Uuid
+  email              String       @unique @db.Citext
+  passwordHash       String?      @map("password_hash")
+  emailVerifiedAt    DateTime?    @map("email_verified_at") @db.Timestamptz
+  role               PlatformRole @default(USER)
+  status             UserStatus   @default(active)
+  twoFactorEnabled   Boolean      @default(false) @map("two_factor_enabled")
+  language           String       @default("en") @db.VarChar(8)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions           Session[]
+  twoFactorSettings  TwoFactorSettings?
+  passwordResets     PasswordReset[]
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash  String    @map("refresh_token_hash")
+  ip                String    @db.Inet
+  userAgent         String?   @map("user_agent")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model TwoFactorSettings {
+  userId                String    @id @map("user_id") @db.Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretCiphertext      Bytes     @map("secret_ciphertext")
+  secretDek             Bytes     @map("secret_dek")
+  backupCodesCiphertext Bytes     @map("backup_codes_ciphertext")
+  backupCodesDek        Bytes     @map("backup_codes_dek")
+  enrolledAt            DateTime  @default(now()) @map("enrolled_at") @db.Timestamptz
+  enabledAt             DateTime? @map("enabled_at") @db.Timestamptz
+
+  @@map("two_factor_settings")
+}
+
+model PasswordReset {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @map("token_hash")
+  kind       String    @default("reset")
+  ip         String    @db.Inet
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  usedAt     DateTime? @map("used_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S2 NOTIFICATION-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model Notification {
+  id                 String              @id @default(uuid()) @db.Uuid
+  /// ref → users.id (module: S1) — no FK
+  userId             String              @map("user_id") @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId        String?             @map("workspace_id") @db.Uuid
+  templateId         String              @map("template_id") @db.VarChar(64)
+  channel            NotificationChannel
+  payload            Json
+  status             NotificationStatus  @default(pending)
+  providerMessageId  String?             @map("provider_message_id") @db.VarChar(128)
+  readAt             DateTime?           @map("read_at") @db.Timestamptz
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("notifications")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S4 AUDIT-SERVICE (append-only, enforced by trigger)
+// ═════════════════════════════════════════════════════════════════
+
+model AuditEvent {
+  id           String     @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId  String?    @map("workspace_id") @db.Uuid
+  actorType    ActorType  @map("actor_type")
+  /// ref → users.id (module: S1) — no FK
+  actorId      String?    @map("actor_id") @db.Uuid
+  action       String     @db.VarChar(64)
+  targetType   String     @map("target_type") @db.VarChar(32)
+  targetId     String?    @map("target_id") @db.Uuid
+  ip           String?    @db.Inet
+  userAgent    String?    @map("user_agent")
+  payload      Json       @default("{}")
+  /// NULL = indefinite retention (compliance tombstones)
+  retainUntil  DateTime?  @map("retain_until") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([retainUntil])
+  @@map("audit_events")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S6 PAYMENT-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model Subscription {
+  id                    String              @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — UNIQUE: 1:1
+  workspaceId           String              @unique @map("workspace_id") @db.Uuid
+  stripeCustomerId      String              @map("stripe_customer_id") @db.VarChar(64)
+  stripeSubscriptionId  String?             @unique @map("stripe_subscription_id") @db.VarChar(64)
+  plan                  Plan
+  billingCycle          BillingCycle?       @map("billing_cycle")
+  /// Per-seat count for Enterprise (synced via trigger from workspace_members)
+  seatCount             Int                 @default(1) @map("seat_count")
+  status                SubscriptionStatus
+  trialEndsAt           DateTime?           @map("trial_ends_at") @db.Timestamptz
+  trialExtensionUsed    Boolean             @default(false) @map("trial_extension_used")
+  currentPeriodEnd      DateTime?           @map("current_period_end") @db.Timestamptz
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, trialEndsAt])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id                String        @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId       String        @map("workspace_id") @db.Uuid
+  stripeInvoiceId   String        @unique @map("stripe_invoice_id") @db.VarChar(64)
+  amountCents       Int           @map("amount_cents")
+  currency          String        @default("eur") @db.VarChar(3)
+  status            InvoiceStatus
+  hostedInvoiceUrl  String?       @map("hosted_invoice_url")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@map("invoices")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S7 WORKSPACE-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model Workspace {
+  id                    String   @id @default(uuid()) @db.Uuid
+  name                  String   @db.VarChar(120)
+  slug                  String   @unique @db.VarChar(64)
+  /// ref → users.id (module: S1) — no FK
+  ownerUserId           String   @map("owner_user_id") @db.Uuid
+  plan                  Plan     @default(trial)
+  /// Auto-confirm threshold for AI parsing (0.00–1.00; default 0.90)
+  autoConfirmThreshold  Decimal  @default(0.90) @map("auto_confirm_threshold") @db.Decimal(3, 2)
+  llmProvider           LlmProvider @default(openai_gpt4o_mini) @map("llm_provider")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz
+
+  members  WorkspaceMember[]
+  invites  SeatInvite[]
+
+  @@index([ownerUserId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  workspaceId  String        @map("workspace_id") @db.Uuid
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// ref → users.id (module: S1) — no FK
+  userId       String        @map("user_id") @db.Uuid
+  role         WorkspaceRole
+  joinedAt     DateTime      @default(now()) @map("joined_at") @db.Timestamptz
+  removedAt    DateTime?     @map("removed_at") @db.Timestamptz
+
+  @@id([workspaceId, userId])
+  @@index([userId, role])
+  @@map("workspace_members")
+}
+
+model SeatInvite {
+  id               String        @id @default(uuid()) @db.Uuid
+  workspaceId      String        @map("workspace_id") @db.Uuid
+  workspace        Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email            String        @db.Citext
+  role             WorkspaceRole
+  tokenHash        String        @unique @map("token_hash")
+  /// ref → users.id (module: S1) — no FK
+  invitedByUserId  String        @map("invited_by_user_id") @db.Uuid
+  expiresAt        DateTime      @map("expires_at") @db.Timestamptz
+  acceptedAt       DateTime?     @map("accepted_at") @db.Timestamptz
+
+  @@index([workspaceId, acceptedAt])
+  @@map("seat_invites")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S8 CONNECTOR-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model EmailAccount {
+  id                    String              @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId           String              @map("workspace_id") @db.Uuid
+  provider              ConnectorProvider
+  email                 String              @db.VarChar(254)
+  /// Backfill window in days: 30 / 90 / 180
+  backfillWindowDays    Int                 @map("backfill_window_days")
+  status                AccountStatus       @default(connecting)
+  lastSyncAt            DateTime?           @map("last_sync_at") @db.Timestamptz
+  lastSyncCursor        String?             @map("last_sync_cursor")
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  credentials  ConnectorCredential?
+  consents     ProviderConsent[]
+
+  @@unique([workspaceId, provider, email])
+  @@index([workspaceId, status])
+  @@index([status, lastSyncAt])
+  @@map("email_accounts")
+}
+
+model ConnectorCredential {
+  accountId       String          @id @map("account_id") @db.Uuid
+  account         EmailAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  credentialType  CredentialType  @map("credential_type")
+  dataEncrypted   Bytes           @map("data_encrypted")
+  kmsKeyId        String          @map("kms_key_id") @db.VarChar(128)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("connector_credentials")
+}
+
+model ProviderConsent {
+  id          String       @id @default(uuid()) @db.Uuid
+  accountId   String       @map("account_id") @db.Uuid
+  account     EmailAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  scopes      String[]
+  ip          String       @db.Inet
+  userAgent   String?      @map("user_agent")
+  grantedAt   DateTime     @default(now()) @map("granted_at") @db.Timestamptz
+
+  @@index([accountId, grantedAt(sort: Desc)])
+  @@map("provider_consents")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S9 SYNC-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model SyncJob {
+  id                  String     @id @default(uuid()) @db.Uuid
+  /// ref → email_accounts.id (module: S8) — no FK
+  accountId           String     @map("account_id") @db.Uuid
+  type                SyncType
+  status              SyncStatus @default(pending)
+  cursor              String?
+  messagesTotal       Int?       @map("messages_total")
+  messagesProcessed   Int        @default(0) @map("messages_processed")
+  errorCount          Int        @default(0) @map("error_count")
+  lastError           String?    @map("last_error")
+  startedAt           DateTime?  @map("started_at") @db.Timestamptz
+  completedAt         DateTime?  @map("completed_at") @db.Timestamptz
+
+  @@index([accountId, startedAt(sort: Desc)])
+  @@index([status, startedAt])
+  @@map("sync_jobs")
+}
+
+model RawEmail {
+  id                 String         @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId        String         @map("workspace_id") @db.Uuid
+  /// ref → email_accounts.id (module: S8) — no FK
+  accountId          String         @map("account_id") @db.Uuid
+  providerMessageId  String         @map("provider_message_id")
+  subject            String?
+  fromEmail          String         @map("from_email") @db.Citext
+  toEmails           String[]       @map("to_emails") @db.Citext
+  receivedAt         DateTime       @map("received_at") @db.Timestamptz
+  bodyTextEncrypted  Bytes?         @map("body_text_encrypted")
+  bodyHtmlEncrypted  Bytes?         @map("body_html_encrypted")
+  /// Array of { filename, mime, size, cloudinary_url }
+  attachments        Json           @default("[]")
+  aiParseStatus      AiParseStatus  @default(pending) @map("ai_parse_status")
+  retainUntil        DateTime?      @map("retain_until") @db.Timestamptz
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([workspaceId, receivedAt(sort: Desc)])
+  @@index([accountId, providerMessageId])
+  @@index([aiParseStatus, createdAt])
+  @@map("raw_emails")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S10 EXTRACTION-AI-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model ExtractionRule {
+  id              String                @id @default(uuid()) @db.Uuid
+  /// ref → users.id (module: S1) — no FK (creator)
+  userId          String                @map("user_id") @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId     String                @map("workspace_id") @db.Uuid
+  name            String                @db.VarChar(120)
+  version         Int                   @default(1)
+  /// metadata / contacts / invoices / attachments / body
+  dataTypes       String[]              @map("data_types")
+  filters         Json
+  bodyConsentAt   DateTime?             @map("body_consent_at") @db.Timestamptz
+  status          ExtractionRuleStatus  @default(active)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz
+
+  runs  ExtractionRun[]
+
+  @@index([workspaceId, status])
+  @@map("extraction_rules")
+}
+
+model ExtractionRun {
+  id            String              @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId   String              @map("workspace_id") @db.Uuid
+  ruleId        String?             @map("rule_id") @db.Uuid
+  rule          ExtractionRule?     @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  ruleVersion   Int?                @map("rule_version")
+  /// ref → raw_emails.id (module: S9) — no FK
+  rawEmailId    String              @map("raw_email_id") @db.Uuid
+  provider      LlmProvider
+  modelVersion  String              @map("model_version") @db.VarChar(64)
+  status        ExtractionRunStatus @default(queued)
+  costCents     Int                 @default(0) @map("cost_cents")
+  tokensIn      Int                 @default(0) @map("tokens_in")
+  tokensOut     Int                 @default(0) @map("tokens_out")
+  latencyMs     Int                 @default(0) @map("latency_ms")
+  errorText     String?             @map("error_text")
+  startedAt     DateTime?           @map("started_at") @db.Timestamptz
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz
+
+  @@index([workspaceId, startedAt(sort: Desc)])
+  @@index([rawEmailId, startedAt(sort: Desc)])
+  @@map("extraction_runs")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S11 DATA-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model ExtractedRecord {
+  id                  String       @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId         String       @map("workspace_id") @db.Uuid
+  /// ref → raw_emails.id (module: S9) — no FK
+  rawEmailId          String       @map("raw_email_id") @db.Uuid
+  /// ref → extraction_runs.id (module: S10) — no FK
+  extractionRunId     String       @map("extraction_run_id") @db.Uuid
+  status              RecordStatus @default(needs_review)
+  /// Procurement schema: supplier, product_or_sku, quantity, unit_price, total,
+  /// currency, delivery_type (Incoterm: FOB/CIF/EXW/DDP/DAP), lead_time,
+  /// payment_terms (e.g. "30% advance, 70% on BL"), payment_method (T/T, SWIFT,
+  /// LC, ACH, PayPal), date_received, attachments[]
+  fields              Json
+  /// Per-field confidence 0.0–1.0 + overall
+  confidence          Json
+  /// Maintained by trigger over fields + raw_emails.subject
+  searchTsv           Unsupported("tsvector")? @map("search_tsv")
+  /// ref → users.id (module: S1) — no FK
+  confirmedByUserId   String?      @map("confirmed_by_user_id") @db.Uuid
+  confirmedAt         DateTime?    @map("confirmed_at") @db.Timestamptz
+  rejectedAt          DateTime?    @map("rejected_at") @db.Timestamptz
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt           DateTime?    @map("deleted_at") @db.Timestamptz
+
+  edits  RecordFieldEdit[]
+
+  @@index([workspaceId, status, createdAt(sort: Desc)])
+  @@index([workspaceId, rawEmailId])
+  @@index([deletedAt])
+  @@map("extracted_records")
+}
+
+model RecordFieldEdit {
+  id            String          @id @default(uuid()) @db.Uuid
+  recordId      String          @map("record_id") @db.Uuid
+  record        ExtractedRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  fieldName     String          @map("field_name") @db.VarChar(64)
+  oldValue      Json            @map("old_value")
+  newValue      Json            @map("new_value")
+  /// ref → users.id (module: S1) — no FK
+  actorUserId   String          @map("actor_user_id") @db.Uuid
+  editedAt      DateTime        @default(now()) @map("edited_at") @db.Timestamptz
+
+  @@index([recordId, editedAt(sort: Desc)])
+  @@map("record_field_edits")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S12 EXPORT-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model Export {
+  id                String       @id @default(uuid()) @db.Uuid
+  /// ref → workspaces.id (module: S7) — no FK
+  workspaceId       String       @map("workspace_id") @db.Uuid
+  /// ref → users.id (module: S1) — no FK
+  createdByUserId   String       @map("created_by_user_id") @db.Uuid
+  format            ExportFormat
+  filterSnapshot    Json         @map("filter_snapshot")
+  status            ExportStatus @default(queued)
+  recordCount       Int?         @map("record_count")
+  fileUrl           String?      @map("file_url")
+  fileSizeBytes     BigInt?      @map("file_size_bytes")
+  expiresAt         DateTime?    @map("expires_at") @db.Timestamptz
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("exports")
+}
+
+// ═════════════════════════════════════════════════════════════════
+//  S13 ADMIN-SERVICE
+// ═════════════════════════════════════════════════════════════════
+
+model FeatureFlag {
+  key             String                       @id @db.VarChar(64)
+  defaultEnabled  Boolean                      @default(false) @map("default_enabled")
+  description     String?
+  createdAt       DateTime                     @default(now()) @map("created_at") @db.Timestamptz
+
+  assignments  FeatureFlagAssignment[]
+
+  @@map("feature_flags")
+}
+
+model FeatureFlagAssignment {
+  flagKey      String           @map("flag_key") @db.VarChar(64)
+  flag         FeatureFlag      @relation(fields: [flagKey], references: [key], onDelete: Cascade)
+  scopeType    FeatureFlagScope @map("scope_type")
+  scopeValue   String           @map("scope_value") @db.VarChar(64)
+  enabled      Boolean
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([flagKey, scopeType, scopeValue])
+  @@map("feature_flag_assignments")
+}

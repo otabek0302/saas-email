@@ -1,0 +1,109 @@
+name: promptlab-prod
+
+# Production single-VPS stack (Ubuntu 24.04 + Docker Compose).
+# WAL-G sidecar ships WAL segments to Backblaze B2 for PITR (RPO 1h).
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ../docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    networks:
+      - promptlab
+
+  web:
+    image: ghcr.io/promptlab/web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - ../environments/web.env
+    expose:
+      - "3000"
+    networks:
+      - promptlab
+
+  api:
+    image: ghcr.io/promptlab/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - ../environments/api.env
+    expose:
+      - "4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file:
+      - ../environments/postgres.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "effective_cache_size=2GB"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "archive_mode=on"
+      - "-c"
+      - "archive_command=/usr/local/bin/wal-g wal-push %p"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U promptlab"]
+      interval: 10s
+      retries: 10
+    networks:
+      - promptlab
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 10
+    networks:
+      - promptlab
+
+  walg:
+    image: wal-g/wal-g:latest
+    restart: unless-stopped
+    env_file:
+      - ../environments/walg.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - promptlab
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  redis_data:
+
+networks:
+  promptlab:
+    driver: bridge
