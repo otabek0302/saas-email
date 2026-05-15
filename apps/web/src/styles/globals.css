@@ -4,56 +4,60 @@
 
 @layer base {
   :root {
-    /* PromptLab brand tokens — light */
-    --background: 210 40% 98%;       /* #F8FAFC */
-    --foreground: 222 47% 11%;       /* #0F172A */
+    /* Linear-style monochrome system — light */
+    /* Backgrounds carry a hint of warmth instead of pure white. */
+    --background: 0 0% 98.4%;          /* #fbfbfb */
+    --foreground: 0 0% 4%;             /* #0a0a0a */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card: 0 0% 100%;                 /* #ffffff */
+    --card-foreground: 0 0% 4%;
 
-    --primary: 263 70% 50%;          /* #6D28D9 deep violet */
+    /* Single dark-indigo accent — used sparingly for primary actions */
+    --primary: 232 56% 60%;            /* #5f6ad2 */
     --primary-foreground: 0 0% 100%;
 
-    --accent: 38 92% 50%;            /* #F59E0B amber */
-    --accent-foreground: 222 47% 11%;
+    /* "accent" kept as alias of primary so legacy classes don't suddenly
+       light up with a second hue. Pages should prefer primary. */
+    --accent: 232 56% 60%;
+    --accent-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96%;            /* #F1F5F9 */
-    --muted-foreground: 215 16% 47%;
+    --muted: 0 0% 96%;                 /* near-bg */
+    --muted-foreground: 0 0% 32%;      /* #525252 */
 
-    --border: 214 32% 91%;
-    --ring: 198 93% 60%;             /* #0EA5E9 sky */
+    --border: 0 0% 90%;                /* #e5e5e5 */
+    --ring: 232 56% 60%;
 
-    --destructive: 0 73% 51%;        /* #DC2626 */
+    --destructive: 350 89% 50%;        /* #e11d48 rose-600 */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 45%;          /* #16A34A */
-    --warning: 38 92% 50%;           /* #F59E0B */
+    --success: 160 84% 39%;            /* #10b981 emerald-500 */
+    --warning: 232 56% 60%;            /* fold into primary — no separate amber */
   }
 
   .dark {
-    --background: 222 47% 11%;       /* #0F172A */
-    --foreground: 210 40% 98%;
+    --background: 0 0% 4%;             /* #0a0a0a */
+    --foreground: 0 0% 98%;            /* #fafafa */
 
-    --card: 222 47% 17%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 6%;                   /* #0f0f0f */
+    --card-foreground: 0 0% 98%;
 
-    --primary: 263 70% 60%;          /* lighter violet for dark */
+    --primary: 232 56% 65%;            /* slightly lighter indigo for dark */
     --primary-foreground: 0 0% 100%;
 
-    --accent: 38 92% 60%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 232 56% 65%;
+    --accent-foreground: 0 0% 100%;
 
-    --muted: 222 47% 17%;
-    --muted-foreground: 215 16% 65%;
+    --muted: 0 0% 9%;
+    --muted-foreground: 0 0% 64%;      /* #a3a3a3 */
 
-    --border: 217 33% 25%;
-    --ring: 198 93% 65%;
+    --border: 0 0% 10%;                /* #1a1a1a */
+    --ring: 232 56% 65%;
 
-    --destructive: 0 73% 60%;
+    --destructive: 350 89% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 55%;
-    --warning: 38 92% 60%;
+    --success: 160 84% 45%;
+    --warning: 232 56% 65%;
   }
 
   * {
@@ -62,6 +66,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: 'cv11', 'ss01';
+    /* Linear-y character set tweaks via OpenType features. */
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
   }
 }
