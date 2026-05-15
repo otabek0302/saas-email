@@ -22,13 +22,11 @@ const STATUS_LABEL: Record<RecordStatus, string> = {
   rejected: 'Rejected',
 };
 
-const STATUS_CLASSES: Record<RecordStatus, string> = {
-  'needs-review':
-    'bg-status-needs-review/15 text-status-needs-review ring-1 ring-status-needs-review/30',
-  confirmed:
-    'bg-status-confirmed/15 text-status-confirmed ring-1 ring-status-confirmed/30',
-  rejected:
-    'bg-status-rejected/15 text-status-rejected ring-1 ring-status-rejected/30',
+// Linear-style: simple colored dot + text. No pill background, no ring.
+const STATUS_TEXT: Record<RecordStatus, string> = {
+  'needs-review': 'text-muted-foreground',
+  confirmed: 'text-foreground',
+  rejected: 'text-muted-foreground',
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
@@ -37,8 +35,8 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       role="status"
       aria-label={`Status: ${STATUS_LABEL[status]}`}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-        STATUS_CLASSES[status],
+        'inline-flex items-center gap-1.5 text-xs font-medium',
+        STATUS_TEXT[status],
         className,
       )}
     >

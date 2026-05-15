@@ -56,14 +56,15 @@ export function ExtractedRow({
       onClick={() => onOpen(record.id)}
       onKeyDown={handleKeyDown}
       className={cn(
-        'cursor-pointer border-b border-border outline-none transition-colors',
+        // Linear-style dense rows — h-10, hairline border, hover bg only.
+        'h-10 cursor-pointer border-b border-border outline-none transition-colors',
         'hover:bg-muted/40 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring',
-        selected && 'bg-primary/5',
+        selected && 'bg-muted',
       )}
     >
       <td
         role="gridcell"
-        className="w-10 px-3 py-2 align-middle"
+        className="w-10 px-3 align-middle"
         onClick={(e) => e.stopPropagation()}
       >
         <Checkbox

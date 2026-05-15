@@ -28,8 +28,9 @@ interface ExtractedTableProps {
   onOpenRow: (id: string) => void;
 }
 
+// Linear-style: ultra-small column headers (11px), tighter row height.
 const HEADER_BASE =
-  'sticky top-0 z-10 bg-card text-left text-xs font-medium uppercase tracking-wider text-muted-foreground';
+  'sticky top-0 z-10 bg-card text-left text-[11px] font-medium uppercase tracking-wider text-muted-foreground';
 
 export function ExtractedTable({
   records,
@@ -79,7 +80,7 @@ export function ExtractedTable({
       >
         <thead>
           <tr role="row" className="border-b border-border">
-            <th scope="col" className={cn(HEADER_BASE, 'w-10 px-3 py-2.5')}>
+            <th scope="col" className={cn(HEADER_BASE, 'w-10 h-9 px-3 py-2')}>
               <Checkbox
                 aria-label="Select all rows"
                 checked={
@@ -92,20 +93,20 @@ export function ExtractedTable({
                 onCheckedChange={onToggleSelectAll}
               />
             </th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Status</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Date received</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Supplier</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Product / SKU</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5 text-right')}>Quantity</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5 text-right')}>Unit price</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5 text-right')}>Total</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Currency</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Delivery</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Lead time</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Payment terms</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Method</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Attachments</th>
-            <th scope="col" className={cn(HEADER_BASE, 'px-3 py-2.5')}>Confidence</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Status</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Date received</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Supplier</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Product / SKU</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2 text-right')}>Quantity</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2 text-right')}>Unit price</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2 text-right')}>Total</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Currency</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Delivery</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Lead time</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Payment terms</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Method</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Attachments</th>
+            <th scope="col" className={cn(HEADER_BASE, 'h-9 px-3 py-2')}>Confidence</th>
           </tr>
         </thead>
         <tbody ref={tbodyRef}>

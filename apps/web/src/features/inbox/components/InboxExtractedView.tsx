@@ -115,7 +115,7 @@ export function InboxExtractedView({
   }, [isLoading, records, filters, resetFilters]);
 
   return (
-    <div className="flex w-full flex-col gap-5 px-6 py-6 lg:px-10">
+    <div className="flex w-full flex-col gap-4 px-6 py-5 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
