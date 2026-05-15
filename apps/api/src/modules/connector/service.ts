@@ -393,7 +393,7 @@ export class ConnectorService implements ConnectorPort {
   }
 
   /** Re-OAuth path for refresh-token expiry / revoked grant. */
-  async reauth(accountId: string, redirectUri: string): Promise<{ authorizationUrl: string; state: string }> {
+  async reauth(accountId: string, redirectUri: string, userId: string): Promise<{ authorizationUrl: string; state: string }> {
     const account = await this.repo.findAccountById(accountId);
     if (!account) {
       throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Account not found' });
@@ -404,7 +404,7 @@ export class ConnectorService implements ConnectorPort {
     return this.initiateOAuth({
       provider: account.provider,
       workspaceId: account.workspaceId,
-      userId: 'unknown', // TODO(prod): pull from auth context
+      userId,
       backfillWindowDays: account.backfillWindowDays as BackfillWindow,
       redirectUri,
     });

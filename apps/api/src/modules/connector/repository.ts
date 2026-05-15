@@ -102,10 +102,4 @@ export class ConnectorRepository {
     return this.prisma.providerConsent.create({ data });
   }
 
-  listConsents(accountId: string): Promise<ProviderConsent[]> {
-    return this.prisma.providerConsent.findMany({
-      where: { accountId },
-      orderBy: { grantedAt: 'desc' },
-    });
-  }
 }

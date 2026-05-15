@@ -30,9 +30,8 @@ import { WORKSPACE_PORT } from '../workspace/adapters/local.js';
  *
  * Route prefix `/api` added globally by main.ts.
  *
- * External dependency: AuthGuard + workspace membership guard from S1 identity
- * (TASK-010..014). Currently uses header-based stubs read in helpers below.
- * External dependency: 2FA guard from S1 identity on DELETE /accounts/:id.
+ * Auth is handled by the global onRequest hook in server.ts (Bearer JWT → x-user-id).
+ * A NestJS-level AuthGuard + workspace membership guard is still pending.
  */
 @Controller('accounts')
 export class AccountsController {
@@ -256,8 +255,9 @@ export class AccountsController {
 
   @Post(':id/reauth')
   @HttpCode(200)
-  async reauth(@Param('id') id: string, @Body() body: { redirectUri: string }) {
-    const result = await this.connector.reauth(id, body.redirectUri);
+  async reauth(@Param('id') id: string, @Body() body: { redirectUri: string }, @Req() req: FastifyRequest) {
+    const userId = readUserId(req);
+    const result = await this.connector.reauth(id, body.redirectUri, userId);
     return ok(result);
   }
 

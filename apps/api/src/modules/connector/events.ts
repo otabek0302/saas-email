@@ -10,15 +10,10 @@ import type { ConnectorProvider } from '@promptlab/types';
  * Subscribers:
  *   - S6 PAYMENT — listens on ACCOUNT_CONNECTED to trigger trial 3→7 day extension
  *   - S9 SYNC    — listens on ACCOUNT_CONNECTED to enqueue initial backfill
- *   - S9 SYNC    — listens on ACCOUNT_REVOKED / ACCOUNT_DELETED to pause workers
- *   - S4 AUDIT   — listens on all for compliance trail
  */
 export const CONNECTOR_EVENTS = {
   ACCOUNT_CONNECTED: EVENT_NAMES.ACCOUNT_CONNECTED,
-  ACCOUNT_REVOKED: EVENT_NAMES.ACCOUNT_REVOKED,
   ACCOUNT_DISCONNECTED: EVENT_NAMES.ACCOUNT_DISCONNECTED,
-  ACCOUNT_DELETED: EVENT_NAMES.ACCOUNT_DELETED,
-  ACCOUNT_RESTORED: EVENT_NAMES.ACCOUNT_RESTORED,
 } as const;
 
 // ─── Payload types ────────────────────────────────────────────────
@@ -36,30 +31,13 @@ export interface AccountConnectedPayload {
   isFirstAccountForWorkspace: boolean;
 }
 
-export interface AccountRevokedPayload {
-  accountId: string;
-  workspaceId: string;
-  provider: ConnectorProvider;
-  reason: 'user_disconnect' | 'token_expired' | 'admin' | 'reauth_required';
-  revokedAt: string;
-}
-
+/** Emitted by ConnectorService.disconnectAccount. */
 export interface AccountDisconnectedPayload {
   accountId: string;
   workspaceId: string;
+  provider: ConnectorProvider;
+  email: string;
+  reason: string;
   disconnectedByUserId: string;
   disconnectedAt: string;
-}
-
-export interface AccountDeletedPayload {
-  accountId: string;
-  workspaceId: string;
-  deletedByUserId: string;
-  deletedAt: string;
-}
-
-export interface AccountRestoredPayload {
-  accountId: string;
-  workspaceId: string;
-  restoredByUserId: string;
 }
