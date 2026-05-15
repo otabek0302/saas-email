@@ -1,6 +1,6 @@
 /**
  * PaymentPort — S6 PAYMENT-SERVICE contract.
- * Consumed by S7 (seat-count updates), S8 (trial-extension trigger), S13 (admin refunds).
+ * Consumed by S8 (trial-extension trigger), S13 (admin refunds).
  */
 
 import type { Plan, SubscriptionStatus } from '@promptlab/types';
@@ -19,5 +19,4 @@ export interface SubscriptionSnapshot {
 export interface PaymentPort {
   getSubscription(workspaceId: string): Promise<SubscriptionSnapshot | null>;
   extendTrialOnFirstConnect(workspaceId: string): Promise<SubscriptionSnapshot | null>;
-  updateSeatCount(workspaceId: string, count: number): Promise<void>;
 }

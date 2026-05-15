@@ -1,8 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Invoice, Subscription } from '@prisma/client';
 import type { Plan } from '@promptlab/types';
-import { EVENT_NAMES } from '@promptlab/events';
 import { PaymentRepository } from './repository.js';
 import { StripeAdapter } from './stripe.adapter.js';
 import {
@@ -144,33 +143,6 @@ export class PaymentService {
       effectiveAt: new Date().toISOString(),
     };
     this.events.emit(PAYMENT_EVENTS.CANCELED, ev);
-  }
-
-  // ─── Per-seat sync (TASK-031) ─────────────────────────────────
-
-  async syncSeatCount(workspaceId: string, count: number): Promise<void> {
-    const sub = await this.repo.findByWorkspaceId(workspaceId);
-    if (!sub) return;
-    if (sub.plan !== 'enterprise') {
-      await this.repo.update(workspaceId, { seatCount: count });
-      return;
-    }
-    if (sub.stripeSubscriptionId) {
-      await this.stripe.updateSubscriptionQuantity(sub.stripeSubscriptionId, count);
-    }
-    await this.repo.update(workspaceId, { seatCount: count });
-  }
-
-  // ─── Listeners: seat added/removed → Stripe quantity update ──
-
-  @OnEvent(EVENT_NAMES.WORKSPACE_SEAT_ADDED)
-  async onSeatAdded(payload: { workspaceId: string; newSeatCount: number }): Promise<void> {
-    await this.syncSeatCount(payload.workspaceId, payload.newSeatCount);
-  }
-
-  @OnEvent(EVENT_NAMES.WORKSPACE_SEAT_REMOVED)
-  async onSeatRemoved(payload: { workspaceId: string; newSeatCount: number }): Promise<void> {
-    await this.syncSeatCount(payload.workspaceId, payload.newSeatCount);
   }
 
   // ─── Authorization guard helper ───────────────────────────────

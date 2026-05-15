@@ -3,7 +3,6 @@ import type { PaymentPort, SubscriptionSnapshot } from '@promptlab/ports';
 import type { Plan, SubscriptionStatus } from '@promptlab/types';
 import type { Subscription } from '@prisma/client';
 import { PaymentRepository } from './repository.js';
-import { PaymentService } from './service.js';
 import { TrialService } from './trial.service.js';
 
 /**
@@ -14,7 +13,6 @@ import { TrialService } from './trial.service.js';
 export class PaymentPortImpl implements PaymentPort {
   constructor(
     private readonly repo: PaymentRepository,
-    private readonly service: PaymentService,
     private readonly trial: TrialService,
   ) {}
 
@@ -29,9 +27,6 @@ export class PaymentPortImpl implements PaymentPort {
     return sub ? toSnapshot(sub) : null;
   }
 
-  async updateSeatCount(workspaceId: string, count: number): Promise<void> {
-    await this.service.syncSeatCount(workspaceId, count);
-  }
 }
 
 function toSnapshot(sub: Subscription): SubscriptionSnapshot {
