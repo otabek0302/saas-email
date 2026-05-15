@@ -22,8 +22,9 @@ const updateWorkspaceSchema = z.object({
  *
  * No member/invite endpoints — users own their own workspaces only.
  *
- * Auth + workspace-membership middleware are TODO(prod): handlers read
- * `x-user-id` header as a stand-in until S1 IDENTITY ships JWT guards.
+ * Auth is handled by the global onRequest hook in server.ts which decodes
+ * the Bearer JWT into the x-user-id header. The NestJS-level guard is still
+ * pending (no AuthGuard decorator here yet).
  */
 @Controller()
 export class WorkspaceController {
