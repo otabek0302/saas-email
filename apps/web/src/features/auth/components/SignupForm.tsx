@@ -20,7 +20,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField } from './FormField';
@@ -46,8 +45,6 @@ function Divider({ label }: { label: string }) {
 export function SignupForm() {
   const router = useRouter();
   const signup = useSignup();
-  const t = useTranslations('auth');
-  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -85,10 +82,10 @@ export function SignupForm() {
       // navigation away from the page. Includes EMAIL_TAKEN — the user can
       // see the message and click "Sign in" themselves.
       if (e instanceof ApiClientError && e.code === 'EMAIL_TAKEN') {
-        setSubmitError(tErrors('email_taken'));
+        setSubmitError('An account with this email already exists.');
         return;
       }
-      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
+      setSubmitError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 
@@ -99,13 +96,13 @@ export function SignupForm() {
       className="flex flex-col gap-4"
       aria-describedby={submitError ? 'signup-error' : undefined}
     >
-      <GoogleOAuthButton label={t('signup_with_google')} next="/onboarding/plan" />
-      <Divider label={t('or_divider')} />
+      <GoogleOAuthButton label="Sign up with Google" next="/onboarding/plan" />
+      <Divider label="or" />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           id="signup-first-name"
-          label={t('first_name')}
+          label="First name"
           autoComplete="given-name"
           required
           {...register('firstName')}
@@ -113,7 +110,7 @@ export function SignupForm() {
         />
         <FormField
           id="signup-last-name"
-          label={t('last_name')}
+          label="Last name"
           autoComplete="family-name"
           required
           {...register('lastName')}
@@ -122,7 +119,7 @@ export function SignupForm() {
       </div>
       <FormField
         id="signup-email"
-        label={t('email_label')}
+        label="Email"
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -134,7 +131,7 @@ export function SignupForm() {
       <div className="flex flex-col gap-2">
         <FormField
           id="signup-password"
-          label={t('password_label')}
+          label="Password"
           type="password"
           autoComplete="new-password"
           required
@@ -146,7 +143,7 @@ export function SignupForm() {
 
       <FormField
         id="signup-confirm"
-        label={t('confirm_password')}
+        label="Confirm password"
         type="password"
         autoComplete="new-password"
         required
@@ -167,13 +164,13 @@ export function SignupForm() {
           aria-describedby={errors.acceptTerms ? 'signup-terms-error' : undefined}
         />
         <label htmlFor="signup-terms" className="text-sm text-muted-foreground select-none">
-          {t('terms_accept_prefix')}{' '}
+          I agree to the{' '}
           <Link href="/terms" className="text-primary underline-offset-4 hover:underline">
-            {t('terms_accept_link_terms')}
+            Terms of Service
           </Link>{' '}
-          {t('terms_accept_and')}{' '}
+          and{' '}
           <Link href="/privacy" className="text-primary underline-offset-4 hover:underline">
-            {t('terms_accept_link_privacy')}
+            Privacy Policy
           </Link>
           .
         </label>
@@ -200,7 +197,7 @@ export function SignupForm() {
         className="w-full"
         disabled={isSubmitting || signup.isPending}
       >
-        {isSubmitting || signup.isPending ? t('creating_account') : t('create_account')}
+        {isSubmitting || signup.isPending ? 'Creating account…' : 'Create account'}
       </Button>
     </form>
   );

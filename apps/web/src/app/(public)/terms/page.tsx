@@ -1,6 +1,5 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { Footer } from '@/features/marketing/components/Footer';
 import { CookieBanner } from '@/features/marketing/components/CookieBanner';
 
@@ -65,7 +64,6 @@ const SECTIONS = [
 ];
 
 export default async function TermsPage() {
-  const t = await getTranslations('marketing');
   return (
     <>
       <main className="container mx-auto flex max-w-3xl flex-col gap-8 px-4 py-16 lg:px-8">
@@ -73,9 +71,9 @@ export default async function TermsPage() {
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             /terms
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">{t('terms_title')}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Terms of service</h1>
           <p className="text-sm text-muted-foreground">
-            {t('terms_subtitle')}
+            The contract you accept by creating a PromptLab account or using the service on behalf of an organisation.
           </p>
           {/* TODO(i18n): SECTIONS body copy still English — legal review pending. */}
           <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-xs">

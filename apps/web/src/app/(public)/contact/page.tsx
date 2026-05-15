@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
 import { Mail, MessageSquare, Clock, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,8 +36,6 @@ const CHANNELS = [
 ];
 
 export default async function ContactPage() {
-  const t = await getTranslations('marketing');
-  const tNav = await getTranslations('nav');
   return (
     <>
       <main className="flex min-h-[calc(100vh-3.5rem)] flex-col">
@@ -50,13 +47,13 @@ export default async function ContactPage() {
           <div className="container mx-auto max-w-5xl px-4 py-16">
             <div className="mx-auto mb-12 max-w-2xl text-center">
               <Badge variant="outline" className="mb-3 font-normal">
-                {tNav('contact')}
+                Contact
               </Badge>
               <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                {t('contact_title')}
+                Talk to a human.
               </h1>
               <p className="mt-3 text-balance text-sm text-muted-foreground sm:text-base">
-                {t('contact_subtitle')}
+                We're a small team based in the EU. Pick the channel that fits — we read every message.
               </p>
             </div>
             {/* TODO(i18n): CHANNELS cards body copy + address still English. */}

@@ -13,7 +13,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField } from './FormField';
@@ -49,8 +48,6 @@ function Divider({ label }: { label: string }) {
 export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Props) {
   const router = useRouter();
   const signin = useSignin();
-  const t = useTranslations('auth');
-  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -71,18 +68,12 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
     setSubmitError(null);
     try {
       const res = await signin.mutateAsync(values);
-      if ('twoFactorRequired' in res && res.twoFactorRequired) {
-        const params = new URLSearchParams({ ct: res.challengeToken });
-        if (next) params.set('next', next);
-        router.push(`/sign-in/2fa?${params.toString()}`);
-        return;
-      }
       if ('tokens' in res && res.tokens) {
         setTokens(res.tokens, { rememberMe: values.rememberMe === true });
       }
       router.push(next && next.startsWith('/') ? next : '/dashboard');
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
+      setSubmitError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 
@@ -94,7 +85,7 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
       aria-describedby={submitError ? 'signin-error' : undefined}
     >
       <GoogleOAuthButton
-        label={t('continue_with_google')}
+        label="Continue with Google"
         {...(next ? { next } : {})}
         className={
           highlightGoogle
@@ -102,11 +93,11 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
             : undefined
         }
       />
-      <Divider label={t('or_divider')} />
+      <Divider label="or" />
 
       <FormField
         id="signin-email"
-        label={t('email_label')}
+        label="Email"
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -116,7 +107,7 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
       />
       <FormField
         id="signin-password"
-        label={t('password_label')}
+        label="Password"
         type="password"
         autoComplete="current-password"
         required
@@ -132,14 +123,14 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
             onCheckedChange={(c) => setValue('rememberMe', c === true)}
           />
           <label htmlFor="signin-remember" className="text-sm text-muted-foreground select-none">
-            {t('remember_me')}
+            Remember me for 30 days
           </label>
         </div>
         <Link
           href="/forgot-password"
           className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
-          {t('forgot_link')}
+          Forgot password?
         </Link>
       </div>
 
@@ -159,7 +150,7 @@ export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Prop
         className="w-full"
         disabled={isSubmitting || signin.isPending}
       >
-        {isSubmitting || signin.isPending ? t('signing_in') : t('sign_in_action')}
+        {isSubmitting || signin.isPending ? 'Signing in…' : 'Sign in'}
       </Button>
     </form>
   );

@@ -11,7 +11,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormField } from './FormField';
@@ -27,9 +26,6 @@ interface Props {
 export function ResetForm({ token }: Props) {
   const router = useRouter();
   const reset = useResetPassword();
-  const t = useTranslations('auth');
-  const tReset = useTranslations('reset_password');
-  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState(false);
 
@@ -49,12 +45,12 @@ export function ResetForm({ token }: Props) {
   if (!token) {
     return (
       <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4">
-        <p className="text-sm font-medium text-destructive">{t('reset_missing_token')}</p>
+        <p className="text-sm font-medium text-destructive">Missing or invalid reset token.</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {t('reset_missing_hint')}
+          Reset links expire after 60 minutes. Request a new one to continue.
         </p>
         <Button asChild className="mt-3" variant="outline">
-          <Link href="/forgot-password">{t('request_new_link')}</Link>
+          <Link href="/forgot-password">Request a new link</Link>
         </Button>
       </div>
     );
@@ -64,10 +60,10 @@ export function ResetForm({ token }: Props) {
     return (
       <div className="flex flex-col gap-3 rounded-md border border-success/30 bg-success/5 p-4">
         <p className="text-sm font-medium text-foreground">
-          {t('reset_success_title')}
+          Password updated. You can sign in with your new password now.
         </p>
         <Button asChild>
-          <Link href="/sign-in">{t('continue_to_signin')}</Link>
+          <Link href="/sign-in">Continue to sign in</Link>
         </Button>
       </div>
     );
@@ -78,10 +74,10 @@ export function ResetForm({ token }: Props) {
     try {
       await reset.mutateAsync(values);
       setDone(true);
-      toast.success(tReset('success_toast'));
+      toast.success('Password reset');
       setTimeout(() => router.push('/sign-in'), 1500);
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
+      setSubmitError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 
@@ -95,7 +91,7 @@ export function ResetForm({ token }: Props) {
       <input type="hidden" {...register('token')} value={token} />
       <FormField
         id="reset-password"
-        label={t('new_password')}
+        label="New password"
         type="password"
         autoComplete="new-password"
         required
@@ -105,7 +101,7 @@ export function ResetForm({ token }: Props) {
       <PasswordStrengthMeter value={password} />
       <FormField
         id="reset-confirm"
-        label={t('confirm_new_password')}
+        label="Confirm new password"
         type="password"
         autoComplete="new-password"
         required
@@ -122,7 +118,7 @@ export function ResetForm({ token }: Props) {
         </p>
       ) : null}
       <Button type="submit" size="lg" disabled={isSubmitting || reset.isPending}>
-        {isSubmitting || reset.isPending ? t('updating') : t('set_new_password')}
+        {isSubmitting || reset.isPending ? 'Updating…' : 'Set new password'}
       </Button>
     </form>
   );

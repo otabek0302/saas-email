@@ -11,7 +11,6 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { FormField } from './FormField';
 import { forgotSchema, type ForgotInput } from '@/features/auth/api/client';
@@ -21,8 +20,6 @@ import { zodResolver } from './zod-resolver';
 export function ForgotForm() {
   const router = useRouter();
   const forgot = useForgotPassword();
-  const t = useTranslations('auth');
-  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -43,7 +40,7 @@ export function ForgotForm() {
         `/sent-success?email=${encodeURIComponent(values.email)}&reason=reset`,
       );
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
+      setSubmitError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     }
   }
 
@@ -56,12 +53,12 @@ export function ForgotForm() {
     >
       <FormField
         id="forgot-email"
-        label={t('email_label')}
+        label="Email"
         type="email"
         autoComplete="email"
         inputMode="email"
         required
-        hint={t('forgot_hint')}
+        hint="We'll email you a one-time link to set a new password."
         {...register('email')}
         error={errors.email?.message}
       />
@@ -75,7 +72,7 @@ export function ForgotForm() {
         </p>
       ) : null}
       <Button type="submit" size="lg" disabled={isSubmitting || forgot.isPending}>
-        {isSubmitting || forgot.isPending ? t('sending') : t('send_reset_link')}
+        {isSubmitting || forgot.isPending ? 'Sending…' : 'Send reset link'}
       </Button>
     </form>
   );

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { Hero } from '@/features/marketing/components/Hero';
 import { SocialProof } from '@/features/marketing/components/SocialProof';
 import { ValueProps } from '@/features/marketing/components/ValueProps';
@@ -15,18 +14,14 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  // The Hero component accepts copy via props, so we translate at this
-  // boundary and pass through. Hero itself lives in features/marketing
-  // and is owned by another agent — we deliberately do not edit it.
-  const t = await getTranslations('marketing');
   return (
     <>
       <main className="flex min-h-screen flex-col">
         <Hero
-          tagline={t('hero_title')}
-          subhead={t('hero_subtitle')}
-          primaryCtaLabel={t('cta_primary')}
-          secondaryCtaLabel={t('cta_secondary')}
+          tagline="AI-parsed supplier emails, ready to ship."
+          subhead="Connect Gmail, Microsoft 365, or IMAP. PromptLab reads only — never sends. AI extracts POs, RFQs, invoices with per-field confidence you can audit."
+          primaryCtaLabel="Start free trial"
+          secondaryCtaLabel="See pricing"
         />
         <SocialProof />
         <ValueProps />

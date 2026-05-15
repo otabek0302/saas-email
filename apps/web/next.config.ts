@@ -1,11 +1,5 @@
 import type { NextConfig } from 'next';
 import path from 'node:path';
-import createNextIntlPlugin from 'next-intl/plugin';
-
-// next-intl request config — points to the cookie-aware getRequestConfig
-// helper. Routing is NOT locale-prefixed; locale is persisted in the
-// `promptlab_locale` cookie.
-const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -37,4 +31,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default nextConfig;

@@ -23,7 +23,6 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import { Loader2, Zap, Building2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -169,8 +168,6 @@ function EnterpriseCard({ cycle }: { cycle: BillingCycle }) {
 
 export function PricingClient() {
   const params = useSearchParams();
-  const t = useTranslations('marketing');
-  const tCommon = useTranslations('common');
   const initialCycle: BillingCycle =
     params.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
   const [cycle, setCycle] = React.useState<BillingCycle>(initialCycle);
@@ -182,10 +179,10 @@ export function PricingClient() {
           /pricing
         </p>
         <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          {t('pricing_title')}
+          Pricing that scales with your inbox
         </h1>
         <p className="max-w-2xl text-base text-muted-foreground">
-          {t('pricing_subtitle')}
+          From a single mailbox to enterprise SSO with audit log — pick the plan that fits your team. Switch or cancel any time.
         </p>
         <MonthlyYearlyToggle value={cycle} onChange={setCycle} />
       </header>
@@ -202,43 +199,43 @@ export function PricingClient() {
 
       <section className="mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border bg-card p-6 text-sm text-muted-foreground">
         <h2 className="text-base font-semibold text-foreground">
-          {t('faq_title')}
+          Frequently asked
         </h2>
         <details className="group">
           <summary className="cursor-pointer text-foreground">
-            {t('faq_start_free_q')}
+            Can I start free?
           </summary>
           <p className="mt-1 text-muted-foreground">
-            {t('faq_start_free_a')}
+            Yes — every account begins with the Free plan plus a 3-day Pro trial that auto-extends 7 days the first time you connect a mailbox. No card required.
           </p>
         </details>
         <details className="group">
           <summary className="cursor-pointer text-foreground">
-            {t('faq_currency_q')}
+            What currencies do you charge in?
           </summary>
           <p className="mt-1 text-muted-foreground">
-            {t('faq_currency_a')}
+            All plans are billed in EUR (€). VAT is added at checkout based on your billing country.
           </p>
         </details>
         <details className="group">
           <summary className="cursor-pointer text-foreground">
-            {t('faq_email_count_q')}
+            What counts as an "AI-parsed email"?
           </summary>
           <p className="mt-1 text-muted-foreground">
-            {t('faq_email_count_a')}
+            Each incoming email that we run through the LLM to extract procurement fields. Spam, marketing, and auto-classified non-procurement emails do not count.
           </p>
         </details>
       </section>
 
       <footer className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
         <p>
-          {t('have_account')}{' '}
+          Already have an account?{' '}
           <Link className="font-medium text-primary hover:underline" href="/sign-in">
-            {tCommon('sign_in')}
+            Sign in
           </Link>
         </p>
         <p>
-          {t('need_custom_plan')}{' '}
+          Need a tailored plan?{' '}
           <a
             className="font-medium text-primary hover:underline"
             href="mailto:sales@trypromptlab.com"
