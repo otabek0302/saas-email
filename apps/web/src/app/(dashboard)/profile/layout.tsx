@@ -87,9 +87,9 @@ function ProfileGuard({ children }: { children: React.ReactNode }) {
 
 export default function ProfileLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex w-full max-w-6xl flex-col gap-6 px-6 py-6 lg:px-10">
+    <div className="flex w-full max-w-4xl flex-col gap-5 px-6 py-5 lg:px-8">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Your profile
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -97,7 +97,7 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
         </p>
       </header>
       <ProfileTabs />
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="rounded-lg border bg-card p-5">
         <ProfileGuard>{children}</ProfileGuard>
       </section>
     </div>

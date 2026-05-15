@@ -46,12 +46,14 @@ interface RowProps {
 }
 
 function Row({ label, children }: RowProps) {
+  // Linear settings pattern: label left (~1/3), value right (~2/3),
+  // hairline divider between rows.
   return (
-    <div className="grid grid-cols-1 gap-1 border-b border-border/60 py-3 last:border-b-0 sm:grid-cols-3 sm:gap-4">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <div className="grid grid-cols-1 gap-1 border-b py-2.5 last:border-b-0 sm:grid-cols-3 sm:gap-4 sm:items-center">
+      <dt className="text-sm font-medium text-foreground">
         {label}
       </dt>
-      <dd className="text-sm text-foreground sm:col-span-2">{children}</dd>
+      <dd className="text-sm text-muted-foreground sm:col-span-2">{children}</dd>
     </div>
   );
 }
@@ -89,10 +91,14 @@ export default function ProfileViewPage() {
           <span
             className={
               user.emailVerified
-                ? 'ml-2 inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success'
-                : 'ml-2 inline-flex items-center rounded-full bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning'
+                ? 'ml-2 inline-flex items-center gap-1 text-xs font-medium text-success'
+                : 'ml-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground'
             }
           >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${user.emailVerified ? 'bg-success' : 'bg-muted-foreground'}`}
+              aria-hidden
+            />
             {user.emailVerified ? 'Verified' : 'Unverified'}
           </span>
         </Row>

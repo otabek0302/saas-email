@@ -34,7 +34,7 @@ export function SettingsPageShell({
   return (
     <div
       className={cn(
-        'flex w-full max-w-6xl flex-col gap-6 px-6 py-6 lg:px-10',
+        'flex w-full max-w-4xl flex-col gap-5 px-6 py-5 lg:px-8',
         className,
       )}
     >
@@ -64,7 +64,7 @@ export function SettingsPageShell({
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {title}
           </h1>
           {description ? (
@@ -74,7 +74,7 @@ export function SettingsPageShell({
         {actions}
       </header>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="rounded-lg border bg-card p-5">
         {children}
       </section>
     </div>
