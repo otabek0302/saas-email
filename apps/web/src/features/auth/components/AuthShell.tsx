@@ -26,59 +26,36 @@ interface AuthShellProps {
 }
 
 export function AuthShell({ title, subtitle, footer, children }: AuthShellProps) {
+  // Linear-style: single-column centered card on a flat background. No
+  // gradient side panel. Tight typography — h1 text-2xl, body text-sm.
   return (
-    <main className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
-      <aside
-        aria-hidden
-        className={cn(
-          'relative hidden lg:flex flex-col justify-between overflow-hidden',
-          'bg-gradient-to-br from-primary via-primary to-[#4C1D95] p-12 text-primary-foreground',
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-white/15 font-mono text-lg font-bold">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-6 py-12">
+      <div className="flex w-full max-w-sm flex-col gap-6">
+        <Link
+          href="/"
+          className={cn(
+            'inline-flex items-center gap-2 self-start text-sm font-medium text-muted-foreground',
+            'transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
+          )}
+        >
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border bg-card text-[10px] font-semibold text-foreground">
             P
           </span>
-          <span className="text-lg font-semibold tracking-tight">PromptLab</span>
-        </div>
-        <div className="flex flex-col gap-4 max-w-md">
-          <p className="text-sm font-mono uppercase tracking-widest opacity-80">
-            AI-parsed supplier emails
-          </p>
-          <h2 className="text-3xl font-bold leading-tight">
-            Stop copy-pasting from supplier inboxes. Ship cleaner POs faster.
-          </h2>
-          <p className="text-base opacity-85 leading-relaxed">
-            Connect Gmail, Microsoft 365, or IMAP. AI extracts price, qty, terms, and Incoterms with confidence scores. You confirm and export.
-          </p>
-        </div>
-        <p className="text-xs opacity-60">
-          © {new Date().getFullYear()} PromptLab · trypromptlab.com
-        </p>
-      </aside>
-
-      <section className="flex flex-col items-center justify-center px-6 py-12 lg:px-12">
-        <div className="flex w-full max-w-md flex-col gap-6">
-          <Link
-            href="/"
-            className="lg:hidden text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-          >
-            ← PromptLab
-          </Link>
-          <header className="flex flex-col gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {title}
-            </h1>
-            {subtitle ? (
-              <p className="text-sm text-muted-foreground">{subtitle}</p>
-            ) : null}
-          </header>
-          <div className="flex flex-col gap-4">{children}</div>
-          {footer ? (
-            <div className="text-sm text-muted-foreground">{footer}</div>
+          PromptLab
+        </Link>
+        <header className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           ) : null}
-        </div>
-      </section>
+        </header>
+        <div className="flex flex-col gap-3">{children}</div>
+        {footer ? (
+          <div className="text-sm text-muted-foreground">{footer}</div>
+        ) : null}
+      </div>
     </main>
   );
 }

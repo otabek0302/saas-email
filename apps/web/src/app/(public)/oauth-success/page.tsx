@@ -77,22 +77,22 @@ export default function OAuthSuccessPage() {
   }, [router]);
 
   return (
-    <main className="flex min-h-[60vh] items-center justify-center p-8">
-      <div className="max-w-sm rounded-lg border bg-card p-6 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-background p-8">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-6 text-center">
         {error ? (
           <>
-            <h1 className="text-lg font-semibold text-destructive">Sign-in failed</h1>
+            <h1 className="text-base font-semibold text-destructive">Sign-in failed</h1>
             <p className="mt-2 text-sm text-muted-foreground">{error}</p>
             <a
               href="/sign-in"
-              className="mt-4 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="mt-4 inline-block text-sm font-medium text-foreground underline-offset-4 hover:underline"
             >
               Back to sign-in
             </a>
           </>
         ) : (
           <>
-            <h1 className="text-lg font-semibold">Signing you in…</h1>
+            <h1 className="text-base font-semibold">Signing you in…</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               One moment while we finish setting up your session.
             </p>
