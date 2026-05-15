@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Download,
   Inbox,
@@ -22,7 +22,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/features/auth/hooks/use-session';
 import { useSignout } from '@/features/auth/hooks/use-auth';
 import { useMyWorkspaces } from '@/features/workspace/hooks/use-workspace';
+import { useOnboardingState } from '@/features/workspace/hooks/use-onboarding-state';
 import { usePlan } from '@/features/billing/hooks/use-plan';
+import { WorkspaceSwitcher } from '@/features/workspace/components/WorkspaceSwitcher';
 import type { SessionUser } from '@/features/auth/api/client';
 import { cn } from '@/shared/lib/utils';
 
@@ -79,9 +81,21 @@ function initialsOf(name: string, email: string): string {
  */
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, workspaceId, isLoading } = useSession();
   const signout = useSignout();
   const workspacesQuery = useMyWorkspaces();
+
+  // Post-signup onboarding gate. If the user has zero workspaces, route
+  // them to /onboarding/workspace so they can name their first one. The
+  // onboarding page itself is exempt to avoid an infinite redirect loop.
+  const onboarding = useOnboardingState({ enabled: !isLoading && Boolean(user) });
+  React.useEffect(() => {
+    if (!user || onboarding.isLoading || !onboarding.data) return;
+    if (!onboarding.data.needsWorkspace) return;
+    if (pathname?.startsWith('/onboarding')) return;
+    router.replace('/onboarding/workspace');
+  }, [user, onboarding.isLoading, onboarding.data, pathname, router]);
 
   // Self-heal stale workspace cookie. If the cookie carries a workspace id
   // that's NOT in the signed-in user's `/api/workspaces` list (e.g. left
@@ -142,19 +156,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         aria-label="App navigation"
         className="hidden h-full w-64 shrink-0 flex-col border-r border-border/60 bg-card/50 md:flex"
       >
-        {/* Top: brand wordmark */}
-        <div className="flex items-center gap-2 border-b border-border/60 px-4 py-4">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground hover:opacity-90"
-            aria-label="PromptLab home"
-          >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary font-mono text-sm font-bold text-primary-foreground">
-              P
-            </span>
-            PromptLab
-          </Link>
-        </div>
+        {/* Top: workspace switcher (replaces the static brand wordmark) */}
+        <WorkspaceSwitcher />
 
         {/* Middle: primary navigation */}
         <div className="flex-1 overflow-y-auto p-3">
