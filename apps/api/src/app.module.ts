@@ -74,27 +74,15 @@ function bullConnectionFromEnv(): {
         removeOnFail: { count: 5000 },
       },
     }),
-    // Per-route throttling — handlers opt-in via @Throttle({ name: ... })
-    // decorators. The global default applies to any unmarked route to
-    // catch foot-guns (e.g. a forgotten decorator on a new auth endpoint).
-    // Each named bucket is enforced by `ThrottlerGuard` registered as
-    // APP_GUARD below.
-    ThrottlerModule.forRoot([
-      // Global safety net — generous enough for normal browsing.
-      { name: 'default', ttl: 60_000, limit: 120 },
-      // /api/auth/signup — 5 per 15 min per IP
-      { name: 'auth-signup', ttl: 15 * 60_000, limit: 5 },
-      // /api/auth/signin — 10 per 5 min per IP
-      { name: 'auth-signin', ttl: 5 * 60_000, limit: 10 },
-      // /api/auth/password/forgot — 3 per 15 min per IP
-      { name: 'auth-forgot', ttl: 15 * 60_000, limit: 3 },
-      // /api/auth/password/reset — 5 per 15 min per IP
-      { name: 'auth-reset', ttl: 15 * 60_000, limit: 5 },
-      // OAuth callback — 20 per 5 min per IP (chatty during dev)
-      { name: 'auth-oauth-callback', ttl: 5 * 60_000, limit: 20 },
-      // /api/accounts/{gmail,microsoft365,imap}/connect — 10 per 5 min
-      { name: 'connect', ttl: 5 * 60_000, limit: 10 },
-    ]),
+    // Global default rate limit — generous enough for normal browsing
+    // but tight enough that an unmarked route still has a backstop.
+    // Tighter per-route limits live inline on each handler via
+    // @Throttle({...}) — see identity/handlers.ts and connector/handlers.ts.
+    // We intentionally keep only one named bucket here: nestjs/throttler
+    // evaluates EVERY bucket listed in forRoot on EVERY request, so
+    // adding `auth-signup` etc. at the module level would deplete those
+    // counters on unrelated traffic.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     DatabaseModule,
     IdentityModule,
     NotificationModule,
