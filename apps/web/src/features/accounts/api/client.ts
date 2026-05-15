@@ -289,6 +289,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
  * address.
  */
 export function preconnectGmailForSignedInGoogleUser(email: string): void {
+  if (!USE_MOCK) return;
   const trimmed = (email ?? '').trim().toLowerCase();
   if (!trimmed) return;
   const store = getMockStore();
