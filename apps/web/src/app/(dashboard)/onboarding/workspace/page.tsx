@@ -78,9 +78,9 @@ export default function OnboardingWorkspacePage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center px-6 py-10">
-      <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-sm">
-        <header className="mb-6 space-y-2">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 py-10">
+      <div className="w-full rounded-lg border bg-card p-6">
+        <header className="mb-5 space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {isCreatingMore ? 'Create another workspace' : 'Name your first workspace'}
           </h1>
@@ -92,8 +92,8 @@ export default function OnboardingWorkspacePage() {
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="workspace-name">Workspace name</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="workspace-name" className="text-sm">Workspace name</Label>
             <Input
               id="workspace-name"
               type="text"

@@ -44,6 +44,8 @@ const ACTIONS: readonly Action[] = [
 ];
 
 export function QuickActions() {
+  // Linear-style quick action cards: flat, border only, no fill — the
+  // "primary" variant gets a slightly stronger border tone instead of bg.
   return (
     <>
       {ACTIONS.map((action) => (
@@ -51,41 +53,27 @@ export function QuickActions() {
           key={action.label}
           href={action.href}
           className={cn(
-            'group block rounded-xl',
+            'group block rounded-lg',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           )}
         >
           <article
             className={cn(
               DASHBOARD_CARD_CLASS,
-              'transition-colors',
-              action.variant === 'primary'
-                ? 'border-primary/30 bg-primary/5 hover:bg-primary/10'
-                : 'hover:border-primary/40 hover:bg-muted/30',
+              'transition-colors hover:bg-muted/40',
             )}
           >
             <header className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 Quick action
               </span>
-              <action.icon
-                className={cn(
-                  'h-4 w-4',
-                  action.variant === 'primary' ? 'text-primary' : 'text-muted-foreground',
-                )}
-                aria-hidden
-              />
+              <action.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
             </header>
             <div className="flex-1">
-              <p className="text-base font-semibold text-foreground">{action.label}</p>
+              <p className="text-sm font-semibold text-foreground">{action.label}</p>
               <p className="mt-1 text-xs text-muted-foreground">{action.description}</p>
             </div>
-            <footer
-              className={cn(
-                'flex items-center gap-1 text-xs font-medium',
-                action.variant === 'primary' ? 'text-primary' : 'text-muted-foreground',
-              )}
-            >
+            <footer className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
               Open
               <ArrowRight
                 className="h-3 w-3 transition-transform group-hover:translate-x-0.5"
