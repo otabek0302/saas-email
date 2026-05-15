@@ -1,11 +1,7 @@
 'use client';
 
 /**
- * Local shell for `/settings/*` pages.
- *
- * Renders a page heading + breadcrumb + content card. Owned by this slice
- * because the global (app) layout (with sidebar/topbar) is owned by
- * builder-7-design. This shell composes inside whatever they ship.
+ * Local shell for `/settings/*` pages — renders heading + breadcrumb + content card.
  */
 
 import * as React from 'react';

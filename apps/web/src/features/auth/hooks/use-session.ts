@@ -97,7 +97,12 @@ export function useSession(): UseSessionResult {
     router.replace(`/sign-in?next=${encodeURIComponent(next)}`);
   }, [query.isError, query.error, pathname, router]);
 
-  const cookieWs = readWorkspaceCookie();
+  // Defer document.cookie read to post-mount so SSR + first client paint
+  // agree (React 19 hydration error #418 otherwise).
+  const [cookieWs, setCookieWs] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setCookieWs(readWorkspaceCookie());
+  }, []);
   const workspaceId = cookieWs ?? query.data?.defaultWorkspaceId ?? null;
 
   return {

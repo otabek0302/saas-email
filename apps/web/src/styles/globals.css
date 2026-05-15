@@ -4,60 +4,65 @@
 
 @layer base {
   :root {
-    /* Linear-style monochrome system — light */
-    /* Backgrounds carry a hint of warmth instead of pure white. */
+    /* PromptLab brand palette — clean + colorful. Indigo primary stays
+     * the brand anchor; success / warning / destructive each get their
+     * own hue so status states read at a glance. */
     --background: 0 0% 98.4%;          /* #fbfbfb */
-    --foreground: 0 0% 4%;             /* #0a0a0a */
+    --foreground: 222 47% 11%;         /* #0f172a slate-900 */
 
     --card: 0 0% 100%;                 /* #ffffff */
-    --card-foreground: 0 0% 4%;
+    --card-foreground: 222 47% 11%;
 
-    /* Single dark-indigo accent — used sparingly for primary actions */
-    --primary: 232 56% 60%;            /* #5f6ad2 */
+    /* Indigo brand. Slightly more vivid than the earlier monochrome cut. */
+    --primary: 239 84% 58%;            /* #4f46e5 indigo-600 */
     --primary-foreground: 0 0% 100%;
 
-    /* "accent" kept as alias of primary so legacy classes don't suddenly
-       light up with a second hue. Pages should prefer primary. */
-    --accent: 232 56% 60%;
+    --accent: 199 89% 48%;             /* #0ea5e9 sky-500 — secondary accent */
     --accent-foreground: 0 0% 100%;
 
-    --muted: 0 0% 96%;                 /* near-bg */
-    --muted-foreground: 0 0% 32%;      /* #525252 */
+    --muted: 220 14% 96%;              /* #f1f5f9 slate-100 */
+    --muted-foreground: 215 16% 47%;   /* #64748b slate-500 */
 
-    --border: 0 0% 90%;                /* #e5e5e5 */
-    --ring: 232 56% 60%;
+    --border: 220 13% 91%;             /* #e2e8f0 slate-200 */
+    --ring: 239 84% 58%;
 
-    --destructive: 350 89% 50%;        /* #e11d48 rose-600 */
+    --destructive: 0 84% 60%;          /* #ef4444 red-500 */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 84% 39%;            /* #10b981 emerald-500 */
-    --warning: 232 56% 60%;            /* fold into primary — no separate amber */
+    --success: 158 64% 40%;            /* #16a34a green-600 */
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;             /* #f59e0b amber-500 — back for trial urgency */
+    --warning-foreground: 222 47% 11%;
   }
 
   .dark {
-    --background: 0 0% 4%;             /* #0a0a0a */
-    --foreground: 0 0% 98%;            /* #fafafa */
+    --background: 222 47% 6%;          /* #050913 slate-near-black */
+    --foreground: 210 40% 98%;         /* #f8fafc slate-50 */
 
-    --card: 0 0% 6%;                   /* #0f0f0f */
-    --card-foreground: 0 0% 98%;
+    --card: 222 47% 9%;                /* #0b1220 */
+    --card-foreground: 210 40% 98%;
 
-    --primary: 232 56% 65%;            /* slightly lighter indigo for dark */
-    --primary-foreground: 0 0% 100%;
+    --primary: 239 84% 67%;            /* #818cf8 indigo-400 (lifted for dark) */
+    --primary-foreground: 222 47% 11%;
 
-    --accent: 232 56% 65%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 199 89% 60%;             /* #38bdf8 sky-400 */
+    --accent-foreground: 222 47% 11%;
 
-    --muted: 0 0% 9%;
-    --muted-foreground: 0 0% 64%;      /* #a3a3a3 */
+    --muted: 217 33% 13%;              /* #1e293b slate-800 */
+    --muted-foreground: 215 20% 65%;   /* #94a3b8 slate-400 */
 
-    --border: 0 0% 10%;                /* #1a1a1a */
-    --ring: 232 56% 65%;
+    --border: 217 33% 17%;             /* #243049 */
+    --ring: 239 84% 67%;
 
-    --destructive: 350 89% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 91% 71%;          /* #fca5a5 red-300 */
+    --destructive-foreground: 222 47% 11%;
 
-    --success: 160 84% 45%;
-    --warning: 232 56% 65%;
+    --success: 142 76% 56%;            /* #4ade80 green-400 */
+    --success-foreground: 222 47% 11%;
+
+    --warning: 43 96% 64%;             /* #facc15 yellow-400 */
+    --warning-foreground: 222 47% 11%;
   }
 
   * {
@@ -66,7 +71,6 @@
 
   body {
     @apply bg-background text-foreground;
-    /* Linear-y character set tweaks via OpenType features. */
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Resend } from 'resend';
+import nodemailer, { type Transporter } from 'nodemailer';
 import type {
   NotificationPort,
   NotificationSend,
@@ -31,16 +32,22 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 /**
  * S2 NOTIFICATION-SERVICE — concrete implementation of NotificationPort.
  *
- * Conventions:
- *   - Transactional email via Resend (default) — stubbed below.
- *   - In-app rows persisted + WS-fanned-out via NotificationsGateway.
- *   - Marketing emails honor `marketingOptIn` preference.
- *   - Templates resolved via TEMPLATE_IDS registry; payload is template-specific.
+ * Email provider selection (first matching wins):
+ *   1. SMTP_HOST set → nodemailer (use this for personal Gmail+app password,
+ *      Mailgun, SES SMTP, etc.). Avoids the Resend test-mode "you can only
+ *      email yourself" restriction.
+ *   2. RESEND_API_KEY set → Resend.
+ *   3. Neither → log-only (dev). Notification rows are still marked sent so
+ *      the pipeline doesn't dangle in `pending`.
+ *
+ * Marketing emails honor `marketingOptIn` preference.
+ * Templates resolved via TEMPLATE_IDS registry; payload is template-specific.
  */
 @Injectable()
 export class NotificationService implements NotificationPort {
   private readonly logger = new Logger(NotificationService.name);
   private resend: Resend | null = null;
+  private smtp: Transporter | null = null;
 
   constructor(private readonly repo: NotificationRepository) {}
 
@@ -49,6 +56,23 @@ export class NotificationService implements NotificationPort {
     if (!key) return null;
     if (!this.resend) this.resend = new Resend(key);
     return this.resend;
+  }
+
+  private getSmtp(): Transporter | null {
+    const host = process.env['SMTP_HOST'];
+    if (!host) return null;
+    if (this.smtp) return this.smtp;
+    const port = Number(process.env['SMTP_PORT'] ?? '465');
+    const user = process.env['SMTP_USER'] ?? process.env['SMTP_MAIL'] ?? '';
+    const pass = process.env['SMTP_PASSWORD'] ?? process.env['SMTP_PASS'] ?? '';
+    // port 465 → implicit TLS (secure: true); 587 → STARTTLS upgrade.
+    this.smtp = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: user && pass ? { user, pass } : undefined,
+    });
+    return this.smtp;
   }
 
   // ─── NotificationPort surface (consumed by S6, S7, S11, S12, S13) ──
@@ -165,53 +189,49 @@ export class NotificationService implements NotificationPort {
 
   private async dispatchEmail(id: string, input: NotificationSend): Promise<void> {
     try {
-      const resend = this.getResend();
-      if (!resend) {
-        // Dev-mode stub: no API key configured. Resolve the row so the
-        // pipeline doesn't dangle in `pending` — this is not a failure.
-        this.logger.warn(
-          `RESEND_API_KEY not set — skipping send for notification ${id} (template=${input.templateId}). Set RESEND_API_KEY to enable real email delivery.`,
-        );
-        await this.repo.markSent(id, `resend_skipped_${id}`);
-        return;
-      }
-
       const to = String(input.payload['email'] ?? '');
       if (!to) {
-        this.logger.error(
-          `Cannot dispatch email ${id}: payload.email is missing for template ${input.templateId}`,
-        );
+        this.logger.error(`Cannot dispatch email ${id}: payload.email is missing for template ${input.templateId}`);
         await this.repo.markFailed(id);
         return;
       }
 
-      const from = process.env['EMAIL_FROM'] || 'hello@trypromptlab.com';
+      const from = process.env['EMAIL_FROM'] || 'PromptLab <hello@trypromptlab.com>';
       const rendered = renderEmail(input.templateId, input.payload);
 
-      const { data, error } = await resend.emails.send({
-        from,
-        to,
-        subject: rendered.subject,
-        html: rendered.html,
-      });
-
-      if (error) {
-        this.logger.error(
-          `Resend dispatch failed for ${id} (template=${input.templateId}): ${JSON.stringify(error)}`,
-        );
-        await this.repo.markFailed(id);
+      // Prefer SMTP when configured (avoids Resend test-mode recipient lock).
+      const smtp = this.getSmtp();
+      if (smtp) {
+        const info = await smtp.sendMail({
+          from,
+          to,
+          subject: rendered.subject,
+          html: rendered.html,
+        });
+        this.logger.log(`SMTP dispatched ${id} (template=${input.templateId}) → messageId=${info.messageId}`);
+        await this.repo.markSent(id, info.messageId ?? `smtp_${id}`);
         return;
       }
 
-      const providerMessageId = data?.id ?? `resend_unknown_${id}`;
-      this.logger.log(
-        `Resend dispatched ${id} (template=${input.templateId}) → providerId=${providerMessageId}`,
-      );
-      await this.repo.markSent(id, providerMessageId);
+      const resend = this.getResend();
+      if (resend) {
+        const { data, error } = await resend.emails.send({ from, to, subject: rendered.subject, html: rendered.html });
+        if (error) {
+          this.logger.error(`Resend dispatch failed for ${id} (template=${input.templateId}): ${JSON.stringify(error)}`);
+          await this.repo.markFailed(id);
+          return;
+        }
+        const providerMessageId = data?.id ?? `resend_unknown_${id}`;
+        this.logger.log(`Resend dispatched ${id} (template=${input.templateId}) → providerId=${providerMessageId}`);
+        await this.repo.markSent(id, providerMessageId);
+        return;
+      }
+
+      // No provider configured — dev no-op so signup doesn't surface a fake error.
+      this.logger.warn(`No SMTP_HOST or RESEND_API_KEY configured — skipping send for notification ${id} (template=${input.templateId}).`);
+      await this.repo.markSent(id, `noprovider_${id}`);
     } catch (err) {
-      this.logger.error(
-        `Failed to dispatch email ${id}: ${(err as Error).message}`,
-      );
+      this.logger.error(`Failed to dispatch email ${id}: ${(err as Error).message}`);
       await this.repo.markFailed(id);
     }
   }

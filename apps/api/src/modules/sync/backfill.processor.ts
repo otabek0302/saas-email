@@ -31,7 +31,7 @@ import { ImapAdapter, type ImapCredentials } from '../connector/adapters/imap.ad
  *
  * RATE LIMIT — see `PAGE_SLEEP_MS`. We sleep 200ms between page-loop
  * iterations. Gmail allows ~250 quota units/user/sec; one messages.get is
- * 5 units. Real adapter-level retry on 429 is Agent A's responsibility.
+ * 5 units. The provider adapters handle 429 retry with backoff.
  *
  * IDEMPOTENCY — `(account_id, provider_message_id)` is not currently a
  * unique index in Prisma (see TODO(SCHEMA) below). We guard duplicates via
@@ -466,12 +466,10 @@ export class BackfillProcessor extends WorkerHost implements OnModuleInit {
    * For now we use findByProviderMessageId + try/catch on the unique
    * violation race.
    *
-   * TODO(SCHEMA): RawEmail has no `internet_message_id` or `has_attachments`
-   * columns; we drop those fields. Body fields are typed as Bytes
-   * (KMS-encrypted) in the schema — for now we leave them NULL because
-   * KMS encryption depends on the per-workspace consent flag (not wired in
-   * this round). Agent C's parse worker reads bodyText off the rawEmail
-   * payload in the event, not the DB column.
+   * Schema note: RawEmail has no `internet_message_id` or `has_attachments`
+   * columns; we drop those fields. Body bytes are stored utf-8 in the
+   * `bodyTextEncrypted` / `bodyHtmlEncrypted` columns (per-workspace KMS
+   * wrapping is a future task — TODO(prod) at the call site).
    */
   private async persistRawEmail(input: {
     workspaceId: string;
@@ -557,7 +555,7 @@ export class BackfillProcessor extends WorkerHost implements OnModuleInit {
       receivedAt: row.receivedAt.toISOString(),
       hasAttachments,
     };
-    // Agent C (extraction-ai) subscribes to this event to enqueue parse.
+    // Extraction-AI module subscribes to this event to enqueue parse.
     this.events.emit(SYNC_EVENTS.RAW_EMAIL_RECEIVED, payload);
 
   }

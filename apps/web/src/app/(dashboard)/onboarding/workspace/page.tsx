@@ -11,7 +11,7 @@
  *   - `['workspace', 'mine']` query is invalidated
  *   - Router pushes to `/integrations` (the next step is connecting a mailbox)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -32,6 +32,16 @@ function setWorkspaceCookie(id: string): void {
 }
 
 export default function OnboardingWorkspacePage() {
+  // Wrap in Suspense — useSearchParams() needs it under Next 15 static-export
+  // mode. The outer shell is otherwise identical.
+  return (
+    <Suspense fallback={null}>
+      <OnboardingWorkspaceInner />
+    </Suspense>
+  );
+}
+
+function OnboardingWorkspaceInner() {
   const router = useRouter();
   const qc = useQueryClient();
   const params = useSearchParams();

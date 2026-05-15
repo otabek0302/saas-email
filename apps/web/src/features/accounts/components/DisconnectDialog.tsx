@@ -1,12 +1,8 @@
 'use client';
 
 /**
- * Disconnect confirmation dialog (TASK-063).
- *
- * Worker spec §3 notes that the Process C confirmation lives in
- * builder-7-admin-misc; this component is a thin shim that just OPENS the
- * dialog and exposes a callback. The admin agent provides the actual
- * "type to confirm" pattern in a follow-up.
+ * Disconnect confirmation dialog — user must type the mailbox address to
+ * confirm before the delete fires.
  */
 import * as React from 'react';
 import { Loader2, Trash2 } from 'lucide-react';

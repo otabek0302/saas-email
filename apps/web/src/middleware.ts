@@ -21,7 +21,16 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const SESSION_COOKIE = 'promptlab_access_token';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/profile'];
+const PROTECTED_PREFIXES = [
+  '/dashboard',
+  '/profile',
+  '/inbox',
+  '/integrations',
+  '/billing',
+  '/exports',
+  '/settings',
+  '/onboarding',
+];
 const ADMIN_PREFIXES = ['/admin'];
 const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 

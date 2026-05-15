@@ -1,12 +1,6 @@
 /**
- * StatusBadge — three-state visual indicator for record status.
- *
- * Worker spec §4 mandates: needs-review (amber) / confirmed (green) /
- * rejected (red). Mirrored via the `--status-*` tailwind colour tokens
- * (declared in tailwind.config.ts and src/styles/globals.css).
- *
- * NOTE: builder-7-design also exports a StatusBadge; we keep ours
- * inbox-specific (3-state, record-aware) and import from this path.
+ * StatusBadge — three-state visual indicator for record status:
+ * needs-review (amber) / confirmed (green) / rejected (red).
  */
 import type { RecordStatus } from '@promptlab/types';
 import { cn } from '@/shared/lib/utils';

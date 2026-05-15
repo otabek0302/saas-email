@@ -13,6 +13,7 @@
  * workspace" affordance that's disabled when the user is at their plan's
  * limit (`canCreate === false`).
  */
+import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,12 +54,22 @@ export function WorkspaceSwitcher() {
   const workspaces = useMyWorkspaces();
   const limits = useWorkspaceLimits();
 
-  const activeId = readWorkspaceCookie();
+  // Don't read document.cookie during the initial render — the server
+  // tree won't have access to it and React 19 throws hydration error #418
+  // when the first client paint disagrees with the SSR markup. Defer the
+  // cookie read to a post-mount effect so SSR and the first client paint
+  // both see `activeId === null`, then the second client paint updates.
+  const [activeId, setActiveId] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setActiveId(readWorkspaceCookie());
+  }, []);
+
   const active = workspaces.data?.find((w) => w.id === activeId) ?? workspaces.data?.[0] ?? null;
 
   function pickWorkspace(id: string): void {
     if (id === activeId) return;
     setWorkspaceCookie(id);
+    setActiveId(id);
     // Invalidate everything — the next paint of any per-workspace query
     // refetches with the new X-Workspace-Id header.
     void qc.invalidateQueries();
@@ -100,11 +111,11 @@ export function WorkspaceSwitcher() {
             className="h-auto w-full justify-between gap-2 px-2 py-1.5 text-left"
             aria-label="Switch workspace"
           >
-            <span className="flex min-w-0 flex-col items-start leading-tight">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                Workspace
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-semibold text-primary-foreground">
+                {active.name.trim().slice(0, 1).toUpperCase() || 'W'}
               </span>
-              <span className="truncate text-sm font-medium text-foreground">{active.name}</span>
+              <span className="truncate text-sm font-semibold text-foreground">{active.name}</span>
             </span>
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </Button>

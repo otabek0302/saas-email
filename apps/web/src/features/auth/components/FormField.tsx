@@ -1,17 +1,9 @@
 'use client';
 
 /**
- * Local field wrapper used by auth/workspace forms.
- *
- * Auth-specific because the design-system Form components may not be
- * available yet (they're being built in parallel). Encapsulates:
- *   - Label + Input pairing
- *   - aria-invalid + aria-describedby on error
- *   - Helper text + inline error message
- *   - Optional show/hide toggle when `type="password"` (`togglePassword`)
- *
- * This file is owned by the auth slice; it does NOT live under
- * `shared/components/*` (owned by builder-7-design).
+ * Form field wrapper used by auth + workspace forms. Pairs Label + Input,
+ * wires aria-invalid / aria-describedby on error, and supports an optional
+ * show/hide toggle for password inputs (`togglePassword`).
  */
 
 import * as React from 'react';
