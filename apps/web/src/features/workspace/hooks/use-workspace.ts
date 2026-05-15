@@ -9,12 +9,8 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { WorkspaceRole } from '@promptlab/types';
 import {
   workspaceApi,
-  type InviteInput,
-  type InvitePending,
-  type Member,
   type WorkspaceSettings,
   type WorkspaceSettingsInput,
   type WorkspaceSummary,
@@ -23,8 +19,6 @@ import {
 const keys = {
   myWorkspaces: ['workspace', 'mine'] as const,
   settings: (wsId: string) => ['workspace', wsId, 'settings'] as const,
-  members: (wsId: string) => ['workspace', wsId, 'members'] as const,
-  invites: (wsId: string) => ['workspace', wsId, 'invites'] as const,
 };
 
 /** List every workspace the signed-in user has access to. */
@@ -100,90 +94,3 @@ export function useDeleteWorkspace(workspaceId: string | null) {
   });
 }
 
-export function useMembers(workspaceId: string | null) {
-  return useQuery<Member[], Error>({
-    queryKey: workspaceId ? keys.members(workspaceId) : ['workspace', 'noop-members'],
-    queryFn: () => workspaceApi.listMembers(workspaceId as string),
-    enabled: Boolean(workspaceId),
-    staleTime: 15_000,
-  });
-}
-
-export function useChangeMemberRole(workspaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation<Member, Error, { memberId: string; role: WorkspaceRole }>({
-    mutationFn: ({ memberId, role }) => {
-      if (!workspaceId) throw new Error('Workspace not selected');
-      return workspaceApi.changeRole(workspaceId, memberId, role);
-    },
-    onSuccess: () => {
-      if (workspaceId) {
-        void qc.invalidateQueries({ queryKey: keys.members(workspaceId) });
-      }
-    },
-  });
-}
-
-export function useRemoveMember(workspaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation<{ removed: true }, Error, string>({
-    mutationFn: (memberId) => {
-      if (!workspaceId) throw new Error('Workspace not selected');
-      return workspaceApi.removeMember(workspaceId, memberId);
-    },
-    onSuccess: () => {
-      if (workspaceId) {
-        void qc.invalidateQueries({ queryKey: keys.members(workspaceId) });
-      }
-    },
-  });
-}
-
-export function useInvites(workspaceId: string | null) {
-  return useQuery<InvitePending[], Error>({
-    queryKey: workspaceId ? keys.invites(workspaceId) : ['workspace', 'noop-invites'],
-    queryFn: () => workspaceApi.listInvites(workspaceId as string),
-    enabled: Boolean(workspaceId),
-    staleTime: 15_000,
-  });
-}
-
-export function useCreateInvite(workspaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation<InvitePending, Error, InviteInput>({
-    mutationFn: (input) => {
-      if (!workspaceId) throw new Error('Workspace not selected');
-      return workspaceApi.createInvite(workspaceId, input);
-    },
-    onSuccess: () => {
-      if (workspaceId) {
-        void qc.invalidateQueries({ queryKey: keys.invites(workspaceId) });
-        void qc.invalidateQueries({ queryKey: keys.settings(workspaceId) });
-      }
-    },
-  });
-}
-
-export function useRevokeInvite(workspaceId: string | null) {
-  const qc = useQueryClient();
-  return useMutation<{ revoked: true }, Error, string>({
-    mutationFn: (inviteId) => {
-      if (!workspaceId) throw new Error('Workspace not selected');
-      return workspaceApi.revokeInvite(workspaceId, inviteId);
-    },
-    onSuccess: () => {
-      if (workspaceId) {
-        void qc.invalidateQueries({ queryKey: keys.invites(workspaceId) });
-      }
-    },
-  });
-}
-
-export function useResendInvite(workspaceId: string | null) {
-  return useMutation<{ sent: true }, Error, string>({
-    mutationFn: (inviteId) => {
-      if (!workspaceId) throw new Error('Workspace not selected');
-      return workspaceApi.resendInvite(workspaceId, inviteId);
-    },
-  });
-}

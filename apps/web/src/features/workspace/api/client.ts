@@ -12,7 +12,7 @@
  */
 
 import { z } from 'zod';
-import type { ApiResponse, WorkspaceRole } from '@promptlab/types';
+import type { ApiResponse } from '@promptlab/types';
 
 function resolveApiBase(): string {
   const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -100,13 +100,6 @@ export const workspaceSettingsSchema = z.object({
 });
 export type WorkspaceSettingsInput = z.infer<typeof workspaceSettingsSchema>;
 
-export const inviteSchema = z.object({
-  email: z.string().email('Enter a valid email address'),
-  role: z.enum(['workspace_admin', 'workspace_reviewer', 'workspace_member']),
-  message: z.string().max(500).optional(),
-});
-export type InviteInput = z.infer<typeof inviteSchema>;
-
 // ─── Response types ───────────────────────────────────────────────
 
 export interface WorkspaceSettings {
@@ -117,31 +110,6 @@ export interface WorkspaceSettings {
   confidenceThreshold: number;
   autoConfirmThreshold: number;
   createdAt: string;
-  // Optional seat usage — only present when the workspace has a paid plan.
-  // Free/trial workspaces leave both undefined; UI defaults to 0.
-  seatUsed?: number;
-  seatLimit?: number;
-}
-
-export interface Member {
-  id: string;
-  userId: string;
-  email: string;
-  name: string;
-  role: WorkspaceRole;
-  status: 'active' | 'invited' | 'suspended';
-  joinedAt: string;
-  lastActiveAt: string | null;
-  avatarUrl: string | null;
-}
-
-export interface InvitePending {
-  id: string;
-  email: string;
-  role: Exclude<WorkspaceRole, 'workspace_owner'>;
-  invitedAt: string;
-  expiresAt: string;
-  invitedBy: string;
 }
 
 // ─── SSR fallback fixture ─────────────────────────────────────────
@@ -324,66 +292,4 @@ export const workspaceApi = {
     });
   },
 
-  /** GET /api/workspaces/:id/members. */
-  async listMembers(workspaceId: string): Promise<Member[]> {
-    if (!workspaceId) {
-      throw new WorkspaceApiError('MISSING_WORKSPACE', 'Workspace ID is required');
-    }
-    return call<Member[]>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/members`,
-      { workspaceId },
-    );
-  },
-
-  /** PATCH /api/workspaces/:id/members/:userId. */
-  async changeRole(workspaceId: string, memberId: string, role: WorkspaceRole): Promise<Member> {
-    return call<Member>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
-      { workspaceId, method: 'PATCH', body: { role } },
-    );
-  },
-
-  /** DELETE /api/workspaces/:id/members/:userId. */
-  async removeMember(workspaceId: string, memberId: string): Promise<{ removed: true }> {
-    await call<Record<string, never>>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
-      { workspaceId, method: 'DELETE' },
-    );
-    return { removed: true };
-  },
-
-  /** GET /api/workspaces/:id/invites. */
-  async listInvites(workspaceId: string): Promise<InvitePending[]> {
-    return call<InvitePending[]>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/invites`,
-      { workspaceId },
-    );
-  },
-
-  /** POST /api/workspaces/:id/invites. */
-  async createInvite(workspaceId: string, input: InviteInput): Promise<InvitePending> {
-    const body = inviteSchema.parse(input);
-    return call<InvitePending>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/invites`,
-      { workspaceId, method: 'POST', body },
-    );
-  },
-
-  /** DELETE /api/workspaces/:id/invites/:inviteId. */
-  async revokeInvite(workspaceId: string, inviteId: string): Promise<{ revoked: true }> {
-    await call<Record<string, never>>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/invites/${encodeURIComponent(inviteId)}`,
-      { workspaceId, method: 'DELETE' },
-    );
-    return { revoked: true };
-  },
-
-  /** POST /api/workspaces/:id/invites/:inviteId/resend. */
-  async resendInvite(workspaceId: string, inviteId: string): Promise<{ sent: true }> {
-    await call<Record<string, never>>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/invites/${encodeURIComponent(inviteId)}/resend`,
-      { workspaceId, method: 'POST' },
-    );
-    return { sent: true };
-  },
 };
