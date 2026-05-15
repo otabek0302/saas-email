@@ -27,6 +27,7 @@
     "@nestjs/core": "^10.4.0",
     "@nestjs/event-emitter": "^2.1.0",
     "@nestjs/platform-fastify": "^10.4.0",
+    "@nestjs/throttler": "^6.5.0",
     "@prisma/client": "^5.20.0",
     "@promptlab/events": "workspace:*",
     "@promptlab/ports": "workspace:*",

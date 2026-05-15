@@ -11,6 +11,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiSuccess } from '@promptlab/types';
 import { IdentityService } from './service.js';
@@ -21,8 +22,10 @@ import { verifyAccessToken, jwtConfigFromEnv } from './jwt.util.js';
  *
  * Route prefix is added by main.ts (`app.setGlobalPrefix('api')`).
  *
- * TODO(TASK-010): rate-limit guard on all POST routes.
- * TODO(TASK-012): 2FA guard on sensitive actions (password change, account delete).
+ * Rate limits are applied per-route via @Throttle({ name: '<bucket>' }) —
+ * the named buckets are declared in app.module.ts ThrottlerModule.forRoot.
+ *
+ * TODO(prod): 2FA guard on sensitive actions (password change, account delete).
  */
 @Controller('auth')
 export class AuthController {
@@ -32,6 +35,7 @@ export class AuthController {
 
   // ─── core auth ─────────────────────────────────────────────────
   @Post('signup')
+  @Throttle({ 'auth-signup': { ttl: 15 * 60_000, limit: 5 } })
   async signup(
     @Body()
     body: {
@@ -48,6 +52,7 @@ export class AuthController {
 
   @Post('signin')
   @HttpCode(200)
+  @Throttle({ 'auth-signin': { ttl: 5 * 60_000, limit: 10 } })
   async signin(@Body() body: { email: string; password: string }) {
     const result = await this.identity.signin(body);
     return ok(result);
@@ -77,6 +82,7 @@ export class AuthController {
   //   the web app's /oauth-success page with the tokens in URL hash
   //   (hash is not sent to server → tokens stay client-side).
   @Get('oauth/google/callback')
+  @Throttle({ 'auth-oauth-callback': { ttl: 5 * 60_000, limit: 20 } })
   async oauthGoogleCallback(
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
@@ -143,6 +149,7 @@ export class AuthController {
   // ─── password ──────────────────────────────────────────────────
   @Post('password/forgot')
   @HttpCode(202)
+  @Throttle({ 'auth-forgot': { ttl: 15 * 60_000, limit: 3 } })
   async forgotPassword(@Body() body: { email: string }, @Req() req: FastifyRequest) {
     await this.identity.forgotPassword(body.email, req.ip ?? '');
     return ok({});
@@ -150,6 +157,7 @@ export class AuthController {
 
   @Post('password/reset')
   @HttpCode(200)
+  @Throttle({ 'auth-reset': { ttl: 15 * 60_000, limit: 5 } })
   async resetPassword(@Body() body: { token: string; newPassword: string }) {
     await this.identity.resetPassword(body.token, body.newPassword);
     return ok({});

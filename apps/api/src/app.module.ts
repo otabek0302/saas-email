@@ -1,6 +1,8 @@
 import { Module, Logger } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { BullModule } from '@nestjs/bullmq';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HealthController } from './shared/health.controller.js';
 import { DatabaseModule } from './database/database.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
@@ -72,6 +74,27 @@ function bullConnectionFromEnv(): {
         removeOnFail: { count: 5000 },
       },
     }),
+    // Per-route throttling — handlers opt-in via @Throttle({ name: ... })
+    // decorators. The global default applies to any unmarked route to
+    // catch foot-guns (e.g. a forgotten decorator on a new auth endpoint).
+    // Each named bucket is enforced by `ThrottlerGuard` registered as
+    // APP_GUARD below.
+    ThrottlerModule.forRoot([
+      // Global safety net — generous enough for normal browsing.
+      { name: 'default', ttl: 60_000, limit: 120 },
+      // /api/auth/signup — 5 per 15 min per IP
+      { name: 'auth-signup', ttl: 15 * 60_000, limit: 5 },
+      // /api/auth/signin — 10 per 5 min per IP
+      { name: 'auth-signin', ttl: 5 * 60_000, limit: 10 },
+      // /api/auth/password/forgot — 3 per 15 min per IP
+      { name: 'auth-forgot', ttl: 15 * 60_000, limit: 3 },
+      // /api/auth/password/reset — 5 per 15 min per IP
+      { name: 'auth-reset', ttl: 15 * 60_000, limit: 5 },
+      // OAuth callback — 20 per 5 min per IP (chatty during dev)
+      { name: 'auth-oauth-callback', ttl: 5 * 60_000, limit: 20 },
+      // /api/accounts/{gmail,microsoft365,imap}/connect — 10 per 5 min
+      { name: 'connect', ttl: 5 * 60_000, limit: 10 },
+    ]),
     DatabaseModule,
     IdentityModule,
     NotificationModule,
@@ -85,6 +108,10 @@ function bullConnectionFromEnv(): {
     DashboardModule,
   ],
   controllers: [HealthController],
-  providers: [],
+  providers: [
+    // Apply ThrottlerGuard globally so unmarked routes still get the
+    // default bucket. Per-route limits override via @Throttle({...}).
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

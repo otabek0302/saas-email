@@ -2,6 +2,9 @@
 -- Indexes the procurement fields + the linked raw_emails.subject for FTS.
 --
 -- Acceptance target: sub-500ms p95 search on first 10k records.
+--
+-- DROP TRIGGER IF EXISTS … CREATE TRIGGER pattern keeps this idempotent
+-- at boot (Postgres has no CREATE OR REPLACE TRIGGER).
 
 CREATE OR REPLACE FUNCTION extracted_records_tsv_update()
 RETURNS TRIGGER AS $$
@@ -23,11 +26,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS extracted_records_tsv_ins ON extracted_records;
 CREATE TRIGGER extracted_records_tsv_ins
   BEFORE INSERT ON extracted_records
   FOR EACH ROW
   EXECUTE FUNCTION extracted_records_tsv_update();
 
+DROP TRIGGER IF EXISTS extracted_records_tsv_upd ON extracted_records;
 CREATE TRIGGER extracted_records_tsv_upd
   BEFORE UPDATE OF fields, raw_email_id ON extracted_records
   FOR EACH ROW

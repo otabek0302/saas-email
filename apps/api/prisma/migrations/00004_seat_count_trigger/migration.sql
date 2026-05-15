@@ -5,6 +5,9 @@
 -- A "paid role" = workspace_owner | workspace_admin | workspace_reviewer.
 -- workspace_member counts as a paid seat as well in MVP.
 -- All roles consume one seat. (Adjust if free roles are introduced.)
+--
+-- DROP TRIGGER IF EXISTS … CREATE TRIGGER pattern keeps this idempotent
+-- at boot (Postgres has no CREATE OR REPLACE TRIGGER).
 
 CREATE OR REPLACE FUNCTION sync_subscription_seat_count(p_workspace_id uuid)
 RETURNS void AS $$
@@ -36,16 +39,19 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS workspace_members_seat_sync_ins ON workspace_members;
 CREATE TRIGGER workspace_members_seat_sync_ins
   AFTER INSERT ON workspace_members
   FOR EACH ROW
   EXECUTE FUNCTION workspace_members_seat_sync();
 
+DROP TRIGGER IF EXISTS workspace_members_seat_sync_upd ON workspace_members;
 CREATE TRIGGER workspace_members_seat_sync_upd
   AFTER UPDATE OF removed_at ON workspace_members
   FOR EACH ROW
   EXECUTE FUNCTION workspace_members_seat_sync();
 
+DROP TRIGGER IF EXISTS workspace_members_seat_sync_del ON workspace_members;
 CREATE TRIGGER workspace_members_seat_sync_del
   AFTER DELETE ON workspace_members
   FOR EACH ROW

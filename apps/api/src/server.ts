@@ -1,11 +1,20 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { verifyAccessToken, jwtConfigFromEnv } from './modules/identity/jwt.util.js';
 import { ApiErrorFilter } from './shared/api-error.filter.js';
+import { PinoNestLogger } from './shared/pino-logger.service.js';
+import { validateEnv } from './shared/env.validator.js';
+import { registerRequestId } from './shared/request-id.js';
 
 async function bootstrap() {
+  // Fail fast on misconfigured envs in production. Dev mode still
+  // tolerates empty oauth/email/llm providers so the worker quickstart
+  // (`docker compose up -d`) keeps booting.
+  validateEnv();
+
   const adapter = new FastifyAdapter({ logger: false, trustProxy: true });
   const fastify = adapter.getInstance();
 
@@ -29,6 +38,10 @@ async function bootstrap() {
       }
     },
   );
+
+  // x-request-id propagation (inbound → log context → outbound).
+  // Runs first so downstream hooks see the canonical id.
+  registerRequestId(fastify);
 
   // Decode Bearer JWT into x-user-id / x-user-email / x-session-id headers
   // so existing @Headers('x-user-id') decorators across controllers work.
@@ -63,19 +76,35 @@ async function bootstrap() {
   // `FST_ERR_CTP_ALREADY_PRESENT`.
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bodyParser: false,
+    logger: new PinoNestLogger(),
   });
 
-  // CORS — allow the web app (served on :3000 in dev, Caddy on :80/:443 in
-  // prod) to call the API directly. Origins come from APP_URL plus the dev
-  // fallback so worker setups work out of the box.
-  const appUrl = process.env['APP_URL'] || 'http://localhost:3000';
-  const devOrigins = ['http://localhost:3000', 'http://localhost', 'http://127.0.0.1:3000'];
-  const allowedOrigins = Array.from(new Set([appUrl, ...devOrigins]));
+  // CORS allowlist — APP_URL is the canonical web origin, plus any extra
+  // origins from CORS_ALLOWED_ORIGINS (comma-separated). Dev fallbacks
+  // are merged so the worker quickstart still works without env tweaks.
+  const appUrl = (process.env['APP_URL'] || 'http://localhost:3000').trim();
+  const extraOrigins = (process.env['CORS_ALLOWED_ORIGINS'] ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const devOrigins =
+    process.env['NODE_ENV'] === 'production'
+      ? []
+      : ['http://localhost:3000', 'http://localhost', 'http://127.0.0.1:3000'];
+  const allowedOrigins = Array.from(new Set([appUrl, ...extraOrigins, ...devOrigins]));
   app.enableCors({
-    origin: allowedOrigins,
+    origin: (origin, cb) => {
+      // Same-origin / curl / server-side requests (no Origin header) are
+      // allowed — they bypass browser CORS anyway and the allowlist is
+      // about browser-issued requests.
+      if (!origin) return cb(null, true);
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+      return cb(new Error(`CORS: origin ${origin} not allowed`), false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Id', 'X-Request-Id'],
+    exposedHeaders: ['X-Request-Id'],
   });
 
   app.setGlobalPrefix('api', { exclude: ['health', 'webhooks/(.*)'] });
@@ -85,14 +114,15 @@ async function bootstrap() {
   // so the web client's `payload.error.code` access always works.
   app.useGlobalFilters(new ApiErrorFilter());
 
-  const port = Number(process.env.PORT ?? 4000);
+  const port = Number(process.env['PORT'] ?? 4000);
   await app.listen(port, '0.0.0.0');
 
-  // eslint-disable-next-line no-console
-  console.log(`[promptlab/api] listening on :${port}`);
+  new Logger('Bootstrap').log(`promptlab/api listening on :${port}`);
 }
 
 bootstrap().catch((err) => {
+  // Bootstrap-time errors happen before the Nest logger is wired —
+  // fall back to stderr so docker compose still surfaces them.
   // eslint-disable-next-line no-console
   console.error('[promptlab/api] fatal:', err);
   process.exit(1);

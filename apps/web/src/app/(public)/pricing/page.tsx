@@ -13,6 +13,7 @@
  *  - No trial banner
  */
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import { PricingClient } from './pricing-client';
 
@@ -23,6 +24,15 @@ export const metadata: Metadata = {
   alternates: { canonical: '/pricing' },
 };
 
+// Next 14+ requires `useSearchParams()` consumers to sit under a Suspense
+// boundary during static export, otherwise the page de-opts into a runtime
+// CSR-bailout that breaks `next build`. The Suspense wrapper preserves the
+// static shell and only the inner client component re-renders with query
+// params on the client.
 export default function PricingPage() {
-  return <PricingClient />;
+  return (
+    <Suspense fallback={null}>
+      <PricingClient />
+    </Suspense>
+  );
 }

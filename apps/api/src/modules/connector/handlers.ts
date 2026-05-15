@@ -16,6 +16,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Throttle } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiSuccess, BackfillWindow } from '@promptlab/types';
 import type { WorkspacePort } from '@promptlab/ports';
@@ -44,6 +45,7 @@ export class AccountsController {
   // ─── Gmail (TASK-060) ─────────────────────────────────────────
   @Post('gmail/connect')
   @HttpCode(200)
+  @Throttle({ connect: { ttl: 5 * 60_000, limit: 10 } })
   async gmailConnect(
     @Req() req: FastifyRequest,
     @Body() body: { workspaceId: string; backfillWindowDays: BackfillWindow; redirectUri: string },
@@ -80,6 +82,7 @@ export class AccountsController {
   // ─── Microsoft 365 (TASK-061) ─────────────────────────────────
   @Post('microsoft365/connect')
   @HttpCode(200)
+  @Throttle({ connect: { ttl: 5 * 60_000, limit: 10 } })
   async msConnect(
     @Req() req: FastifyRequest,
     @Body() body: { workspaceId: string; backfillWindowDays: BackfillWindow; redirectUri: string },
@@ -156,6 +159,7 @@ export class AccountsController {
   // ─── IMAP (TASK-062) ──────────────────────────────────────────
   @Post('imap/connect')
   @HttpCode(200)
+  @Throttle({ connect: { ttl: 5 * 60_000, limit: 10 } })
   async imapConnect(
     @Req() req: FastifyRequest,
     @Body()
