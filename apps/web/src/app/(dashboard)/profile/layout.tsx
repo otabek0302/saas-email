@@ -25,7 +25,6 @@ const TABS: readonly TabItem[] = [
   { href: '/profile/edit', label: 'Edit profile' },
   { href: '/profile/password', label: 'Password' },
   { href: '/profile/security', label: 'Security' },
-  { href: '/profile/logs', label: 'Activity logs' },
 ] as const;
 
 function ProfileTabs() {

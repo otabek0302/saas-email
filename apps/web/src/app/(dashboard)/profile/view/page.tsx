@@ -98,17 +98,6 @@ export default function ProfileViewPage() {
         </Row>
         <Row label="Language">{user.locale || '—'}</Row>
         <Row label="Timezone">{user.timezone || '—'}</Row>
-        <Row label="Two-factor auth">
-          <span
-            className={
-              user.twoFactorEnabled
-                ? 'inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success'
-                : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'
-            }
-          >
-            {user.twoFactorEnabled ? 'Enabled' : 'Disabled'}
-          </span>
-        </Row>
         <Row label="Member since">{memberSince}</Row>
       </dl>
     </div>
