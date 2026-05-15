@@ -39,34 +39,4 @@ export class RawEmailRepository {
     return this.prisma.rawEmail.create({ data });
   }
 
-  /** Update AI parse status (called by S10 EXTRACTION-AI worker). */
-  setAiParseStatus(
-    id: string,
-    status: 'pending' | 'parsing' | 'parsed' | 'failed' | 'skipped',
-  ): Promise<RawEmail> {
-    return this.prisma.rawEmail.update({
-      where: { id },
-      data: { aiParseStatus: status },
-    });
-  }
-
-  listForAccount(accountId: string, opts: { limit?: number; offset?: number } = {}): Promise<RawEmail[]> {
-    return this.prisma.rawEmail.findMany({
-      where: { accountId },
-      orderBy: { receivedAt: 'desc' },
-      take: opts.limit ?? 50,
-      skip: opts.offset ?? 0,
-    });
-  }
-
-  countForAccount(accountId: string): Promise<number> {
-    return this.prisma.rawEmail.count({ where: { accountId } });
-  }
-
-  /** Hard-delete rows past retention. Background job calls this. */
-  deleteExpired(now = new Date()): Promise<Prisma.BatchPayload> {
-    return this.prisma.rawEmail.deleteMany({
-      where: { retainUntil: { lte: now } },
-    });
-  }
 }

@@ -51,13 +51,6 @@ export class SyncRepository {
     return this.prisma.syncJob.update({ where: { id }, data });
   }
 
-  setStatus(
-    id: string,
-    status: 'pending' | 'running' | 'paused' | 'completed' | 'failed',
-  ): Promise<SyncJob> {
-    return this.prisma.syncJob.update({ where: { id }, data: { status } });
-  }
-
   /** Persist cursor checkpoint — called frequently during backfill. */
   setCursor(id: string, cursor: string, processedDelta: number): Promise<SyncJob> {
     return this.prisma.syncJob.update({

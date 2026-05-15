@@ -3,7 +3,6 @@ import { BullModule } from '@nestjs/bullmq';
 import { SyncController } from './handlers.js';
 import { SyncRepository } from './repository.js';
 import { RawEmailRepository } from './raw-email.repository.js';
-import { AttachmentUploader } from './attachment.uploader.js';
 import { SyncService } from './service.js';
 import { BackfillProcessor, SYNC_BACKFILL_QUEUE } from './backfill.processor.js';
 import { SYNC_PORT, localSyncAdapter } from './adapters/local.js';
@@ -40,7 +39,6 @@ import { ConnectorModule } from '../connector/connector.module.js';
   providers: [
     SyncRepository,
     RawEmailRepository,
-    AttachmentUploader,
     SyncService,
     BackfillProcessor,
     {

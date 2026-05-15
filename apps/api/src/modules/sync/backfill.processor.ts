@@ -4,7 +4,6 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Job } from 'bullmq';
 import { SyncRepository } from './repository.js';
 import { RawEmailRepository } from './raw-email.repository.js';
-import { AttachmentUploader } from './attachment.uploader.js';
 import { encodeCursor, initialCursor, decodeCursor, type SyncCursor } from './cursor.util.js';
 import {
   SYNC_EVENTS,
@@ -66,7 +65,6 @@ export class BackfillProcessor extends WorkerHost implements OnModuleInit {
   constructor(
     private readonly syncRepo: SyncRepository,
     private readonly rawEmailRepo: RawEmailRepository,
-    private readonly attachments: AttachmentUploader,
     private readonly connector: ConnectorService,
     private readonly connectorRepo: ConnectorRepository,
     private readonly gmail: GmailAdapter,
@@ -562,8 +560,6 @@ export class BackfillProcessor extends WorkerHost implements OnModuleInit {
     // Agent C (extraction-ai) subscribes to this event to enqueue parse.
     this.events.emit(SYNC_EVENTS.RAW_EMAIL_RECEIVED, payload);
 
-    // Reference unused dep so DI doesn't complain in tests.
-    void this.attachments;
   }
 }
 

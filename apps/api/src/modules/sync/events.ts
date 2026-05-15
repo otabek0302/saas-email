@@ -7,7 +7,7 @@ import { EVENT_NAMES } from '@promptlab/events';
  *   - S10 EXTRACTION-AI — listens on RAW_EMAIL_RECEIVED to queue parse runs
  *   - S13 ADMIN         — listens on all sync events for health dashboards
  *   - S4 AUDIT          — listens on lifecycle events
- *   - Frontend WS       — receives ACCOUNT_SYNC_PROGRESS via SyncGateway
+ *   - Frontend          — polls ACCOUNT_SYNC_PROGRESS via REST (SyncGateway was removed)
  */
 export const SYNC_EVENTS = {
   SYNC_STARTED: EVENT_NAMES.ACCOUNT_SYNC_STARTED,
