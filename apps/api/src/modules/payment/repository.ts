@@ -56,18 +56,4 @@ export class PaymentRepository {
     });
   }
 
-  async upsertInvoice(data: Prisma.InvoiceUncheckedCreateInput): Promise<Invoice> {
-    const update: Prisma.InvoiceUncheckedUpdateInput = {
-      amountCents: data.amountCents,
-      status: data.status,
-    };
-    if (data.hostedInvoiceUrl !== undefined) {
-      update.hostedInvoiceUrl = data.hostedInvoiceUrl;
-    }
-    return this.prisma.invoice.upsert({
-      where: { stripeInvoiceId: data.stripeInvoiceId },
-      create: data,
-      update,
-    });
-  }
 }

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { PaymentRepository } from './repository.js';
 import { PaymentService } from './service.js';
 import { TrialService } from './trial.service.js';
-import { DunningService } from './dunning.service.js';
 import { StripeAdapter } from './stripe.adapter.js';
 import { PaymentPortImpl } from './port.js';
 import { BillingController } from './handlers.js';
@@ -22,7 +21,7 @@ import { paymentLocalProvider, PAYMENT_PORT } from './adapters/local.js';
  *   subscription.trial.started / extended / expiring / expired
  *   subscription.upgraded / canceled
  *
- * TODO(prod):€” register BullMQ Processor for trial-sweep cron
+ * TODO(prod):ï¿½ï¿½ register BullMQ Processor for trial-sweep cron
  * and dunning cron when @nestjs/bull integration lands.
  */
 @Module({
@@ -32,7 +31,6 @@ import { paymentLocalProvider, PAYMENT_PORT } from './adapters/local.js';
     StripeAdapter,
     PaymentService,
     TrialService,
-    DunningService,
     PaymentPortImpl,
     paymentLocalProvider,
   ],
