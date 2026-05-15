@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scope of Work — PromptLab</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5pt; line-height: 1.55; color: #1F2937; background: #fff; }
+h1 { font-size: 22pt; font-weight: 700; color: #6D28D9;
+  margin: 24px 0 14px 0; padding-bottom: 8px; border-bottom: 3px solid #6D28D9;
+  page-break-after: avoid; page-break-before: always; }
+h1:first-of-type { page-break-before: auto; }
+h2 { font-size: 15pt; font-weight: 700; color: #5B21B6;
+  margin: 22px 0 10px 0; page-break-after: avoid; }
+h3 { font-size: 12pt; font-weight: 700; color: #1F2937;
+  margin: 16px 0 8px 0; page-break-after: avoid; }
+h4 { font-size: 11pt; font-weight: 600; color: #1F2937; margin: 12px 0 6px 0; }
+p { margin: 6px 0; }
+p.note { font-style: italic; color: #6B7280; font-size: 10pt; margin: 6px 0 12px 0; }
+p.lbl { font-weight: 700; color: #5B21B6; font-size: 10.5pt;
+  margin: 12px 0 4px 0; text-transform: uppercase; letter-spacing: 0.4px; }
+ul, ol { margin: 6px 0 12px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+ol.toc { list-style: none; padding: 0; margin: 16px 0; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 10px 14px; margin: 8px 0;
+  background: #F9FAFB; border-left: 4px solid #6D28D9;
+  font-size: 11.5pt; font-weight: 500; }
+ol.toc li::before { content: counter(toc) ". "; font-weight: 700; color: #6D28D9; }
+strong { font-weight: 700; color: #1F2937; }
+code { font-family: 'Courier New', Consolas, monospace; font-size: 9.5pt;
+  background: #F3F4F6; padding: 1px 5px; border-radius: 3px; color: #5B21B6; }
+.ph { display: inline-block; padding: 1px 6px; background: #F59E0B22;
+  border: 1px dashed #F59E0B; color: #5B21B6; font-weight: 600;
+  font-size: 9.5pt; border-radius: 3px; font-family: 'Courier New', monospace; }
+pre.code { font-family: 'Courier New', Consolas, monospace; font-size: 9pt;
+  background: #F3F4F6; color: #1F2937; padding: 8px 12px; margin: 6px 0;
+  border-left: 3px solid #6D28D9; border-radius: 2px;
+  white-space: pre-wrap; word-wrap: break-word; page-break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px 0;
+  font-size: 9.5pt; page-break-inside: auto; }
+thead { display: table-header-group; }
+tbody tr { page-break-inside: avoid; }
+th { background: #6D28D9; color: #fff; font-weight: 700;
+  text-align: left; padding: 8px 10px; border: 1px solid #6D28D9; font-size: 9.5pt; }
+td { padding: 7px 10px; border: 1px solid #D1D5DB; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #F9FAFB; }
+.entity { margin: 14px 0; border: 1px solid #6D28D9; border-radius: 4px;
+  page-break-inside: avoid; overflow: hidden; }
+.entity-header { background: #6D28D9; color: #fff; padding: 8px 14px;
+  font-weight: 700; font-size: 11pt; font-family: 'Courier New', monospace; }
+.entity-table { margin: 0; border: none; }
+.entity-table th { background: #5B21B6; font-size: 9pt; padding: 6px 10px; }
+.entity-table td { font-size: 9pt; padding: 5px 10px; }
+.entity-table code { background: transparent; color: #5B21B6;
+  font-weight: 600; padding: 0; }
+section.cover { height: 100vh; width: 100%;
+  background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  page-break-after: always; }
+.cover-inner { text-align: center; padding: 60px; }
+.cover-brand { font-size: 56pt; font-weight: 800; letter-spacing: -1.5px;
+  margin-bottom: 8px; color: #fff; }
+.cover-sub { font-size: 22pt; font-weight: 300; margin-bottom: 18px; color: #F59E0B; }
+.cover-meta { font-size: 11pt; font-weight: 400; margin-top: 28px; color: rgba(255,255,255,0.65); }
+.toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; }
+.toolbar button { background: #6D28D9; color: #fff; border: none;
+  padding: 12px 28px; border-radius: 999px; font-weight: 600; cursor: pointer;
+  font-family: inherit; font-size: 11pt;
+  box-shadow: 0 8px 20px rgba(109,40,217,0.35); transition: background 0.2s; }
+.toolbar button:hover { background: #5B21B6; }
+@media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-brand">SCOPE OF WORK</div>
+    <div class="cover-sub">PromptLab</div>
+    <div class="cover-meta">Draft v1.1 &middot; 2026-05-11 &middot; Source: promptlab-brief.html v1.1</div>
+  </div>
+</section>
+
+<h1>Table of Contents</h1>
+<ol class="toc">
+  <li>Phase 1 &mdash; Project Overview</li>
+  <li>Phase 2 &mdash; Project Modules</li>
+  <li>Phase 3 &mdash; Database Schemas</li>
+  <li>Phase 4 &mdash; API Endpoints</li>
+  <li>Phase 5 &mdash; Event-Driven Architecture</li>
+  <li>Phase 5.5 &mdash; Critical Flows</li>
+  <li>Phase 6 &mdash; Technology Stack</li>
+  <li>Phase 7 &mdash; UI / UX Foundation + Page Inventory</li>
+  <li>Phase 8 &mdash; Development Approach &amp; Steps</li>
+  <li>Phase 9 &mdash; Folder Structures &amp; CI/CD</li>
+  <li>Phase 10 &mdash; Extended Modules &amp; Operational Specs</li>
+</ol>
+
+<h1>Glossary &amp; ID Conventions</h1>
+<h2>Service Domain Codes</h2>
+<ul>
+  <li><code>S1</code> &mdash; IDENTITY-SERVICE</li>
+  <li><code>S2</code> &mdash; NOTIFICATION-SERVICE</li>
+  <li><code>S3</code> &mdash; MESSAGES-SERVICE (deferred)</li>
+  <li><code>S4</code> &mdash; AUDIT-SERVICE</li>
+  <li><code>S5</code> &mdash; ANALYTICS-SERVICE</li>
+  <li><code>S6</code> &mdash; PAYMENT-SERVICE</li>
+  <li><code>S7</code> &mdash; WORKSPACE-SERVICE</li>
+  <li><code>S8</code> &mdash; CONNECTOR-SERVICE</li>
+  <li><code>S9</code> &mdash; SYNC-SERVICE</li>
+  <li><code>S10</code> &mdash; EXTRACTION-AI-SERVICE</li>
+  <li><code>S11</code> &mdash; DATA-SERVICE</li>
+  <li><code>S12</code> &mdash; EXPORT-SERVICE</li>
+  <li><code>S13</code> &mdash; ADMIN-SERVICE</li>
+</ul>
+<h2>Standard Roles</h2>
+<ul>
+  <li><code>USER</code> &mdash; default authenticated user (no special role)</li>
+  <li><code>WORKSPACE_OWNER</code> &mdash; owns workspace + billing</li>
+  <li><code>WORKSPACE_ADMIN</code> &mdash; manages members + connectors</li>
+  <li><code>WORKSPACE_REVIEWER</code> &mdash; confirms / rejects / re-parses extracted records</li>
+  <li><code>WORKSPACE_MEMBER</code> &mdash; read-only on confirmed records</li>
+  <li><code>ADMIN</code> &mdash; platform internal ops</li>
+  <li><code>SUPER_ADMIN</code> &mdash; platform root</li>
+</ul>
+
+<h1>Phase 1: Project Overview</h1>
+
+<h2>1. Problem and Solution [P1.S1]</h2>
+<p class="lbl">Problem Statement</p>
+<p>Procurement teams drown in supplier emails &mdash; RFQ replies, POs, invoices, shipping confirmations &mdash; each in a different format. Pulling the same fields out of them (price, quantity, Incoterms, lead time, payment terms) means hours of copy-paste per day or an expensive ERP integration project. Existing email clients lack structured extraction, confidence-aware review, and procurement-shaped data exports.</p>
+<p class="lbl">Solution Statement</p>
+<p>PromptLab connects mailboxes read-only, uses an LLM (OpenAI <code>gpt-4o-mini</code> primary) to extract structured supplier data with per-field confidence, and surfaces low-confidence rows for human review. High-confidence rows can auto-confirm by configurable threshold. Confirmed records export to CSV / XLSX (Phase 2: REST + webhooks to ERPs). Source email always one click away in a side panel.</p>
+
+<h2>2. Application Type [P1.S2]</h2>
+<table>
+  <thead><tr><th>Field</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Product category</td><td>B2B SaaS, workspace-based, per-seat for Enterprise</td></tr>
+    <tr><td>Platform surfaces</td><td>Web App + Web Public Site + Web Admin Panel</td></tr>
+    <tr><td>Mobile</td><td>None at MVP (Phase 2: iOS view-only)</td></tr>
+    <tr><td>Public API</td><td>Phase 2</td></tr>
+    <tr><td>Stance</td><td>Web-first; English-first; EU + NA early focus</td></tr>
+    <tr><td>Read-only contract</td><td>PromptLab never sends, replies, deletes, or modifies messages. Read-only OAuth scopes only (Gmail readonly, Graph Mail.Read).</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Commercialization Model [P1.S3]</h2>
+<p class="note">Worker spec mandates 4 plans. Trial mechanics are independent of plans.</p>
+<table>
+  <thead><tr><th>Plan</th><th>Price</th><th>CTA</th><th>Headline Inclusions</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Free</strong></td><td>&euro;0 (perpetual)</td><td>Current plan</td><td>1 mailbox; 100 AI-parsed emails/mo; 14-day retention; CSV export; 1 seat</td></tr>
+    <tr><td><strong>Pro</strong></td><td>&euro;15/mo or &euro;150/yr</td><td>Upgrade</td><td>Unlimited mailboxes; 5,000 AI-parsed/mo; 1-yr retention; CSV + XLSX; priority email support; up to 3 seats</td></tr>
+    <tr><td><strong>Enterprise</strong></td><td>&euro;99/user/mo or &euro;990/user/yr</td><td>Upgrade</td><td>Per-seat; 50,000 AI-parsed/mo per seat; custom retention (7y); SSO/SAML; audit log export; SLA 99.9%; dedicated onboarding</td></tr>
+    <tr><td><strong>Custom</strong></td><td>Contact sales</td><td><code>mailto:sales@trypromptlab.com</code></td><td>Dedicated infra; custom parsing rules; HIPAA BAA; on-prem / private cloud; SSO + SCIM; custom SLA</td></tr>
+  </tbody>
+</table>
+<p class="lbl">Trial policy (worker §1)</p>
+<ul>
+  <li>3-day full Pro access on signup; no credit card required.</li>
+  <li>First time a workspace connects a mailbox: trial auto-extends to <strong>7 days</strong> (one-time per workspace).</li>
+  <li>At trial expiry: <strong>auto-downgrade to Free plan</strong>; all data retained.</li>
+  <li>3 trial emails: welcome (day 1), feature tip (day 2), trial-ends-today (day-of-expiry).</li>
+  <li>Trial countdown banner visible on every product page: <em>"Trial ends in X days &mdash; Choose a plan."</em></li>
+</ul>
+
+<h2>4. Roles Approach [P1.S4]</h2>
+<p class="note">Workspace-scoped roles + platform-level roles. A user can hold different workspace roles in different workspaces.</p>
+<table>
+  <thead><tr><th>Role</th><th>Scope</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>USER</code></td><td>Platform</td><td>Default authenticated identity. All workspace permissions derived from membership rows.</td></tr>
+    <tr><td><code>WORKSPACE_OWNER</code></td><td>Workspace</td><td>Created the workspace; pays the bill; manages seats; can delete the workspace.</td></tr>
+    <tr><td><code>WORKSPACE_ADMIN</code></td><td>Workspace</td><td>Manages members + connectors + feature flags within workspace. Cannot delete or transfer billing.</td></tr>
+    <tr><td><code>WORKSPACE_REVIEWER</code></td><td>Workspace</td><td>Core procurement reviewer. Confirms / rejects / re-parses extracted records; bulk actions; exports.</td></tr>
+    <tr><td><code>WORKSPACE_MEMBER</code></td><td>Workspace</td><td>Read-only access to confirmed records + own exports. Cannot edit / confirm / reject.</td></tr>
+    <tr><td><code>ADMIN</code></td><td>Platform</td><td>Internal ops: user / workspace management, connector health, billing operations. Never sees raw extracted data unless documented compliance investigation.</td></tr>
+    <tr><td><code>SUPER_ADMIN</code></td><td>Platform</td><td>Root: feature flags, system audit log, MRR dashboards.</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Service Architecture Overview [P1.S5]</h2>
+<p class="note">Architecture style: <strong>hybrid</strong> (modular monolith with extraction-ready boundaries). Single backend + single frontend deploy at MVP, single Postgres + Redis. Each service module communicates through <code>port.ts</code> interfaces; no cross-module FKs.</p>
+<table>
+  <thead><tr><th>ID</th><th>Service</th><th>MVP Status</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td>S1</td><td>IDENTITY-SERVICE</td><td>Active</td><td>Signup, signin, sessions, 2FA, Google OAuth (signin), RBAC</td></tr>
+    <tr><td>S2</td><td>NOTIFICATION-SERVICE</td><td>Active</td><td>Transactional email (welcome, feature tip, expire, export ready, invite); in-app notifications</td></tr>
+    <tr><td>S3</td><td>MESSAGES-SERVICE</td><td>Deferred</td><td>Not used at MVP. Reserved if in-product messaging surfaces in Phase 2.</td></tr>
+    <tr><td>S4</td><td>AUDIT-SERVICE</td><td>Active</td><td>Immutable append-only audit log; per-workspace + per-user views</td></tr>
+    <tr><td>S5</td><td>ANALYTICS-SERVICE</td><td>Active</td><td>Custom in-house aggregations for SUPER_ADMIN dashboard</td></tr>
+    <tr><td>S6</td><td>PAYMENT-SERVICE</td><td>Active</td><td>Stripe Checkout, 3/7-day trial state machine, per-seat Enterprise subscriptions, dunning</td></tr>
+    <tr><td>S7</td><td>WORKSPACE-SERVICE</td><td>Active</td><td>Workspaces, memberships, seat invites, role assignments</td></tr>
+    <tr><td>S8</td><td>CONNECTOR-SERVICE</td><td>Active</td><td>Gmail OAuth + Microsoft 365 Graph OAuth + Generic IMAP; KMS-encrypted token vault; consent log</td></tr>
+    <tr><td>S9</td><td>SYNC-SERVICE</td><td>Active</td><td>Backfill (30/90/180-day picker) + incremental sync; rate-limit handling; resumable cursors</td></tr>
+    <tr><td>S10</td><td>EXTRACTION-AI-SERVICE</td><td>Active</td><td>LLM-based extraction (OpenAI gpt-4o-mini); confidence scoring; auto-confirm rules; re-parse</td></tr>
+    <tr><td>S11</td><td>DATA-SERVICE</td><td>Active</td><td>Extracted records store with status workflow (needs-review / confirmed / rejected); side-panel reads; FTS</td></tr>
+    <tr><td>S12</td><td>EXPORT-SERVICE</td><td>Active</td><td>CSV / XLSX generation; signed-URL distribution; 24h expiry</td></tr>
+    <tr><td>S13</td><td>ADMIN-SERVICE</td><td>Active</td><td>Admin user / workspace management; connector health; billing ops; feature flags</td></tr>
+  </tbody>
+</table>
+
+<h1>Phase 2: Project Modules</h1>
+<p class="note">Each service's Rules (invariants), User Features, and System Behaviors. Naming: <code>&lt;SERVICE&gt;-&lt;MODULE&gt;-NN</code>.</p>
+
+<h2>S1 IDENTITY-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Passwords stored as Argon2id; never plaintext.</li>
+  <li>2FA via TOTP only at MVP.</li>
+  <li>Access JWT (15 min) + opaque refresh (30 days); refresh rotates on use.</li>
+  <li>Email verification required before any workspace action.</li>
+  <li>Google OAuth (signin) is independent from Gmail OAuth (S8 mailbox connect).</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>IDENTITY-AUTH-01</code></td><td>Sign up with email + password</td></tr>
+  <tr><td><code>IDENTITY-AUTH-02</code></td><td>Sign up / sign in with Google OAuth</td></tr>
+  <tr><td><code>IDENTITY-AUTH-03</code></td><td>Sign in with email + password</td></tr>
+  <tr><td><code>IDENTITY-AUTH-04</code></td><td>Verify email via one-time link</td></tr>
+  <tr><td><code>IDENTITY-AUTH-05</code></td><td>Reset forgotten password</td></tr>
+  <tr><td><code>IDENTITY-2FA-01</code></td><td>Enroll TOTP + 10 backup codes</td></tr>
+  <tr><td><code>IDENTITY-PROFILE-01</code></td><td>Update profile (name, language preference)</td></tr>
+  <tr><td><code>IDENTITY-PROFILE-02</code></td><td>Change password (current-password challenge)</td></tr>
+</tbody></table>
+
+<h2>S2 NOTIFICATION-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Transactional only; no marketing.</li>
+  <li>Provider failover: Resend primary, Postmark fallback after 3 failures.</li>
+  <li>All emails use stable <code>template_id</code> for deliverability audit.</li>
+</ul>
+<h3>System Behaviors</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>NOTIF-TRIAL-S01</code></td><td>Day 1 welcome email on email-verify</td></tr>
+  <tr><td><code>NOTIF-TRIAL-S02</code></td><td>Day 2 feature-tip email</td></tr>
+  <tr><td><code>NOTIF-TRIAL-S03</code></td><td>Day-of-expiry (3 or 7) "trial ends today" email</td></tr>
+  <tr><td><code>NOTIF-INVITE-S01</code></td><td>Workspace invite email to invitee</td></tr>
+  <tr><td><code>NOTIF-EXPORT-S01</code></td><td>"Your export is ready" email with signed URL</td></tr>
+  <tr><td><code>NOTIF-SEND-S01</code></td><td>Retry with exp backoff; fail over to secondary provider</td></tr>
+</tbody></table>
+
+<h2>S4 AUDIT-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Append-only. No UPDATE / DELETE (enforced by trigger + role grants).</li>
+  <li>Every entry: actor, action, target type/id, workspace_id, IP, UA, payload.</li>
+  <li>Compliance events (workspace.deleted, export.downloaded, trial.expired) retained indefinitely.</li>
+  <li>Workspace audit log scoped by workspace_id.</li>
+</ul>
+
+<h2>S5 ANALYTICS-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Custom in-house only. No third-party analytics SaaS.</li>
+  <li>Aggregations expose counts + metrics; never per-record PII.</li>
+  <li>SUPER_ADMIN-only.</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>ANALYTICS-DASH-01</code></td><td>MRR / ARR / active workspaces (30/90/365)</td></tr>
+  <tr><td><code>ANALYTICS-DASH-02</code></td><td>Trial-to-paid conversion funnel (3-day vs 7-day trial conversion split)</td></tr>
+  <tr><td><code>ANALYTICS-DASH-03</code></td><td>AI extraction volume + auto-confirm rate per workspace</td></tr>
+  <tr><td><code>ANALYTICS-DASH-04</code></td><td>Connector health (Gmail / Microsoft / IMAP success rates)</td></tr>
+  <tr><td><code>ANALYTICS-DASH-05</code></td><td>LLM cost per workspace + per email</td></tr>
+</tbody></table>
+
+<h2>S6 PAYMENT-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Stripe Checkout is the only payment surface. No card data on PromptLab servers.</li>
+  <li>3-day trial starts at <code>auth.email.verified</code>. Auto-extends to 7 days on first mailbox connect (one-time per workspace).</li>
+  <li>Trial expiry &rarr; auto-downgrade to Free; data retained.</li>
+  <li>Enterprise uses per-seat Stripe subscription; seat count synced to <code>workspace_members</code> count of paid roles.</li>
+  <li>Webhooks signature-verified + idempotent (Stripe event ID).</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>PAYMENT-PLAN-01</code></td><td>View current plan + trial countdown</td></tr>
+  <tr><td><code>PAYMENT-PLAN-02</code></td><td>Upgrade trial / Free &rarr; Pro via Stripe Checkout</td></tr>
+  <tr><td><code>PAYMENT-PLAN-03</code></td><td>Upgrade Pro &rarr; Enterprise (per-seat) via Stripe Checkout</td></tr>
+  <tr><td><code>PAYMENT-PLAN-04</code></td><td>Switch monthly &harr; yearly with proration</td></tr>
+  <tr><td><code>PAYMENT-PLAN-05</code></td><td>Downgrade / cancel (effective period end)</td></tr>
+  <tr><td><code>PAYMENT-PM-01</code></td><td>Update payment method via Stripe Customer Portal</td></tr>
+  <tr><td><code>PAYMENT-INVOICE-01</code></td><td>View / download past invoices</td></tr>
+</tbody></table>
+<h3>System Behaviors</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>PAYMENT-TRIAL-S01</code></td><td>On <code>auth.email.verified</code>: init subscription <code>status=trialing</code>, <code>trial_ends_at=now+72h</code></td></tr>
+  <tr><td><code>PAYMENT-TRIAL-S02</code></td><td>On first <code>account.connected</code> for a workspace: if status=trialing and trial_extension_used=false &rarr; extend trial 3 &rarr; 7 days, mark trial_extension_used=true, emit <code>subscription.trial.extended</code></td></tr>
+  <tr><td><code>PAYMENT-TRIAL-S03</code></td><td>T-24h: emit <code>subscription.trial.expiring</code> (NOTIFICATION sends email)</td></tr>
+  <tr><td><code>PAYMENT-TRIAL-S04</code></td><td>On expiry: flip plan=free, status=active; emit <code>subscription.trial.expired</code>; do NOT pause sync (worker spec: data retained)</td></tr>
+  <tr><td><code>PAYMENT-SEAT-S01</code></td><td>On Enterprise: on <code>workspace.seat.added</code>/<code>removed</code>, update Stripe subscription quantity</td></tr>
+  <tr><td><code>PAYMENT-WEBHOOK-S01</code></td><td>Ingest Stripe webhooks with signature verification + idempotency</td></tr>
+</tbody></table>
+
+<h2>S7 WORKSPACE-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Every USER has at least one workspace (auto-created on first signup).</li>
+  <li>Workspace ownership transfer requires Owner-to-Owner step with 2FA.</li>
+  <li>Seat invite tokens expire in 7 days.</li>
+  <li>Workspace deletion cascades to all workspace-owned data via Process C.</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>WORKSPACE-CREATE-01</code></td><td>Create workspace (name + slug)</td></tr>
+  <tr><td><code>WORKSPACE-SWITCH-01</code></td><td>Switch between workspaces user is a member of</td></tr>
+  <tr><td><code>WORKSPACE-INVITE-01</code></td><td>Invite user by email with role (admin/reviewer/member)</td></tr>
+  <tr><td><code>WORKSPACE-INVITE-02</code></td><td>Accept invite (creates membership row, consumes seat)</td></tr>
+  <tr><td><code>WORKSPACE-MEMBER-01</code></td><td>List workspace members</td></tr>
+  <tr><td><code>WORKSPACE-MEMBER-02</code></td><td>Change member role</td></tr>
+  <tr><td><code>WORKSPACE-MEMBER-03</code></td><td>Remove member (releases seat)</td></tr>
+  <tr><td><code>WORKSPACE-DELETE-01</code></td><td>Delete workspace (Process C entry)</td></tr>
+</tbody></table>
+
+<h2>S8 CONNECTOR-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Gmail: OAuth scope <code>https://www.googleapis.com/auth/gmail.readonly</code> only.</li>
+  <li>Microsoft 365: Graph scope <code>Mail.Read</code> + <code>offline_access</code> only.</li>
+  <li>IMAP credentials KMS-encrypted (envelope encryption).</li>
+  <li>Consent record written on AUTHORIZE; immutable.</li>
+  <li>Revoked accounts never auto-resync.</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>CONNECTOR-GMAIL-01</code></td><td>Connect Gmail via OAuth 2.0</td></tr>
+  <tr><td><code>CONNECTOR-MS365-01</code></td><td>Connect Microsoft 365 via Graph OAuth</td></tr>
+  <tr><td><code>CONNECTOR-IMAP-01</code></td><td>Connect Generic IMAP (host, port, username, password)</td></tr>
+  <tr><td><code>CONNECTOR-BACKFILL-01</code></td><td>Choose backfill window: 30 / 90 / 180 days</td></tr>
+  <tr><td><code>CONNECTOR-LIST-01</code></td><td>List connected mailboxes per workspace with status</td></tr>
+  <tr><td><code>CONNECTOR-PAUSE-01</code></td><td>Pause / resume sync per mailbox</td></tr>
+  <tr><td><code>CONNECTOR-REAUTH-01</code></td><td>Re-authorize after token revoke</td></tr>
+  <tr><td><code>CONNECTOR-DISCONNECT-01</code></td><td>Disconnect mailbox (triggers Process C scope)</td></tr>
+</tbody></table>
+
+<h2>S9 SYNC-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Sync is background; never blocks UI.</li>
+  <li>Backfill is resumable (cursor-based).</li>
+  <li>Gmail quota: 250 units/user/sec; Graph quota: 10k req/10min/app.</li>
+  <li>Raw email body persisted only when needed for AI parse (data minimization).</li>
+  <li>On trial-expiry &rarr; Free downgrade, sync continues at Free rate-limits.</li>
+</ul>
+<h3>System Behaviors</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>SYNC-BACKFILL-S01</code></td><td>Cursor-based backfill within chosen window (30/90/180); batch 100 messages</td></tr>
+  <tr><td><code>SYNC-INCR-S01</code></td><td>Incremental sync every 5 min (Enterprise) / 15 min (Pro) / 60 min (Free) via Gmail History API or Graph delta or IMAP UID-since</td></tr>
+  <tr><td><code>SYNC-RATELIMIT-S01</code></td><td>Backoff on 429 / quota exceeded; reschedule</td></tr>
+  <tr><td><code>SYNC-DISPATCH-S01</code></td><td>On new email arrival: write to <code>raw_emails</code>, emit <code>raw_email.received</code> &rarr; S10 picks up for AI parse</td></tr>
+</tbody></table>
+
+<h2>S10 EXTRACTION-AI-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>LLM provider: OpenAI <code>gpt-4o-mini</code> (default). Alternative: Anthropic Claude Haiku 4.5 (feature-flagged for A/B benchmark).</li>
+  <li>Structured output via JSON schema enforced at API call.</li>
+  <li>Per-field confidence score 0.0&ndash;1.0 (LLM logprobs or self-rated).</li>
+  <li>Auto-confirm threshold: default 0.90; configurable per workspace.</li>
+  <li>Re-parse keeps run history (compares run IDs).</li>
+  <li>Cost capped per workspace per month per plan (Free 100; Pro 5000; Enterprise 50k/seat).</li>
+</ul>
+<h3>Extracted Schema (worker §4 column list)</h3>
+<p>The schema below is the canonical extracted-record shape used in the data table, side panel, and exports.</p>
+<table>
+  <thead><tr><th>Field (snake_case)</th><th>Type</th><th>Column label (UI)</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>status</code></td><td>enum</td><td>Status</td><td>needs-review / confirmed / rejected</td></tr>
+    <tr><td><code>date_received</code></td><td>timestamptz</td><td>Date received</td><td>Email received time</td></tr>
+    <tr><td><code>supplier</code></td><td>text</td><td>Supplier</td><td>Supplier name (extracted from sender / signature)</td></tr>
+    <tr><td><code>product_or_sku</code></td><td>text</td><td>Product / SKU</td><td>Item description / SKU</td></tr>
+    <tr><td><code>quantity</code></td><td>numeric</td><td>Quantity</td><td></td></tr>
+    <tr><td><code>unit_price</code></td><td>numeric</td><td>Unit price</td><td></td></tr>
+    <tr><td><code>total</code></td><td>numeric</td><td>Total</td><td>Calculated or extracted</td></tr>
+    <tr><td><code>currency</code></td><td>varchar(3)</td><td>Currency</td><td>ISO 4217</td></tr>
+    <tr><td><code>delivery_type</code></td><td>enum</td><td>Delivery type</td><td>Incoterm: FOB / CIF / EXW / DDP / DAP / ...</td></tr>
+    <tr><td><code>lead_time</code></td><td>text</td><td>Lead time</td><td>"4 weeks", "30 days", etc.</td></tr>
+    <tr><td><code>payment_terms</code></td><td>text</td><td>Payment terms</td><td>"30% advance, 70% on BL"</td></tr>
+    <tr><td><code>payment_method</code></td><td>enum</td><td>Payment method</td><td>T/T (wire), SWIFT, LC, ACH, PayPal, other</td></tr>
+    <tr><td><code>attachments</code></td><td>jsonb[]</td><td>Attachments</td><td>References to attachment storage rows</td></tr>
+    <tr><td><code>confidence</code></td><td>jsonb</td><td>Confidence score</td><td>Per-field 0.0&ndash;1.0 + overall</td></tr>
+  </tbody>
+</table>
+<p class="note">The "Column label (UI)" matches the worker's spec verbatim (PromptLab Trial Group Instructions &sect;4).</p>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>AI-PARSE-01</code></td><td>Auto-parse incoming + backfilled emails (background)</td></tr>
+  <tr><td><code>AI-REPARSE-01</code></td><td>Re-parse a record (single or bulk)</td></tr>
+  <tr><td><code>AI-THRESHOLD-01</code></td><td>Configure auto-confirm threshold per workspace</td></tr>
+</tbody></table>
+
+<h2>S11 DATA-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Every record has provenance: workspace_id, account_id, email_id, run_id, extracted_at.</li>
+  <li>Status transitions: needs-review &rarr; confirmed | rejected; confirmed &harr; rejected (with audit); re-parse creates new run, may flip back to needs-review.</li>
+  <li>Postgres-native FTS (tsvector + GIN) at MVP.</li>
+  <li>Read access: Owner/Admin/Reviewer see all; Member sees confirmed only.</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>DATA-BROWSE-01</code></td><td>Browse extracted records at <code>/inbox/extracted</code>. <strong>Default sort: newest first</strong> (per worker spec &sect;4). <strong>Empty state</strong> prompts the user to connect a mailbox (worker spec &sect;4).</td></tr>
+  <tr><td><code>DATA-SEARCH-01</code></td><td>Search by supplier, free text</td></tr>
+  <tr><td><code>DATA-FILTER-01</code></td><td>Filter by supplier, status, date range, confidence</td></tr>
+  <tr><td><code>DATA-SIDEPANEL-01</code></td><td>Click row &rarr; side panel with source email + editable fields</td></tr>
+  <tr><td><code>DATA-EDIT-01</code></td><td>Edit any extracted field inline</td></tr>
+  <tr><td><code>DATA-CONFIRM-01</code></td><td>Single Confirm</td></tr>
+  <tr><td><code>DATA-REJECT-01</code></td><td>Single Reject</td></tr>
+  <tr><td><code>DATA-BULK-01</code></td><td>Multi-select &rarr; Bulk Confirm / Reject / Re-parse</td></tr>
+</tbody></table>
+
+<h2>S12 EXPORT-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>Background job; UI shows progress.</li>
+  <li>Signed URLs expire after 24h.</li>
+  <li>Audit captures both <code>export.created</code> and <code>export.downloaded</code> (one entry per download).</li>
+  <li>Free tier: CSV only; Pro+: CSV + XLSX.</li>
+</ul>
+<h3>User Features</h3>
+<table><thead><tr><th>ID</th><th>Description</th></tr></thead><tbody>
+  <tr><td><code>EXPORT-CREATE-01</code></td><td>Create export from filtered selection</td></tr>
+  <tr><td><code>EXPORT-FORMAT-01</code></td><td>Pick format CSV (all plans) / XLSX (Pro+)</td></tr>
+  <tr><td><code>EXPORT-DOWNLOAD-01</code></td><td>Download via signed URL</td></tr>
+</tbody></table>
+
+<h2>S13 ADMIN-SERVICE</h2>
+<h3>Rules</h3>
+<ul>
+  <li>ADMIN actions require typed confirm + audit.</li>
+  <li>ADMIN never sees raw extracted record bodies unless compliance flag set.</li>
+  <li>SUPER_ADMIN can co-approve high-impact actions (refund &gt; €500, workspace hard-delete).</li>
+</ul>
+
+<h1>Phase 3: Database Schemas</h1>
+<p class="note">Single Postgres; modular ownership; no cross-module FKs (hybrid contract). Workspace tenancy threads through every table that holds workspace-owned data.</p>
+
+<h2>Universal schemas (S1 IDENTITY, S2 NOTIFICATION, S4 AUDIT, S5 ANALYTICS, S6 PAYMENT)</h2>
+<p class="note">Standard ECC universal-service schemas. Full column definitions live in <code>promptlab-database.html</code> Section 2. PromptLab-specific adjustments below:</p>
+<ul>
+  <li><code>subscriptions</code> adds: <code>workspace_id</code> (UNIQUE), <code>seat_count</code>, <code>trial_extension_used boolean</code>.</li>
+  <li><code>users.email_verified_at</code> still triggers trial start, but on the user's <strong>default workspace</strong>.</li>
+  <li><code>audit_events</code> adds <code>workspace_id</code> for workspace-scoped queries.</li>
+</ul>
+
+<h2>S7 WORKSPACE-SERVICE schemas</h2>
+<div class="entity"><div class="entity-header">workspaces</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>name</code></td><td>varchar(120)</td><td></td></tr>
+  <tr><td><code>slug</code></td><td>varchar(64) UK</td><td></td></tr>
+  <tr><td><code>owner_user_id</code></td><td>uuid</td><td>ref users.id</td></tr>
+  <tr><td><code>auto_confirm_threshold</code></td><td>numeric</td><td>default 0.90</td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>deleted_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">workspace_members</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>workspace_id</code></td><td>uuid PK (composite), FK</td><td>same-module FK</td></tr>
+  <tr><td><code>user_id</code></td><td>uuid PK (composite)</td><td>ref users.id</td></tr>
+  <tr><td><code>role</code></td><td>varchar(32)</td><td>workspace_owner/admin/reviewer/member</td></tr>
+  <tr><td><code>joined_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>removed_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">seat_invites</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid FK</td><td></td></tr>
+  <tr><td><code>email</code></td><td>citext</td><td></td></tr>
+  <tr><td><code>role</code></td><td>varchar(32)</td><td></td></tr>
+  <tr><td><code>token_hash</code></td><td>text UK</td><td></td></tr>
+  <tr><td><code>invited_by_user_id</code></td><td>uuid</td><td>ref users.id</td></tr>
+  <tr><td><code>expires_at</code></td><td>timestamptz</td><td>now()+7d</td></tr>
+  <tr><td><code>accepted_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S8 CONNECTOR-SERVICE schemas</h2>
+<div class="entity"><div class="entity-header">email_accounts</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces (no FK)</td></tr>
+  <tr><td><code>provider</code></td><td>varchar(16)</td><td>gmail/microsoft365/imap</td></tr>
+  <tr><td><code>email</code></td><td>varchar(254)</td><td></td></tr>
+  <tr><td><code>backfill_window_days</code></td><td>integer</td><td>30/90/180</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>connecting/active/paused/error/revoked/deleted</td></tr>
+  <tr><td><code>last_sync_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>last_sync_cursor</code></td><td>text</td><td></td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+<p>Plus <code>connector_credentials</code> (KMS envelope) and <code>provider_consents</code> (immutable consent log) &mdash; see <code>promptlab-database.html</code> Section 2 (S8 CONNECTOR).</p>
+
+<h2>S9 SYNC schemas</h2>
+<div class="entity"><div class="entity-header">raw_emails</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>account_id</code></td><td>uuid</td><td>ref email_accounts</td></tr>
+  <tr><td><code>provider_message_id</code></td><td>text</td><td></td></tr>
+  <tr><td><code>subject</code></td><td>text</td><td></td></tr>
+  <tr><td><code>from_email</code></td><td>citext</td><td></td></tr>
+  <tr><td><code>received_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>body_text_encrypted</code></td><td>bytea</td><td>KMS envelope; nullable</td></tr>
+  <tr><td><code>body_html_encrypted</code></td><td>bytea</td><td>KMS envelope; nullable</td></tr>
+  <tr><td><code>has_attachments</code></td><td>boolean</td><td></td></tr>
+  <tr><td><code>ai_parse_status</code></td><td>varchar(16)</td><td>pending/parsing/parsed/failed/skipped</td></tr>
+  <tr><td><code>retain_until</code></td><td>timestamptz</td><td>plan retention</td></tr>
+</tbody></table></div>
+<p>Plus <code>sync_jobs</code> (backfill + incremental job state with resumable cursor) &mdash; see <code>promptlab-database.html</code> Section 2 (S9 SYNC).</p>
+
+<h2>S10 EXTRACTION-AI schemas</h2>
+<div class="entity"><div class="entity-header">extraction_runs</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td></td></tr>
+  <tr><td><code>raw_email_id</code></td><td>uuid</td><td>ref raw_emails</td></tr>
+  <tr><td><code>provider</code></td><td>varchar(32)</td><td>openai-gpt4o-mini / claude-haiku-4.5</td></tr>
+  <tr><td><code>model_version</code></td><td>varchar(64)</td><td></td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>queued/running/completed/failed</td></tr>
+  <tr><td><code>cost_cents</code></td><td>integer</td><td>LLM API cost</td></tr>
+  <tr><td><code>latency_ms</code></td><td>integer</td><td></td></tr>
+  <tr><td><code>started_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>completed_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S11 DATA schemas</h2>
+<div class="entity"><div class="entity-header">extracted_records</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>raw_email_id</code></td><td>uuid</td><td>ref raw_emails</td></tr>
+  <tr><td><code>extraction_run_id</code></td><td>uuid</td><td>ref extraction_runs</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>needs-review/confirmed/rejected</td></tr>
+  <tr><td><code>fields</code></td><td>jsonb</td><td>full procurement schema (supplier/product/quantity/unit_price/total/currency/delivery_type/lead_time/payment_terms/payment_method/attachments)</td></tr>
+  <tr><td><code>confidence</code></td><td>jsonb</td><td>per-field 0.0-1.0 + overall</td></tr>
+  <tr><td><code>search_tsv</code></td><td>tsvector</td><td>maintained by trigger</td></tr>
+  <tr><td><code>confirmed_by_user_id</code></td><td>uuid</td><td>nullable</td></tr>
+  <tr><td><code>confirmed_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>deleted_at</code></td><td>timestamptz</td><td>soft</td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">record_field_edits</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>record_id</code></td><td>uuid FK</td><td>same-module</td></tr>
+  <tr><td><code>field_name</code></td><td>varchar(64)</td><td></td></tr>
+  <tr><td><code>old_value</code></td><td>jsonb</td><td></td></tr>
+  <tr><td><code>new_value</code></td><td>jsonb</td><td></td></tr>
+  <tr><td><code>actor_user_id</code></td><td>uuid</td><td></td></tr>
+  <tr><td><code>edited_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S12 EXPORT schemas</h2>
+<div class="entity"><div class="entity-header">exports</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td></td></tr>
+  <tr><td><code>created_by_user_id</code></td><td>uuid</td><td></td></tr>
+  <tr><td><code>format</code></td><td>varchar(8)</td><td>csv/xlsx</td></tr>
+  <tr><td><code>filter_snapshot</code></td><td>jsonb</td><td></td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>queued/running/ready/expired/cancelled/failed</td></tr>
+  <tr><td><code>record_count</code></td><td>integer</td><td></td></tr>
+  <tr><td><code>file_url</code></td><td>text</td><td></td></tr>
+  <tr><td><code>expires_at</code></td><td>timestamptz</td><td>+24h</td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h1>Phase 4: API Endpoints (highlights)</h1>
+<p class="note">REST + JSON. Standard <code>{ success, data, meta, error }</code> envelope. Auth via JWT. Workspace context via <code>X-Workspace-Id</code> header (or path).</p>
+
+<table>
+  <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>POST</td><td><code>/api/auth/signup</code></td><td>none</td><td>Create account; auto-creates personal workspace</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/signin</code></td><td>none</td><td>JWT issue</td></tr>
+    <tr><td>POST</td><td><code>/api/auth/oauth/google</code></td><td>none</td><td>OAuth signin</td></tr>
+    <tr><td>GET</td><td><code>/api/workspaces</code></td><td>access</td><td>List user's workspaces</td></tr>
+    <tr><td>POST</td><td><code>/api/workspaces</code></td><td>access</td><td>Create new workspace</td></tr>
+    <tr><td>GET</td><td><code>/api/workspaces/:id/members</code></td><td>workspace</td><td>List members</td></tr>
+    <tr><td>POST</td><td><code>/api/workspaces/:id/invites</code></td><td>owner/admin</td><td>Invite by email (consumes seat on Enterprise)</td></tr>
+    <tr><td>POST</td><td><code>/api/workspaces/invites/:token/accept</code></td><td>access</td><td>Accept seat invite</td></tr>
+    <tr><td>PATCH</td><td><code>/api/workspaces/:id/members/:userId</code></td><td>owner/admin</td><td>Change role</td></tr>
+    <tr><td>DELETE</td><td><code>/api/workspaces/:id/members/:userId</code></td><td>owner/admin</td><td>Remove member</td></tr>
+    <tr><td>DELETE</td><td><code>/api/workspaces/:id</code></td><td>owner + 2fa</td><td>Delete workspace (Process C)</td></tr>
+    <tr><td>POST</td><td><code>/api/accounts/gmail/connect</code></td><td>workspace</td><td>Begin Gmail OAuth</td></tr>
+    <tr><td>POST</td><td><code>/api/accounts/microsoft365/connect</code></td><td>workspace</td><td>Begin Microsoft Graph OAuth</td></tr>
+    <tr><td>POST</td><td><code>/api/accounts/imap/connect</code></td><td>workspace</td><td>Validate + persist IMAP</td></tr>
+    <tr><td>GET</td><td><code>/api/accounts</code></td><td>workspace</td><td>List connected mailboxes</td></tr>
+    <tr><td>DELETE</td><td><code>/api/accounts/:id</code></td><td>workspace + 2fa</td><td>Disconnect + purge</td></tr>
+    <tr><td>GET</td><td><code>/api/accounts/:id/sync</code></td><td>workspace</td><td>Sync status</td></tr>
+    <tr><td>WS</td><td><code>/ws/sync/:accountId</code></td><td>workspace</td><td>Live progress</td></tr>
+    <tr><td>GET</td><td><code>/api/inbox/extracted</code></td><td>workspace</td><td>Paginated table data (worker spec: <code>/inbox/extracted</code> page calls this)</td></tr>
+    <tr><td>POST</td><td><code>/api/inbox/extracted/search</code></td><td>workspace</td><td>FTS + faceted filter</td></tr>
+    <tr><td>GET</td><td><code>/api/inbox/extracted/:id</code></td><td>workspace</td><td>Record detail (side panel)</td></tr>
+    <tr><td>PATCH</td><td><code>/api/inbox/extracted/:id/fields</code></td><td>workspace reviewer+</td><td>Edit fields inline</td></tr>
+    <tr><td>POST</td><td><code>/api/inbox/extracted/:id/confirm</code></td><td>workspace reviewer+</td><td>Single confirm</td></tr>
+    <tr><td>POST</td><td><code>/api/inbox/extracted/:id/reject</code></td><td>workspace reviewer+</td><td>Single reject</td></tr>
+    <tr><td>POST</td><td><code>/api/inbox/extracted/:id/reparse</code></td><td>workspace reviewer+</td><td>Single re-parse (new run)</td></tr>
+    <tr><td>POST</td><td><code>/api/inbox/extracted/bulk</code></td><td>workspace reviewer+</td><td>Bulk Confirm / Reject / Re-parse</td></tr>
+    <tr><td>POST</td><td><code>/api/exports</code></td><td>workspace</td><td>Create export (CSV / XLSX)</td></tr>
+    <tr><td>GET</td><td><code>/api/exports/:id/download</code></td><td>signed</td><td>Download</td></tr>
+    <tr><td>GET</td><td><code>/api/billing/plan</code></td><td>workspace</td><td>Current plan + trial countdown</td></tr>
+    <tr><td>POST</td><td><code>/api/billing/checkout</code></td><td>owner</td><td>Stripe Checkout session (Pro / Enterprise per-seat)</td></tr>
+    <tr><td>POST</td><td><code>/api/billing/portal</code></td><td>owner</td><td>Stripe Customer Portal session</td></tr>
+    <tr><td>POST</td><td><code>/api/webhooks/stripe</code></td><td>signature</td><td>Stripe webhooks</td></tr>
+    <tr><td>GET</td><td><code>/api/audit/self</code></td><td>access</td><td>Own audit log</td></tr>
+    <tr><td>GET</td><td><code>/api/audit/workspace/:id</code></td><td>owner/admin</td><td>Workspace audit log</td></tr>
+  </tbody>
+</table>
+
+<h1>Phase 5: Event-Driven Architecture</h1>
+<p class="note">In-process EventEmitter; Kafka-shaped names; activates at first service extraction.</p>
+
+<table>
+  <thead><tr><th>Event</th><th>Producer</th><th>Consumers</th><th>Payload summary</th></tr></thead>
+  <tbody>
+    <tr><td><code>auth.user.signed_up</code></td><td>S1</td><td>S7 (auto-create workspace), S2, S5</td><td>user_id</td></tr>
+    <tr><td><code>auth.email.verified</code></td><td>S1</td><td>S6 (start trial), S2 (welcome email), S5</td><td>user_id</td></tr>
+    <tr><td><code>workspace.created</code></td><td>S7</td><td>S4, S5</td><td>workspace_id, owner_user_id</td></tr>
+    <tr><td><code>workspace.seat.invited</code></td><td>S7</td><td>S2 (send invite email), S4</td><td>workspace_id, email, role</td></tr>
+    <tr><td><code>workspace.seat.added</code></td><td>S7</td><td>S6 (update Stripe quantity for Enterprise), S4</td><td>workspace_id, user_id</td></tr>
+    <tr><td><code>workspace.seat.removed</code></td><td>S7</td><td>S6, S4</td><td>workspace_id, user_id</td></tr>
+    <tr><td><code>workspace.deleted</code></td><td>S7</td><td>S4 (tombstone), S11 (soft-delete records)</td><td>workspace_id, hard_delete_at</td></tr>
+    <tr><td><code>account.connected</code></td><td>S8</td><td>S9 (enqueue backfill), S6 (trial extension check), S4, S5</td><td>workspace_id, account_id, provider</td></tr>
+    <tr><td><code>account.sync.progress</code></td><td>S9</td><td>ws push, S5</td><td>account_id, processed, total</td></tr>
+    <tr><td><code>account.sync.completed</code></td><td>S9</td><td>S4, S5</td><td>account_id</td></tr>
+    <tr><td><code>raw_email.received</code></td><td>S9</td><td>S10 (queue AI parse)</td><td>raw_email_id, workspace_id</td></tr>
+    <tr><td><code>extraction.run.completed</code></td><td>S10</td><td>S11 (write record), S5</td><td>run_id, raw_email_id, success</td></tr>
+    <tr><td><code>extraction.record.created</code></td><td>S11</td><td>S4, ws push (live toast on /inbox/extracted)</td><td>record_id, status</td></tr>
+    <tr><td><code>extraction.record.confirmed</code></td><td>S11</td><td>S4, S5</td><td>record_id, actor</td></tr>
+    <tr><td><code>extraction.record.rejected</code></td><td>S11</td><td>S4, S5</td><td>record_id, actor</td></tr>
+    <tr><td><code>extraction.record.reparsed</code></td><td>S11</td><td>S4, S10</td><td>record_id, new_run_id</td></tr>
+    <tr><td><code>export.created</code></td><td>S12</td><td>S4</td><td>export_id, format</td></tr>
+    <tr><td><code>export.ready</code></td><td>S12</td><td>S2 (email + signed URL)</td><td>export_id, signed_url</td></tr>
+    <tr><td><code>export.downloaded</code></td><td>S12</td><td>S4</td><td>export_id, ip</td></tr>
+    <tr><td><code>subscription.trial.started</code></td><td>S6</td><td>S2, S5</td><td>workspace_id, trial_ends_at</td></tr>
+    <tr><td><code>subscription.trial.extended</code></td><td>S6</td><td>S2, S5, S4</td><td>workspace_id, new_trial_ends_at</td></tr>
+    <tr><td><code>subscription.trial.expiring</code></td><td>S6</td><td>S2, S5</td><td>workspace_id</td></tr>
+    <tr><td><code>subscription.trial.expired</code></td><td>S6</td><td>S2, S5</td><td>workspace_id (auto-downgrade to Free)</td></tr>
+    <tr><td><code>subscription.upgraded</code></td><td>S6</td><td>S5</td><td>workspace_id, from, to</td></tr>
+  </tbody>
+</table>
+
+<h1>Phase 5.5: Critical Flows</h1>
+
+<h2>F1 — Connect Mailbox &amp; Backfill</h2>
+<p>Trigger: USER clicks Settings → Integrations → Email. Outcome: account connected, backfill running, trial auto-extended (if applicable). Modules: S8, S9, S6, S4.</p>
+<table>
+  <thead><tr><th>Phase</th><th>USER</th><th>SYSTEM</th></tr></thead>
+  <tbody>
+    <tr><td><strong>SELECT_PROVIDER</strong></td><td>Picks Gmail / Microsoft 365 / IMAP</td><td>Renders selector with logos</td></tr>
+    <tr><td><strong>AUTHORIZE</strong></td><td>Completes OAuth (Google/Microsoft) or enters IMAP creds</td><td>Opens provider OAuth URL with readonly scopes / validates IMAP</td></tr>
+    <tr><td><strong>SCOPE_REVIEW</strong></td><td>Reviews scope summary; confirms</td><td>Writes consent record</td></tr>
+    <tr><td><strong>BACKFILL_WINDOW</strong></td><td>Picks 30 / 90 / 180 days</td><td>Persists choice; estimates email count</td></tr>
+    <tr><td><strong>TOKEN_STORE</strong></td><td>(waits)</td><td>KMS-envelope-encrypts credentials</td></tr>
+    <tr><td><strong>INITIAL_BACKFILL</strong></td><td>Sees X/Y progress</td><td>Enqueues backfill job; emits progress events</td></tr>
+    <tr><td><strong>READY</strong></td><td>Sees "Connected as user@example.com"</td><td>Marks active; <strong>if trialing and trial_extension_used=false → extend trial to 7d</strong>; writes audit</td></tr>
+    <tr><td><strong>ERROR (alt)</strong></td><td>Sees error + retry</td><td>status=error; no partial creds</td></tr>
+    <tr><td><strong>REVOKE (alt)</strong></td><td>External revoke</td><td>status=revoked on next sync</td></tr>
+  </tbody>
+</table>
+
+<h2>F2 — AI Extract → Review → Confirm → Export</h2>
+<p>Trigger: new email arrives (sync) or user clicks Re-parse. Outcome: extracted record reaches confirmed state and is exported. Modules: S9, S10, S11, S12, S4.</p>
+<table>
+  <thead><tr><th>Phase</th><th>REVIEWER</th><th>SYSTEM</th></tr></thead>
+  <tbody>
+    <tr><td><strong>INGEST</strong></td><td>(passive)</td><td>S9 writes raw_emails row; emits <code>raw_email.received</code></td></tr>
+    <tr><td><strong>AI_PARSE</strong></td><td>(passive)</td><td>S10 calls LLM with JSON-schema; persists <code>extraction_runs</code> + writes <code>extracted_records</code> with per-field confidence</td></tr>
+    <tr><td><strong>AUTO_CONFIRM (high conf)</strong></td><td>(passive)</td><td>If all confidence ≥ threshold (default 0.90) → status=confirmed; emit event</td></tr>
+    <tr><td><strong>NEEDS_REVIEW (low conf)</strong></td><td>Sees new row in /inbox/extracted with amber badge + live toast</td><td>status=needs-review; ws push</td></tr>
+    <tr><td><strong>REVIEW</strong></td><td>Clicks row → side panel</td><td>Returns source email + extracted fields + per-field confidence</td></tr>
+    <tr><td><strong>EDIT_FIELDS</strong></td><td>Edits inline</td><td>Saves to <code>extracted_records.fields</code>; logs in <code>record_field_edits</code></td></tr>
+    <tr><td><strong>SINGLE_CONFIRM</strong></td><td>Clicks Confirm</td><td>status=confirmed; emit <code>extraction.record.confirmed</code></td></tr>
+    <tr><td><strong>BULK</strong></td><td>Multi-selects; Bulk → Confirm / Reject / Re-parse</td><td>Batched update; per-row audit events</td></tr>
+    <tr><td><strong>REPARSE (alt)</strong></td><td>Clicks Re-parse</td><td>New <code>extraction_runs</code>; replaces fields + confidence; may flip back to needs-review</td></tr>
+    <tr><td><strong>EXPORT</strong></td><td>Picks format CSV / XLSX; clicks Export</td><td>Generates file; uploads Cloudinary; signed URL 24h</td></tr>
+    <tr><td><strong>FAIL (alt)</strong></td><td>Sees "AI paused — LLM quota; resumes in N min"</td><td>Backoff + retry; per-row isolation</td></tr>
+  </tbody>
+</table>
+
+<h2>F3 — Disconnect / Data Deletion (Compliance)</h2>
+<p>Trigger: USER clicks Disconnect mailbox or Delete workspace. Modules: S7, S8, S11, S4.</p>
+<table>
+  <thead><tr><th>Phase</th><th>USER</th><th>SYSTEM</th></tr></thead>
+  <tbody>
+    <tr><td><strong>REQUEST</strong></td><td>Settings → Disconnect / Delete workspace</td><td>Typed-confirm dialog with scope summary</td></tr>
+    <tr><td><strong>CONFIRM</strong></td><td>Types workspace name / DELETE; submits</td><td>Validates + requires fresh password + 2FA</td></tr>
+    <tr><td><strong>REVOKE</strong></td><td>(waits)</td><td>Provider token revocation; vault wipe</td></tr>
+    <tr><td><strong>PURGE</strong></td><td>(waits)</td><td>Soft-delete extracted_records + raw_emails; hard-delete +7d</td></tr>
+    <tr><td><strong>TOMBSTONE</strong></td><td>(waits)</td><td>Immutable audit <code>workspace.deleted</code>; indefinite retain</td></tr>
+    <tr><td><strong>DONE</strong></td><td>Sees "Deleted" + audit ref</td><td>Email confirmation</td></tr>
+    <tr><td><strong>RESTORE (alt)</strong></td><td>Within 7-day grace, re-activate</td><td>Cancels hard-delete; un-soft-deletes</td></tr>
+  </tbody>
+</table>
+
+<h1>Phase 6: Technology Stack</h1>
+<table>
+  <thead><tr><th>Layer</th><th>Choice</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Frontend framework</td><td>Next.js 15 (App Router)</td><td>Marketing pages (RSC/ISR) + product app (client/RSC mix)</td></tr>
+    <tr><td>UI library</td><td>shadcn/ui + Radix + Tailwind</td><td>Component-based; design tokens in CSS variables</td></tr>
+    <tr><td>Charts</td><td>Recharts</td><td>Admin analytics dashboard</td></tr>
+    <tr><td>Realtime</td><td>SSE (sync progress) + WebSocket (notifications + live record toast)</td><td></td></tr>
+    <tr><td>Backend framework</td><td>NestJS 10 on Fastify</td><td>DI fits modular monolith</td></tr>
+    <tr><td>Language</td><td>TypeScript 5 strict</td><td>Shared types across web + api via <code>@promptlab/types</code></td></tr>
+    <tr><td>ORM</td><td>Prisma 5</td><td>Schema grouped by module via comments</td></tr>
+    <tr><td>Queue</td><td>BullMQ on Redis</td><td>Sync, AI parse, export workers</td></tr>
+    <tr><td>Events</td><td>In-process EventEmitter; Kafka-shaped names</td><td><code>packages/events</code></td></tr>
+    <tr><td>DB</td><td>PostgreSQL 16</td><td>Single instance, modular ownership</td></tr>
+    <tr><td>Cache + Queue</td><td>Redis 7</td><td>AOF on, RDB snapshots</td></tr>
+    <tr><td>Object storage</td><td>Cloudinary</td><td>Attachments + exports</td></tr>
+    <tr><td>Secret vault</td><td>AWS KMS</td><td>Envelope encryption</td></tr>
+    <tr><td>LLM provider (primary)</td><td>OpenAI <code>gpt-4o-mini</code></td><td>JSON-schema structured output; cost-effective at scale</td></tr>
+    <tr><td>LLM provider (alternative)</td><td>Anthropic Claude Haiku 4.5</td><td>Feature-flagged for benchmark</td></tr>
+    <tr><td>Payments</td><td>Stripe Checkout + per-seat subscriptions</td><td></td></tr>
+    <tr><td>Transactional email</td><td>Resend (default) / Postmark (fallback)</td><td></td></tr>
+    <tr><td>OAuth signin</td><td>Google</td><td></td></tr>
+    <tr><td>Mailbox connectors</td><td>Gmail API; Microsoft 365 Graph; IMAP</td><td>All read-only</td></tr>
+    <tr><td>Error tracking</td><td>Sentry</td><td>Front + back, PII-scrubbed</td></tr>
+    <tr><td>Edge / CDN / WAF / DNS</td><td>Cloudflare</td><td></td></tr>
+    <tr><td>Reverse proxy + TLS</td><td>Caddy (on VPS)</td><td>Auto Let's Encrypt</td></tr>
+    <tr><td>Containerization</td><td>Docker + Docker Compose</td><td>Single VPS deploy at MVP</td></tr>
+    <tr><td>Hosting</td><td>Single VPS (Hetzner / DigitalOcean / Linode / OVH)</td><td>4 vCPU / 8 GB / 80 GB SSD at launch</td></tr>
+    <tr><td>Backup</td><td>WAL-G → Backblaze B2 PITR + nightly <code>pg_dump</code> → B2</td><td></td></tr>
+    <tr><td>Testing</td><td>Jest (api), Vitest (web), Playwright (E2E)</td><td>80%+ coverage target</td></tr>
+  </tbody>
+</table>
+
+<h1>Phase 7: UI / UX Foundation</h1>
+
+<h2>Branding Tokens</h2>
+<table>
+  <tbody>
+    <tr><td>App name</td><td>PromptLab</td></tr>
+    <tr><td>Domain</td><td><code>trypromptlab.com</code></td></tr>
+    <tr><td>Primary</td><td><code>#6D28D9</code> deep violet</td></tr>
+    <tr><td>Accent</td><td><code>#F59E0B</code> amber</td></tr>
+    <tr><td>Neutral light / dark</td><td><code>#F8FAFC</code> / <code>#0F172A</code></td></tr>
+    <tr><td>Fonts</td><td>Inter + JetBrains Mono</td></tr>
+    <tr><td>Tone</td><td>Professional, AI-confident, procurement-friendly</td></tr>
+    <tr><td>Dark mode</td><td>Yes (system + toggle)</td></tr>
+  </tbody>
+</table>
+
+<h2>Page Inventory [P7.PI]</h2>
+
+<h3>Public + Auth</h3>
+<table>
+  <thead><tr><th>Page ID</th><th>Page Name</th><th>Auth</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>public-landing</code></td><td>Landing</td><td>none</td><td>Hero, value props, CTAs</td></tr>
+    <tr><td><code>public-pricing</code></td><td>Pricing</td><td>none</td><td>Marketing version of /billing (no current-plan state)</td></tr>
+    <tr><td><code>public-features</code></td><td>Features</td><td>none</td><td>Connectors / AI extraction / review / export deep-dive</td></tr>
+    <tr><td><code>public-security</code></td><td>Security &amp; Compliance</td><td>none</td><td>Read-only contract, GDPR, encryption, SOC 2 status</td></tr>
+    <tr><td><code>public-privacy</code></td><td>Privacy Policy</td><td>none</td><td>Legal</td></tr>
+    <tr><td><code>public-terms</code></td><td>Terms</td><td>none</td><td>Legal</td></tr>
+    <tr><td><code>auth-signup</code></td><td>Sign Up</td><td>none</td><td>Email+pw or Google</td></tr>
+    <tr><td><code>auth-signin</code></td><td>Sign In</td><td>none</td><td>Email+pw or Google</td></tr>
+    <tr><td><code>auth-forgot-password</code></td><td>Forgot Password</td><td>none</td><td>Request reset</td></tr>
+    <tr><td><code>auth-reset-password</code></td><td>Reset Password</td><td>token</td><td>Set new password</td></tr>
+    <tr><td><code>auth-verify-email</code></td><td>Verify Email</td><td>token</td><td>Click-to-verify</td></tr>
+    <tr><td><code>auth-2fa-setup</code></td><td>2FA Setup</td><td>access</td><td>QR + backup codes</td></tr>
+    <tr><td><code>auth-2fa-challenge</code></td><td>2FA Challenge</td><td>partial-session</td><td>TOTP entry at signin</td></tr>
+    <tr><td><code>invite-accept</code></td><td>Accept Workspace Invite</td><td>access</td><td>Token-link landing; joins workspace</td></tr>
+  </tbody>
+</table>
+
+<h3>USER — Product (route base <code>/app</code> per-workspace context)</h3>
+<table>
+  <thead><tr><th>Page ID</th><th>Page Name</th><th>Auth</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>app-dashboard</code></td><td>Dashboard</td><td>workspace</td><td>Connected mailboxes summary, recent extracts, <strong>trial countdown banner</strong>, quick actions</td></tr>
+    <tr><td><code>inbox-extracted</code></td><td>Extracted Records</td><td>workspace</td><td><strong>Worker spec page</strong>: paginated table with all extracted fields; filters; bulk actions; <strong>route: <code>/inbox/extracted</code></strong></td></tr>
+    <tr><td><code>inbox-record-detail</code></td><td>Record Detail (side panel)</td><td>workspace</td><td>Opens as side panel from <code>inbox-extracted</code>; source email render + editable fields</td></tr>
+    <tr><td><code>settings-integrations</code></td><td>Integrations / Email Connectors</td><td>workspace admin+</td><td><strong>Worker spec page</strong>: Settings → Integrations → Email (Attio/Reevo/Spiro style)</td></tr>
+    <tr><td><code>accounts-connect</code></td><td>Connect Mailbox Flow</td><td>workspace admin+</td><td>Provider selector + OAuth/IMAP + backfill picker</td></tr>
+    <tr><td><code>accounts-detail</code></td><td>Mailbox Detail</td><td>workspace admin+</td><td>Sync history, errors, pause/resume, disconnect</td></tr>
+    <tr><td><code>exports-list</code></td><td>Exports</td><td>workspace</td><td>Past exports with download / expired</td></tr>
+    <tr><td><code>exports-create</code></td><td>Create Export</td><td>workspace</td><td>Filter snapshot + format picker (CSV / XLSX)</td></tr>
+    <tr><td><code>audit-log-self</code></td><td>My Activity</td><td>access</td><td>Own audit log + GDPR CSV export</td></tr>
+    <tr><td><code>workspace-members</code></td><td>Members &amp; Seats</td><td>workspace admin+</td><td>List, invite, remove members; seat count vs Stripe quantity</td></tr>
+    <tr><td><code>workspace-invite</code></td><td>Invite Members</td><td>workspace admin+</td><td>Email + role; sends invite</td></tr>
+    <tr><td><code>workspace-audit</code></td><td>Workspace Audit Log</td><td>workspace admin+</td><td>All workspace actions, filter by member/action</td></tr>
+    <tr><td><code>settings-profile</code></td><td>Profile</td><td>access</td><td>Name, language</td></tr>
+    <tr><td><code>settings-password</code></td><td>Password</td><td>access</td><td>Change password</td></tr>
+    <tr><td><code>settings-2fa</code></td><td>Two-Factor</td><td>access</td><td>Enable/disable, backup codes</td></tr>
+    <tr><td><code>settings-workspace</code></td><td>Workspace Settings</td><td>workspace admin+</td><td>Name, auto-confirm threshold, AI provider</td></tr>
+    <tr><td><code>billing</code></td><td>Plans &amp; Billing</td><td>workspace owner</td><td><strong>Worker spec page</strong>: Claude.ai-style 4-card layout (Free / Pro / Enterprise / Custom) with Monthly/Yearly toggle, mobile stack, tablet 2x2 grid. <strong>Route: <code>/billing</code></strong></td></tr>
+    <tr><td><code>billing-checkout-return</code></td><td>Checkout return</td><td>workspace owner</td><td>Stripe redirect target</td></tr>
+    <tr><td><code>settings-workspace-delete</code></td><td>Delete Workspace</td><td>workspace owner + 2fa</td><td>Process C entry</td></tr>
+  </tbody>
+</table>
+
+<h3>ADMIN (route base <code>/admin</code>)</h3>
+<table>
+  <thead><tr><th>Page ID</th><th>Page Name</th><th>Auth</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>admin-dashboard</code></td><td>Admin Dashboard</td><td>admin</td><td>MRR, signups today, sync health, LLM cost, alerts</td></tr>
+    <tr><td><code>admin-users-list</code></td><td>Users</td><td>admin</td><td>Search/filter</td></tr>
+    <tr><td><code>admin-users-detail</code></td><td>User Detail</td><td>admin</td><td>Membership, actions, no extracted data visible</td></tr>
+    <tr><td><code>admin-workspaces-list</code></td><td>Workspaces</td><td>admin</td><td>Search/filter workspaces, plan, seat count</td></tr>
+    <tr><td><code>admin-workspaces-detail</code></td><td>Workspace Detail</td><td>admin</td><td>Plan, seat count, member list, status</td></tr>
+    <tr><td><code>admin-connectors</code></td><td>Connector Health</td><td>admin</td><td>Per-provider success/error rates</td></tr>
+    <tr><td><code>admin-billing</code></td><td>Billing Ops</td><td>admin</td><td>Refunds, manual plan changes (super-admin gate &gt; €500)</td></tr>
+    <tr><td><code>admin-audit</code></td><td>System Audit Log</td><td>admin</td><td>Filter by actor / action / date / workspace</td></tr>
+    <tr><td><code>admin-analytics</code></td><td>Analytics</td><td>super_admin</td><td>MRR/ARR/churn, trial-funnel (3d vs 7d), LLM cost</td></tr>
+    <tr><td><code>admin-feature-flags</code></td><td>Feature Flags</td><td>super_admin</td><td>Per-workspace / per-user / global</td></tr>
+  </tbody>
+</table>
+
+<p class="lbl">Page totals</p>
+<ul>
+  <li>Public + Auth: 14</li>
+  <li>USER product: 20</li>
+  <li>Admin: 10</li>
+  <li><strong>Total: 44 pages</strong></li>
+</ul>
+
+<h1>Phase 8: Development Approach &amp; Steps</h1>
+<ol>
+  <li><strong>Week 1 — Foundations.</strong> Repo bootstrap (pnpm workspace, Next.js + NestJS, Prisma, CI skeleton, shadcn/ui init, KMS test, Sentry hookup, Caddy + Docker Compose stack).</li>
+  <li><strong>Week 2 — S1 IDENTITY + S7 WORKSPACE.</strong> Auth, Google OAuth, workspace auto-creation on signup, invites, memberships.</li>
+  <li><strong>Week 3 — S6 PAYMENT.</strong> Stripe Checkout, 3/7-day trial state machine, per-seat Enterprise, Customer Portal.</li>
+  <li><strong>Week 4-5 — S8 CONNECTOR.</strong> Gmail OAuth, Microsoft 365 Graph OAuth, IMAP. Backfill picker 30/90/180. KMS envelope. Settings → Integrations page.</li>
+  <li><strong>Week 6 — S9 SYNC.</strong> BullMQ backfill, incremental sync per provider, rate-limit handling, SSE progress.</li>
+  <li><strong>Week 7-8 — S10 EXTRACTION-AI.</strong> LLM client with JSON-schema output; confidence scoring; cost capping; <code>extraction_runs</code> log. Eval harness for accuracy on real supplier emails.</li>
+  <li><strong>Week 9 — S11 DATA.</strong> Extracted records store, FTS, side panel detail, edit history.</li>
+  <li><strong>Week 10 — S11 DATA continued + S12 EXPORT.</strong> Bulk Confirm/Reject/Re-parse, status workflow, CSV + XLSX writers, signed URLs.</li>
+  <li><strong>Week 11 — S2 + S4.</strong> Trial emails, transactional sends, audit immutability + workspace audit.</li>
+  <li><strong>Week 12 — S13 ADMIN + S5 ANALYTICS.</strong> Admin panel pages, materialized-view analytics, feature flags.</li>
+  <li><strong>Week 13 — Plans page polish (Claude.ai layout) + Trial countdown banner + 3 trial emails finalized.</strong></li>
+  <li><strong>Week 14 — Hardening.</strong> Load tests, security review, accessibility sweep, Google + Microsoft OAuth verification submission.</li>
+  <li><strong>Week 15-16 — Pre-launch.</strong> SOC 2 Type I evidence, runbooks, on-call, status page, marketing site polish, copy, launch.</li>
+</ol>
+
+<h1>Phase 9: Folder Structures &amp; CI/CD</h1>
+<p class="note">Standard hybrid layout (workspace root with apps/ + services/ + packages/ + infra/) per <code>system-architecture/styles/hybrid.md</code>. Module list reflects the PromptLab service inventory below.</p>
+
+<pre class="code">promptlab/
+├── apps/
+│   ├── web/                    Next.js 15
+│   └── api/                    NestJS modular monolith
+│       └── src/modules/
+│           ├── identity/       S1
+│           ├── notification/   S2
+│           ├── audit/          S4
+│           ├── analytics/      S5
+│           ├── payment/        S6
+│           ├── workspace/      S7
+│           ├── connector/      S8
+│           ├── sync/           S9
+│           ├── extraction-ai/  S10
+│           ├── data/           S11
+│           ├── export/         S12
+│           └── admin/          S13
+├── services/                   empty (extraction-ready)
+├── packages/
+│   ├── ports/                  IdentityPort, WorkspacePort, ExtractionPort, ...
+│   ├── events/                 Kafka-shaped event schemas
+│   └── types/                  shared (Plan enum, Role enum, RecordStatus, etc.)
+└── infra/
+    ├── compose/{development,staging,production}.yml
+    ├── docker/{caddy,postgres,redis}/
+    ├── observability/{prometheus,grafana}/
+    └── scripts/{deploy,health,backup-verify,extract-service}.sh</pre>
+
+<h2>Design language (HARD CONTRACT — locked by ui-ux-pro-max)</h2>
+<ul>
+  <li><strong>Visual style:</strong> minimalism + data-dense (Linear-inspired); for the Plans page specifically: Claude.ai pricing-page layout (title, Monthly/Yearly toggle, 4 cards in a row at desktop).</li>
+  <li><strong>Palette:</strong> <code>--primary #6D28D9</code> deep violet; <code>--accent #F59E0B</code> amber; full CSS variable set in <code>apps/web/src/styles/tokens.css</code>.</li>
+  <li><strong>Status colors:</strong> needs-review = amber (#F59E0B); confirmed = green (#16A34A); rejected = red (#DC2626).</li>
+  <li><strong>Fonts:</strong> Inter (UI weights 400/500/600/700) + JetBrains Mono (codes, IDs, raw email previews).</li>
+  <li><strong>Components:</strong> shadcn/ui — Button, Input, Textarea, Select, Combobox, Checkbox, Switch, Dialog, Sheet (side panel), Popover, Tooltip, DropdownMenu, Card, Table, Tabs, Badge, Avatar, Skeleton, Toast / Sonner, Command (cmd+K), Pagination, DatePicker.</li>
+  <li><strong>Charts:</strong> Recharts &mdash; Line (MRR), Bar (signups/day), Area (LLM cost cumulative), Funnel (trial conversion 3d vs 7d), Donut (plan mix), Sparkline (dashboard cards).</li>
+  <li><strong>Hard rules:</strong> One concern per file (50-200 lines); static UI data lives inside its rendering component; no <code>.map()</code> over static lists; i18n via <code>t()</code> inside components.</li>
+</ul>
+
+<h1>Phase 10: NFRs, Compliance, Risks</h1>
+
+<h2>10.7 Non-Functional Requirements</h2>
+<ul>
+  <li>Search &lt; 500 ms p95 on first 10k records (Postgres tsvector + GIN)</li>
+  <li>AI extraction p95 &lt; 5s per email; batch 100 emails &lt; 30s</li>
+  <li>Backfill resumable; 50k-email mailbox completes without manual intervention</li>
+  <li>Reliability target 99.5% MVP; 99.9% SLA on Enterprise (measurement infra Phase 2)</li>
+  <li>RPO 1h via WAL-G; RTO 4h via VPS snapshot + dump restore</li>
+  <li>Backup: WAL-G to Backblaze B2 (30d WAL) + nightly <code>pg_dump</code> (7d rolling, 1st-of-month 1y)</li>
+  <li>Year-1 scale: 1k paying workspaces, 10k seats, 50M AI-parses, 5M exports</li>
+  <li>Data minimization: raw email bodies persisted only when extraction needs them; KMS-encrypted</li>
+</ul>
+
+<h2>10.8 Compliance</h2>
+<ul>
+  <li>GDPR: right-to-erasure (Process C), portability (audit CSV + records CSV/XLSX), consent log, DPA</li>
+  <li>SOC 2 Type I in progress by MVP launch</li>
+  <li>Phase 2: SOC 2 Type II, HIPAA BAA (Custom tier), ISO 27001</li>
+  <li>Encryption: TLS 1.3 in transit; KMS envelope on OAuth tokens + IMAP creds + 2FA secrets + email bodies; Postgres TDE at rest (managed by host)</li>
+</ul>
+
+<h2>10.9 Risks &amp; Assumptions</h2>
+<p class="lbl">Risks</p>
+<ul>
+  <li><strong>Gmail OAuth verification + Microsoft Graph app verification.</strong> Both require security review; can take 4-8 weeks each. Mitigation: submit both in Week 1.</li>
+  <li><strong>LLM cost overrun</strong> at scale. Mitigation: per-workspace monthly cap; observe in <code>extraction_runs.cost_cents</code>; alert on threshold; Haiku 4.5 fallback for cost-sensitive workloads.</li>
+  <li><strong>LLM accuracy on multi-language / scanned emails.</strong> Mitigation: confidence threshold flips low-conf rows to needs-review; eval harness on real supplier emails Week 7-8; Phase 2 OCR pipeline if needed.</li>
+  <li><strong>Per-seat Stripe Enterprise complexity.</strong> Mitigation: thoroughly test seat add/remove webhook flow on Stripe sandbox before launch.</li>
+  <li><strong>Workspace tenancy edge cases</strong> (ownership transfer, last-owner-leaving). Mitigation: explicit state machine + integration tests.</li>
+</ul>
+
+<p class="lbl">Assumptions</p>
+<ul>
+  <li>Worker confirms €15 Pro / €99-per-user Enterprise (or sends updated prices) before launch.</li>
+  <li>VPS provider chosen by end Week 1.</li>
+  <li>LLM provider benchmark (gpt-4o-mini vs Claude Haiku 4.5) lands by end Week 8.</li>
+</ul>
+
+<h2>10.10 Pre-Launch Checklist</h2>
+<ul>
+  <li>[ ] Domain <code>trypromptlab.com</code> registered + DNS configured</li>
+  <li>[ ] DKIM + SPF + DMARC configured for <code>mail.trypromptlab.com</code></li>
+  <li>[ ] Logo / wordmark finalized; favicon + OG images</li>
+  <li>[ ] Stripe products + prices (Free €0, Pro €15/€150, Enterprise €99/€990 per-seat) created</li>
+  <li>[ ] Stripe webhook endpoint + signing secret stored</li>
+  <li>[ ] Stripe Tax decision (on / off) finalized</li>
+  <li>[ ] Gmail OAuth app verified</li>
+  <li>[ ] Microsoft Graph app verified (publisher verification + permissions)</li>
+  <li>[ ] Google signin OAuth app configured</li>
+  <li>[ ] Resend (or Postmark) sender domain verified</li>
+  <li>[ ] Sentry projects + alerts</li>
+  <li>[ ] AWS KMS key + rotation</li>
+  <li>[ ] Production VPS provisioned; Docker Compose stack deployed; Caddy TLS verified</li>
+  <li>[ ] Backblaze B2 bucket + lifecycle rules</li>
+  <li>[ ] Restore drill on staging completed</li>
+  <li>[ ] On-call rotation + status page (Better Stack)</li>
+  <li>[ ] Support email <code>support@trypromptlab.com</code></li>
+  <li>[ ] Sales email <code>sales@trypromptlab.com</code> (Custom CTA target)</li>
+  <li>[ ] SOC 2 Type I evidence collection started</li>
+  <li>[ ] LLM provider final choice + per-workspace cost cap defaults set</li>
+  <li>[ ] Pentest engaged</li>
+</ul>
+
+</body>
+</html>

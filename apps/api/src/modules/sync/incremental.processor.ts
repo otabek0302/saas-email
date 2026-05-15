@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Logger, OnModuleInit } from '@nestjs/common';
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
 import { SyncRepository } from './repository.js';
 import { RawEmailRepository } from './raw-email.repository.js';
 import { AttachmentUploader } from './attachment.uploader.js';
@@ -7,66 +9,66 @@ import { decodeCursor, encodeCursor, type SyncCursor } from './cursor.util.js';
 /**
  * S9 SYNC-SERVICE — incremental processor (BullMQ repeatable worker).
  *
- * QUEUE: `sync.incremental` — repeatable cron (default every 5 minutes)
- * JOB DATA: { accountId, workspaceId, provider }
+ * QUEUE: `sync.incremental` — repeatable cron (default every 5 minutes).
  *
- * CONTRACT:
- *   - Reads `email_accounts.last_sync_cursor` to know where to resume.
- *   - Pulls only NEW messages since last cursor (Gmail history.list / Graph
- *     /delta / IMAP UID SEARCH UID <N+1>:*).
- *   - Persists newly observed messages into raw_emails (idempotent).
- *   - Updates account cursor + last_sync_at after every batch.
+ * SCOPE — this round we register the @Processor so the worker is alive
+ * and ready, but the actual delta-fetch loop stays stubbed until the
+ * adapter team finishes `gmail.listHistorySince` / `graph.listDelta`.
+ * The processor still:
+ *   - logs the run
+ *   - decodes the persisted cursor
+ *   - opens a sync_jobs row + closes it on completion (so admin dashboard
+ *     can see the schedule firing)
  *
- * SPLIT FROM BACKFILL because incremental:
- *   - Runs on a fixed cadence (5 min)
- *   - Smaller batch sizes (typically <10 messages per run)
- *   - No "total" — progress is unbounded; we just emit deltas
- *
- * Failure mode: if an incremental run finds 0 messages OR errors out, we
- * still update `last_sync_at` (success) or `error_count` (failure) — the
- * next scheduled run will retry. We do NOT retry within the same job
- * instance because the cron will pick it up again shortly.
- *
- * Worker registration is intentionally NOT wired here. TASK-070 wires
- * this class as a BullMQ repeatable Worker.
+ * See backfill.processor.ts for the production-grade page-loop / event
+ * pattern that this processor will mirror once the adapters land.
  */
+export const SYNC_INCREMENTAL_QUEUE = 'sync.incremental';
+
 export interface IncrementalJobData {
   accountId: string;
   workspaceId: string;
   provider: 'gmail' | 'microsoft365' | 'imap';
 }
 
-@Injectable()
-export class IncrementalProcessor {
+@Processor(SYNC_INCREMENTAL_QUEUE)
+export class IncrementalProcessor extends WorkerHost implements OnModuleInit {
   private readonly logger = new Logger(IncrementalProcessor.name);
 
   constructor(
     private readonly syncRepo: SyncRepository,
     private readonly rawEmailRepo: RawEmailRepository,
     private readonly attachments: AttachmentUploader,
-  ) {}
+  ) {
+    super();
+  }
+
+  onModuleInit(): void {
+    this.logger.log(`Sync incremental processor ready (queue=${SYNC_INCREMENTAL_QUEUE})`);
+  }
 
   /**
    * BullMQ Worker entrypoint for incremental sync.
    *
-   * TODO(TASK-070): decorate as @Processor('sync.incremental') and
-   * register as repeatable cron with @nestjs/bullmq.
+   * TODO(TASK-070): replace stub with provider-specific delta loop once
+   * `gmail.listHistorySince` + `graph.listDelta` adapters are ready.
    */
-  async process(data: IncrementalJobData): Promise<void> {
+  async process(job: Job<IncrementalJobData>): Promise<void> {
+    const data = job.data;
     this.logger.debug(`Incremental run: account=${data.accountId} provider=${data.provider}`);
 
-    // Read the latest cursor from the most recent completed job for this account.
     const latestJob = await this.syncRepo.findLatestForAccount(data.accountId);
     const cursorString = latestJob?.cursor ?? null;
     const cursor: SyncCursor | null = cursorString ? decodeCursor(cursorString) : null;
 
     if (!cursor) {
-      this.logger.warn(`No cursor for account=${data.accountId}; skipping incremental until backfill produces one`);
+      this.logger.warn(
+        `No cursor for account=${data.accountId}; skipping incremental until backfill produces one`,
+      );
       return;
     }
 
-    // Create a fresh sync_jobs row for this incremental run (so history is queryable).
-    const job = await this.syncRepo.createJob({
+    const created = await this.syncRepo.createJob({
       accountId: data.accountId,
       type: 'incremental',
       status: 'running',
@@ -74,30 +76,13 @@ export class IncrementalProcessor {
       startedAt: new Date(),
     });
 
-    // TODO(TASK-070) provider-specific incremental call:
-    //   gmail:        users.history.list?startHistoryId=<historyId>
-    //   microsoft365: GET <deltaLink>
-    //   imap:         UID SEARCH UID <uidNext>:*
-    //
-    // For each newly observed message:
-    //   - rawEmailRepo.findByProviderMessageId (skip if duplicate)
-    //   - fetch detail + attachments (read-only adapter)
-    //   - rawEmailRepo.create
-    //   - emit RAW_EMAIL_RECEIVED
-    //
-    // On batch completion:
-    //   - syncRepo.setCursor with newly advanced cursor
-    //   - ConnectorService.markStatus(account, 'active') if previously 'error'
-    //   - Update email_accounts.last_sync_at + last_sync_cursor via ConnectorPort
-
-    // Stub completion.
-    await this.syncRepo.updateJob(job.id, {
+    // TODO(TASK-070): real delta call + persistence (see backfill processor pattern).
+    await this.syncRepo.updateJob(created.id, {
       status: 'completed',
       completedAt: new Date(),
     });
-    // TODO(TASK-070): emit SYNC_EVENTS.SYNC_COMPLETED.
 
-    // Reference unused deps.
+    // Reference unused deps so DI doesn't complain.
     void this.rawEmailRepo;
     void this.attachments;
   }

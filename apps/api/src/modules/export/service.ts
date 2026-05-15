@@ -26,10 +26,29 @@ export interface CreateExportInput {
 }
 
 /**
+ * Whitelist of currently-supported export formats.
+ *
+ * Worker spec §4 (extended): CSV + XLSX + JSON + ZIP. JSON is machine-
+ * readable for ERP/BI ingest; ZIP bundles the source rows + attachment
+ * binaries (with `MISSING_BLOB.txt` placeholders until TASK-085 wires
+ * blob storage).
+ */
+export const FORMAT_WHITELIST: readonly ExportFormat[] = [
+  'csv',
+  'xlsx',
+  'json',
+  'zip',
+] as const;
+
+/** Formats reserved for Pro+ (Free tier sees CSV only). */
+const PAID_ONLY_FORMATS: readonly ExportFormat[] = ['xlsx', 'json', 'zip'] as const;
+
+/**
  * S12 EXPORT-SERVICE — concrete ExportPort.
  *
  * Worker spec §4 contract:
- *   - Free tier: CSV only. Pro+ may select CSV or XLSX.
+ *   - Free tier: CSV only.
+ *   - Trial / Pro / Enterprise / Custom: CSV, XLSX, JSON, ZIP.
  *   - Signed URL TTL = 24h. Per-download audit emitted.
  *   - Queue dispatch happens here; ExportProcessor consumes the job.
  */
@@ -67,16 +86,19 @@ export class ExportService implements ExportPort {
   // ─── Plan gate + queue dispatch (handlers consume this) ──────────
 
   async createWithPlanGate(input: CreateExportInput): Promise<{ exportId: string }> {
-    if (input.format === 'xlsx' && (input.plan === 'free' || input.plan === 'trial')) {
-      throw new ForbiddenException({
-        code: 'XLSX_REQUIRES_UPGRADE',
-        message: 'XLSX export requires Pro or higher. CSV is available on Free.',
-      });
-    }
-    if (input.format !== 'csv' && input.format !== 'xlsx') {
+    if (!FORMAT_WHITELIST.includes(input.format)) {
       throw new BadRequestException({
         code: 'UNSUPPORTED_FORMAT',
-        message: `Format '${input.format}' is not yet supported for export.`,
+        message: `Format '${input.format}' is not supported for export.`,
+      });
+    }
+    // Free tier is CSV-only. Trialing accounts (3-day Pro trial) get every
+    // format unlocked so they can evaluate the full export surface. Pro+
+    // is unrestricted.
+    if (input.plan === 'free' && PAID_ONLY_FORMATS.includes(input.format)) {
+      throw new ForbiddenException({
+        code: 'FORMAT_REQUIRES_UPGRADE',
+        message: `${input.format.toUpperCase()} export requires Pro or higher. CSV is available on Free.`,
       });
     }
 

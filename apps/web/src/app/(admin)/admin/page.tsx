@@ -1,90 +1,86 @@
 'use client';
 
-import Link from 'next/link';
-import {
- Activity,
- BarChart3,
- CreditCard,
- Flag,
- ScrollText,
- Users,
- Building2,
- Plug,
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { MrrSummaryCards } from '@/features/admin/components/MrrSummaryCards';
-import { ConnectorHealthGrid } from '@/features/admin/components/ConnectorHealthGrid';
+import * as React from 'react';
+import { AdminPageHeader } from '@/features/admin/components/admin-page-header';
+import { useAdminKpis } from '@/features/admin/hooks/use-admin';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
- * /admin — Admin dashboard (TR-SCR-35, TASK-113).
- *
- * Layout:
- * 1. 4 SummaryCards (MRR, signups today, sync health, LLM cost MTD)
- * each with a Recharts sparkline.
- * 2. Live alerts panel
- * 3. Per-provider connector health grid (Gmail / MS365 / IMAP)
- * 4. Quick links to all 9 sub-pages
- *
- * RBAC: ADMIN role minimum. Enforced server-side via the API endpoints
- * and route-group middleware. SUPER_ADMIN-only widgets (e.g. analytics
- * page link) are visually demoted but not hidden — server returns 403 if
- * the user lacks the role.
+ * Admin landing page — high-level KPI tiles showing user / workspace
+ * counts at a glance. Detail screens live under the matching nav
+ * entries (Users, Workspaces, Audit, Feature flags).
  */
-const QUICK_LINKS = [
- { href: '/admin/users', label: 'Users', icon: Users, hint: 'Search, suspend, reset' },
- { href: '/admin/workspaces', label: 'Workspaces', icon: Building2, hint: 'Plans, seats, status' },
- { href: '/admin/connectors', label: 'Connectors', icon: Plug, hint: 'Per-provider health' },
- { href: '/admin/billing', label: 'Billing ops', icon: CreditCard, hint: 'Refunds, retries' },
- { href: '/admin/audit', label: 'System audit', icon: ScrollText, hint: 'Tamper-evident' },
- { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, hint: 'MRR, funnels (super-admin)' },
- { href: '/admin/feature-flags', label: 'Feature flags', icon: Flag, hint: 'Scoped rollouts' },
-];
+export default function AdminDashboardPage(): React.JSX.Element {
+  const { data, isLoading, isError } = useAdminKpis();
 
-export default function AdminDashboardPage() {
- return (
- <main className="container mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 lg:px-8">
- <header className="space-y-1">
- <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
- /admin · operations
- </p>
- <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
- <Activity className="h-6 w-6 text-primary" />
- Admin dashboard
- </h1>
- <p className="text-sm text-muted-foreground">
- Live operational snapshot of PromptLab. Numbers refresh every 60s.
- </p>
- </header>
+  return (
+    <section className="mx-auto w-full max-w-6xl">
+      <AdminPageHeader
+        title="Platform overview"
+        subtitle="Operational health at a glance — drill into any tile from the sidebar."
+      />
 
- <MrrSummaryCards />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <KpiTile
+          label="Total users"
+          value={data?.totalUsers}
+          loading={isLoading}
+        />
+        <KpiTile label="Active users" value={data?.activeUsers} loading={isLoading} />
+        <KpiTile
+          label="Suspended"
+          value={data?.suspendedUsers}
+          loading={isLoading}
+          tone="warning"
+        />
+        <KpiTile
+          label="Workspaces"
+          value={data?.totalWorkspaces}
+          loading={isLoading}
+        />
+        <KpiTile
+          label="Signups (7d)"
+          value={data?.recentSignups}
+          loading={isLoading}
+        />
+      </div>
 
- <section className="space-y-3">
- <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
- Connector health
- </h2>
- <ConnectorHealthGrid />
- </section>
+      {isError ? (
+        <p
+          className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+          role="alert"
+        >
+          Could not load KPI snapshot. Check that the API is reachable.
+        </p>
+      ) : null}
+    </section>
+  );
+}
 
- <section className="space-y-3">
- <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
- Operations surfaces
- </h2>
- <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
- {QUICK_LINKS.map(({ href, label, icon: Icon, hint }) => (
- <Link key={href} href={href} className="block">
- <Card className="hover:">
- <CardContent className="flex items-start gap-3 p-4">
- <Icon className="mt-0.5 h-5 w-5 text-primary" />
- <div className="space-y-0.5">
- <p className="text-sm font-semibold">{label}</p>
- <p className="text-xs text-muted-foreground">{hint}</p>
- </div>
- </CardContent>
- </Card>
- </Link>
- ))}
- </div>
- </section>
- </main>
- );
+interface KpiTileProps {
+  label: string;
+  value: number | undefined;
+  loading: boolean;
+  tone?: 'default' | 'warning';
+}
+
+function KpiTile({ label, value, loading, tone = 'default' }: KpiTileProps) {
+  const accent =
+    tone === 'warning'
+      ? 'border-amber-500/40 bg-amber-500/5'
+      : 'border-border/60 bg-card';
+  return (
+    <div className={`flex flex-col gap-2 rounded-lg border p-5 ${accent}`}>
+      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      {loading ? (
+        <Skeleton className="h-7 w-20" />
+      ) : (
+        <span className="text-2xl font-semibold tabular-nums text-foreground">
+          {value ?? 0}
+        </span>
+      )}
+    </div>
+  );
 }

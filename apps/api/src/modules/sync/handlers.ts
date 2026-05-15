@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -43,12 +45,40 @@ export class SyncController {
     return ok(jobs);
   }
 
+  @Get(':id/sync-events')
+  async syncEventsAlias(
+    @Param('id') accountId: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsed = limit ? Math.min(Math.max(Number(limit), 1), 200) : 50;
+    const jobs = await this.sync.getHistoryForAccount(accountId, parsed);
+    return ok(jobs);
+  }
+
   @Post(':id/sync/trigger')
   @HttpCode(202)
-  async trigger(@Param('id') accountId: string, @Req() req: FastifyRequest) {
+  async trigger(
+    @Param('id') accountId: string,
+    @Req() req: FastifyRequest,
+    @Body() body?: { periodDays?: number },
+  ) {
     // Auth required — exception thrown if missing.
     readUserId(req);
-    const result = await this.sync.triggerManualSync(accountId);
+    const periodRaw = body?.periodDays;
+    const periodDays =
+      periodRaw === 30 || periodRaw === 90 || periodRaw === 180
+        ? (periodRaw as 30 | 90 | 180)
+        : undefined;
+    if (periodRaw !== undefined && periodDays === undefined) {
+      throw new BadRequestException({
+        code: 'INVALID_PERIOD',
+        message: 'periodDays must be 30, 90 or 180',
+      });
+    }
+    const result = await this.sync.triggerManualSync(
+      accountId,
+      periodDays ? { periodDays } : {},
+    );
     return ok(result);
   }
 }

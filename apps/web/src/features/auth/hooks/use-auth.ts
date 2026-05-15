@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Auth mutation hooks (TASK-013 / TASK-014).
+ * Auth mutation hooks.
  *
  * One hook per high-level mutation so call sites don't re-derive
  * `useMutation` configs. Every hook:
@@ -21,11 +21,14 @@ import {
   type SigninSuccess,
   type SigninTotpRequired,
   type SignupInput,
+  type SignupResponse,
   type TotpChallengeInput,
+  type VerifyEmailResponse,
 } from '@/features/auth/api/client';
+import { clearTokens } from '@/features/auth/api/token-store';
 
 export function useSignup() {
-  return useMutation<{ pendingVerification: boolean; email: string }, Error, SignupInput>({
+  return useMutation<SignupResponse, Error, SignupInput>({
     mutationFn: (input) => authApi.signup(input),
   });
 }
@@ -49,7 +52,7 @@ export function useResetPassword() {
 }
 
 export function useVerifyEmail() {
-  return useMutation<{ verified: boolean; email: string }, Error, string>({
+  return useMutation<VerifyEmailResponse, Error, string>({
     mutationFn: (token) => authApi.verifyEmail(token),
   });
 }
@@ -118,7 +121,13 @@ export function useSignout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => authApi.signout(),
-    onSuccess: () => qc.clear(),
+    // Use onSettled so client state is wiped even if /auth/signout fails
+    // (network drop, already-expired token returning 401, etc.). Otherwise
+    // tokens + workspace cookie leak across users on the same device.
+    onSettled: () => {
+      clearTokens();
+      qc.clear();
+    },
   });
 }
 

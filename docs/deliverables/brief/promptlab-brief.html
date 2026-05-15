@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Brief — PromptLab</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5pt; line-height: 1.55; color: #1F2937; background: #fff; }
+h1 { font-size: 22pt; font-weight: 700; color: #6D28D9;
+  margin: 24px 0 14px 0; padding-bottom: 8px; border-bottom: 3px solid #6D28D9;
+  page-break-after: avoid; page-break-before: always; }
+h1:first-of-type { page-break-before: auto; }
+h2 { font-size: 15pt; font-weight: 700; color: #5B21B6;
+  margin: 22px 0 10px 0; page-break-after: avoid; }
+h3 { font-size: 12pt; font-weight: 700; color: #1F2937;
+  margin: 16px 0 8px 0; page-break-after: avoid; }
+p { margin: 6px 0; }
+p.note { font-style: italic; color: #6B7280; font-size: 10pt; margin: 6px 0 12px 0; }
+p.lead { font-size: 11.5pt; color: #1F2937; margin: 14px 0 18px 0; }
+ul, ol { margin: 6px 0 12px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+ol.workflow li { margin: 6px 0; }
+ul.featlist li, ol.featlist { margin: 4px 0; padding-left: 22px; }
+ul.featlist li, ol.featlist li { padding: 6px 0; border-bottom: 1px dashed #D1D5DB; }
+strong { font-weight: 700; color: #1F2937; }
+code { font-family: 'Courier New', Consolas, monospace; font-size: 9.5pt;
+  background: #F3F4F6; padding: 1px 5px; border-radius: 3px; color: #5B21B6; }
+.ph { display: inline-block; padding: 2px 8px; background: #F59E0B22;
+  border: 1px dashed #F59E0B; color: #5B21B6; font-weight: 600;
+  font-size: 9.5pt; border-radius: 3px; font-family: 'Courier New', monospace; }
+table.brief { width: 100%; border-collapse: collapse; margin: 8px 0 16px 0;
+  font-size: 10.5pt; page-break-inside: auto; }
+table.brief td { padding: 9px 12px; border: 1px solid #D1D5DB; vertical-align: top; }
+table.brief td.lbl-cell { background: #F9FAFB; font-weight: 700;
+  color: #5B21B6; width: 32%; }
+table.brief tbody tr:nth-child(even) td { background: #fff; }
+table.brief tbody tr:nth-child(even) td.lbl-cell { background: #F9FAFB; }
+table.brief-roles th { background: #6D28D9; color: #fff; font-weight: 700;
+  text-align: left; padding: 9px 12px; border: 1px solid #6D28D9; font-size: 10pt; }
+table.brief-roles td { padding: 9px 12px; border: 1px solid #D1D5DB;
+  vertical-align: top; background: #fff !important; }
+div.fillbox { border: 2px dashed #F59E0B; background: #F59E0B11;
+  padding: 18px 20px; margin: 10px 0 18px 0; border-radius: 4px; min-height: 80px; }
+div.fillbox p { margin: 0; }
+div.callout { background: #F9FAFB; border-left: 4px solid #6D28D9;
+  padding: 14px 18px; margin: 12px 0 18px 0; border-radius: 0 4px 4px 0;
+  page-break-inside: avoid; }
+div.callout-title { font-weight: 700; color: #5B21B6;
+  font-size: 11pt; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+section.cover { height: 100vh; width: 100%;
+  background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  page-break-after: always; }
+.cover-inner { text-align: center; padding: 60px; }
+.cover-brand { font-size: 56pt; font-weight: 800; letter-spacing: -1.5px;
+  margin-bottom: 8px; color: #fff; }
+.cover-sub { font-size: 22pt; font-weight: 300; margin-bottom: 18px; color: #F59E0B; }
+.cover-tag { font-size: 14pt; font-weight: 300; margin-top: 8px; color: rgba(255,255,255,0.85); font-style: italic; }
+.cover-meta { font-size: 11pt; font-weight: 400; margin-top: 28px; color: rgba(255,255,255,0.65); }
+.toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; }
+.toolbar button { background: #6D28D9; color: #fff; border: none;
+  padding: 12px 28px; border-radius: 999px; font-weight: 600; cursor: pointer;
+  font-family: inherit; font-size: 11pt;
+  box-shadow: 0 8px 20px rgba(109,40,217,0.35); transition: background 0.2s; }
+.toolbar button:hover { background: #5B21B6; }
+@media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-brand">PROJECT BRIEF</div>
+    <div class="cover-sub">PromptLab</div>
+    <div class="cover-tag">AI-parsed supplier emails, ready to ship.</div>
+    <div class="cover-meta">Draft v1.1 &middot; 2026-05-11 &middot; Source: worker spec (PromptLab Trial Group Instructions)</div>
+  </div>
+</section>
+
+<h1>How to Use This Brief</h1>
+<p class="lead">PromptLab is an AI-powered email parsing platform for procurement teams. This brief captures the worker's spec verbatim plus the architectural decisions needed to ship it. Every section feeds the downstream Scope of Work, Architecture, Database, and Infrastructure generators.</p>
+
+<div class="callout">
+  <div class="callout-title">Worker spec compliance</div>
+  <p>This brief is the canonical re-write of the worker's <code>PromptLab — Trial Group Instructions</code> markdown. Every numbered requirement in the worker spec maps to one or more sections below:</p>
+  <ul>
+    <li>Worker §1 (3-Day Trial) &rarr; Section 7 (Business Model — Trial policy)</li>
+    <li>Worker §2 (Plans Page) &rarr; Section 5 (Feature #17), Section 7 (4-plan table), Section 11 (Plans page Claude.ai-style)</li>
+    <li>Worker §3 (Connect Mailbox) &rarr; Section 5 (Features 5-9), Section 6 (Process A)</li>
+    <li>Worker §4 (Extracted Data Page) &rarr; Section 5 (Features 10-16), Section 6 (Process B), Section 7 column schema</li>
+    <li>Worker open questions &rarr; resolved with defaults documented in Section 13 + Notes</li>
+  </ul>
+</div>
+
+
+<h1>1. Project Basics</h1>
+<p class="note">High-level identity of the product.</p>
+
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Project Name</td><td>PromptLab</td></tr>
+    <tr><td class="lbl-cell">Project Slug</td><td><code>promptlab</code></td></tr>
+    <tr><td class="lbl-cell">Project Type</td><td>AI-powered email parsing platform for procurement / supplier intelligence (B2B SaaS, workspace-based)</td></tr>
+    <tr><td class="lbl-cell">One-line Description</td><td>Connect Gmail / Microsoft 365 / IMAP mailboxes and let AI extract supplier data (POs, RFQs, invoices) into a reviewable, exportable workspace with confidence scoring &mdash; without touching the original mailbox.</td></tr>
+    <tr><td class="lbl-cell">Target Market</td><td>Global. English-first SaaS aimed at procurement teams at SMB and mid-market companies worldwide (trading, manufacturing, distribution, e-commerce ops). Initial geographic focus: EU + North America. Currency: EUR.</td></tr>
+    <tr><td class="lbl-cell">Primary Language</td><td>English</td></tr>
+    <tr><td class="lbl-cell">Additional Languages</td><td>Phase 2 (TBD per customer demand; likely candidates: German, French, Spanish, Uzbek, Russian)</td></tr>
+    <tr><td class="lbl-cell">Tagline</td><td>AI-parsed supplier emails, ready to ship.</td></tr>
+    <tr><td class="lbl-cell">Domain (proposed)</td><td><code>trypromptlab.com</code> (per worker's <code>sales@trypromptlab.com</code> hint)</td></tr>
+  </tbody>
+</table>
+
+
+<h1>2. Problem and Solution</h1>
+
+<h3>2.1 Problem Statement</h3>
+<div class="fillbox">
+  <p>Procurement teams drown in supplier emails &mdash; RFQ replies, POs, invoices, shipping confirmations &mdash; each in a different format. Pulling the same fields out of them (price, quantity, Incoterms, lead time, payment terms) means hours of copy-paste per day or an expensive ERP integration project. Existing email clients lack structured extraction, confidence-aware review, and procurement-shaped data exports.</p>
+</div>
+
+<h3>2.2 Solution Statement</h3>
+<div class="fillbox">
+  <p>PromptLab connects mailboxes read-only, uses an LLM to extract structured supplier data with a per-field confidence score, and surfaces low-confidence rows for human review. Confirmed records export to CSV / XLSX or feed downstream systems via API (Phase 2). High-confidence rows can be auto-confirmed by configurable threshold. Source email always one click away in a side panel.</p>
+</div>
+
+
+<h1>3. Platform &amp; Architecture</h1>
+<p class="note">Worker spec is web-only. Architecture style chosen to support the AI extraction workload while preserving cheap day-one operations.</p>
+
+<h2>3.1 Platform surfaces</h2>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Mobile App</td><td>None at MVP (Phase 2: iOS view-only companion)</td></tr>
+    <tr><td class="lbl-cell">Web Public Site</td><td>Yes &mdash; marketing + signup + plans page</td></tr>
+    <tr><td class="lbl-cell">Web Admin Panel</td><td>Yes &mdash; internal ops &amp; support</td></tr>
+    <tr><td class="lbl-cell">Web App (product UI)</td><td>Yes &mdash; the actual procurement reviewer surface</td></tr>
+    <tr><td class="lbl-cell">Public API</td><td>Phase 2 (REST + webhooks for ERP integrations)</td></tr>
+    <tr><td class="lbl-cell">Mobile-first or Web-first?</td><td>Web-first</td></tr>
+  </tbody>
+</table>
+
+<h2>3.2 Architecture style</h2>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Architecture style</td><td><strong>hybrid</strong> &mdash; modular monolith with extraction-ready boundaries. <code>ports.ts</code> interfaces per module, no cross-module FKs, single deploy day-one.</td></tr>
+    <tr><td class="lbl-cell">Communication style</td><td>REST (external) + in-process EventEmitter with Kafka-shaped event names (Kafka activates on first service extraction).</td></tr>
+    <tr><td class="lbl-cell">Rationale</td><td>Two hot async workloads (AI extraction job queue, mailbox backfill) are monolith-friendly today but obvious extraction candidates. Workspace tenancy + single audit trail + GDPR compliance keep the single-DB story simpler. Hybrid preserves the option to lift extraction-service to its own container when LLM-cost &amp; throughput demand it.</td></tr>
+  </tbody>
+</table>
+
+
+<h1>4. Roles</h1>
+<p class="note">Worker's Enterprise plan is <strong>€99/user/mo</strong>, which implies workspace / team tenancy with per-seat billing. Roles are scoped to a workspace; platform-level roles are added for internal ops.</p>
+
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Tenancy model</td><td>Workspace / team accounts. Each signup creates a personal workspace; users can create or be invited to additional workspaces. Billing is per-workspace; Enterprise tier is per-seat within a workspace.</td></tr>
+    <tr><td class="lbl-cell">Multi-role support</td><td>Yes &mdash; a user can hold different roles in different workspaces (Owner of A, Reviewer in B).</td></tr>
+  </tbody>
+</table>
+
+<table class="brief brief-roles">
+  <thead>
+    <tr><th style="width:22%">Role Code</th><th style="width:42%">What They Do</th><th style="width:36%">Reports To / Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>WORKSPACE_OWNER</code></td><td>Owns the workspace. Pays the bill, manages seats, can delete the workspace.</td><td>&mdash; (top of workspace). Created on first workspace signup.</td></tr>
+    <tr><td><code>WORKSPACE_ADMIN</code></td><td>Manages members + connectors + feature flags within the workspace. Cannot delete or transfer billing.</td><td>WORKSPACE_OWNER</td></tr>
+    <tr><td><code>WORKSPACE_REVIEWER</code></td><td>Core procurement reviewer. Sees extracted records, confirms / rejects / re-parses. Bulk actions allowed.</td><td>WORKSPACE_ADMIN</td></tr>
+    <tr><td><code>WORKSPACE_MEMBER</code></td><td>Read-only access to confirmed records and exports. No connector / billing access.</td><td>WORKSPACE_ADMIN</td></tr>
+    <tr><td><code>ADMIN</code></td><td>Platform internal ops. Manages users + workspaces + connectors health + billing operations. Never sees raw extracted data unless a documented compliance investigation.</td><td>SUPER_ADMIN</td></tr>
+    <tr><td><code>SUPER_ADMIN</code></td><td>Platform root. Feature flags, system-wide audit log, MRR dashboards.</td><td>&mdash;</td></tr>
+  </tbody>
+</table>
+
+
+<h1>5. Business Features</h1>
+<p class="note">33 features grouped by surface (4 Auth/Workspace + 5 Connect &amp; Sync + 8 AI Extract/Review/Export + 7 Plans &amp; Trial + 4 Audit/Compliance + 5 Admin). Each feature maps to one or more modules in the SoW Phase 2 service inventory.</p>
+
+<h3>5.1 Auth &amp; Workspace</h3>
+<ol class="featlist">
+  <li>Sign up / sign in (email + password, Google OAuth)</li>
+  <li>Create workspace on first signup; ability to create or join additional workspaces later</li>
+  <li>Invite seats to workspace via email link; invitations expire in 7 days</li>
+  <li>Manage seats &amp; billing (Owner only): see seat count, upgrade plan, change payment method, download invoices</li>
+</ol>
+
+<h3>5.2 Connect &amp; Sync Mailboxes</h3>
+<ol class="featlist" start="5">
+  <li>Connect <strong>Gmail</strong> mailbox via OAuth 2.0 (read-only scope)</li>
+  <li>Connect <strong>Microsoft 365</strong> mailbox via Graph API OAuth (read-only scope)</li>
+  <li>Connect <strong>Generic IMAP</strong> mailbox (advanced, for other providers &mdash; per worker spec &sect;3; KMS-encrypted credentials)</li>
+  <li>Choose backfill window on connect: <strong>last 30 / 90 / 180 days</strong></li>
+  <li>View mailbox connection status &mdash; "Connected as <code>user@example.com</code> &middot; Last sync 2 min ago"</li>
+</ol>
+
+<h3>5.3 AI Extract, Review &amp; Export</h3>
+<ol class="featlist" start="10">
+  <li>AI-parse incoming &amp; backfilled emails &mdash; LLM extracts structured supplier fields with per-field <strong>confidence score</strong></li>
+  <li>Auto-confirm rows above configurable confidence threshold (default 0.90); below that, mark <code>needs-review</code></li>
+  <li>Browse extracted records table at <code>/inbox/extracted</code> &mdash; default sort: newest first. <strong>Default columns (worker spec):</strong> Status &middot; Date received &middot; Supplier &middot; <strong>Product / SKU</strong> &middot; Quantity &middot; <strong>Unit price</strong> &middot; Total &middot; Currency &middot; Delivery type (Incoterm: <strong>FOB / CIF / EXW / DDP</strong>&hellip;) &middot; Lead time &middot; Payment terms (e.g. 30% advance, 70% on BL) &middot; Payment method (T/T, SWIFT, LC&hellip;) &middot; Attachments &middot; Confidence score</li>
+  <li>Filter records by supplier, status (needs-review / confirmed / rejected), date range, confidence</li>
+  <li>Click row &rarr; side panel with source email rendered + all extracted fields editable inline</li>
+  <li>Bulk actions on selected rows: <strong>Confirm / Reject / Re-parse</strong></li>
+  <li>Export extracted records: <strong>CSV / XLSX</strong></li>
+  <li>Empty state on the table prompts the user to connect a mailbox</li>
+</ol>
+
+<h3>5.4 Plans &amp; Trial</h3>
+<ol class="featlist" start="18">
+  <li>Plans page at <code>/billing</code> &mdash; Claude.ai-style layout: title, Monthly / Yearly toggle, 4 cards in a row at desktop, mobile stack, tablet 2x2 grid</li>
+  <li>Stripe Checkout for Pro and Enterprise (Enterprise uses per-seat subscription with seat count from workspace)</li>
+  <li>3-day full Pro trial on signup; <strong>auto-extends to 7 days when the user connects a mailbox</strong> (worker recommendation)</li>
+  <li>After trial expires: <strong>auto-downgrade to Free</strong>; all extracted data retained</li>
+  <li>Three trial emails: <strong>welcome (day 1), feature tip (day 2), trial-ends-today (day 3 or day 7)</strong></li>
+  <li>Countdown banner on every product page during trial: "Trial ends in X days &mdash; Choose a plan"</li>
+  <li>Stripe Customer Portal link for Owner to update payment method + view invoices</li>
+</ol>
+
+<h3>5.5 Audit, Compliance &amp; Settings</h3>
+<ol class="featlist" start="25">
+  <li>Audit log &mdash; per-user activity (view, export, edit, confirm)</li>
+  <li>Workspace audit log &mdash; Owner / Admin sees all workspace activity</li>
+  <li>GDPR data portability &mdash; export own audit log + extracted-records CSV</li>
+  <li>Workspace / account deletion (Process C entry; hard delete with 7-day grace)</li>
+</ol>
+
+<h3>5.6 Admin Panel</h3>
+<ol class="featlist" start="29">
+  <li>Admin user + workspace management (list, suspend, delete, reset password)</li>
+  <li>Admin connector health dashboard (per-provider sync status, error rates, token expiry alerts)</li>
+  <li>Admin billing operations (refunds, manual plan changes, MRR/ARR snapshots)</li>
+  <li>Admin system audit log (compliance investigations)</li>
+  <li>SUPER_ADMIN feature flag management (per-workspace / per-user / global)</li>
+</ol>
+
+
+<h1>6. Business Process</h1>
+<p class="note">Three critical flows. Phase names are the universal join key (re-used identically in SoW Phase 5.5 + Page Inventory).</p>
+
+<h3>Process A: Connect Mailbox &amp; Backfill</h3>
+<table class="brief brief-roles">
+  <thead>
+    <tr><th style="width:18%">Phase</th><th style="width:38%">USER</th><th style="width:44%">SYSTEM</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>SELECT_PROVIDER</strong></td><td>Settings &rarr; Integrations &rarr; Email; picks Gmail / Microsoft 365 / IMAP</td><td>Renders provider selector with logos; prepares OAuth state or IMAP form</td></tr>
+    <tr><td><strong>AUTHORIZE</strong></td><td>Completes Google / Microsoft consent, OR enters IMAP host/port/credentials</td><td>Opens provider OAuth URL with read-only scopes; or validates IMAP login one-shot</td></tr>
+    <tr><td><strong>SCOPE_REVIEW</strong></td><td>Reviews PromptLab's scope summary ("read message metadata + attachments, never send / modify / delete"); clicks Confirm</td><td>Displays plain-English scope + privacy notice; writes immutable consent record</td></tr>
+    <tr><td><strong>BACKFILL_WINDOW</strong></td><td>Picks backfill: <strong>30 / 90 / 180 days</strong></td><td>Stores choice; estimates email count before queuing job</td></tr>
+    <tr><td><strong>TOKEN_STORE</strong></td><td>(waits)</td><td>Encrypts OAuth refresh / IMAP credentials with KMS envelope; persists in <code>connector_credentials</code></td></tr>
+    <tr><td><strong>INITIAL_BACKFILL</strong></td><td>Sees "Sync in progress" with X/Y counter; can continue using app</td><td>Enqueues backfill job; pulls metadata + attachments in batches; respects provider rate limits; emits <code>account.sync.progress</code> events</td></tr>
+    <tr><td><strong>READY</strong></td><td>Sees account row "Connected as <code>user@example.com</code> &middot; Last sync 2 min ago"</td><td>Marks account <code>status=active</code>; schedules incremental sync; writes audit <code>account.connected</code>. If user is on trial: extend trial 3 &rarr; 7 days (one-time per workspace).</td></tr>
+    <tr><td><strong>ERROR (alt)</strong></td><td>Sees error + retry CTA</td><td>Captures error; <code>status=error</code>; never partially stores credentials</td></tr>
+    <tr><td><strong>REVOKE (alt)</strong></td><td>User revoked PromptLab from provider directly</td><td>Detects 401/403 on sync; <code>status=revoked</code>; surfaces re-auth UI</td></tr>
+  </tbody>
+</table>
+
+<h3>Process B: AI Extract &rarr; Review &rarr; Confirm &rarr; Export</h3>
+<table class="brief brief-roles">
+  <thead>
+    <tr><th style="width:18%">Phase</th><th style="width:38%">REVIEWER</th><th style="width:44%">SYSTEM</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>INGEST</strong></td><td>(passive)</td><td>New email arrives (via incremental sync) or backfilled; metadata + body + attachments persisted to <code>raw_emails</code></td></tr>
+    <tr><td><strong>AI_PARSE</strong></td><td>(passive)</td><td>LLM (gpt-4o-mini or Claude Haiku 4.5) extracts structured fields with per-field confidence; writes <code>extracted_records</code> row with provenance</td></tr>
+    <tr><td><strong>AUTO_CONFIRM (high conf)</strong></td><td>Optional: configures confidence threshold (default 0.90)</td><td>Rows with all confidence &ge; threshold &rarr; <code>status=confirmed</code> (audit-logged)</td></tr>
+    <tr><td><strong>NEEDS_REVIEW (low conf)</strong></td><td>Sees new rows in <code>/inbox/extracted</code> table with badge</td><td>Marks <code>status=needs-review</code>; emits <code>extraction.record.needs_review</code> for live toast</td></tr>
+    <tr><td><strong>REVIEW</strong></td><td>Clicks row &rarr; side panel: renders source email + editable fields</td><td>Returns source raw email + extracted fields + confidence breakdown</td></tr>
+    <tr><td><strong>EDIT_FIELDS</strong></td><td>Edits any field inline (e.g. correct Quantity)</td><td>Saves edit to <code>extracted_records.fields</code>; logs edit + actor</td></tr>
+    <tr><td><strong>SINGLE_CONFIRM</strong></td><td>Clicks Confirm on one row</td><td>Flips <code>status=confirmed</code>; emits <code>extraction.record.confirmed</code></td></tr>
+    <tr><td><strong>BULK_CONFIRM</strong></td><td>Multi-selects rows; Bulk &rarr; Confirm / Reject / Re-parse</td><td>Batches update; bulk events written one-per-row for audit clarity</td></tr>
+    <tr><td><strong>REPARSE (alt)</strong></td><td>Reviewer thinks parse was wrong; clicks Re-parse</td><td>Re-runs LLM on same raw email (logs both run IDs for comparison)</td></tr>
+    <tr><td><strong>EXPORT</strong></td><td>Filters rows; picks format CSV / XLSX; clicks Export</td><td>Generates export file; uploads to Cloudinary; signed URL valid 24h</td></tr>
+    <tr><td><strong>FAIL (alt)</strong></td><td>Sees "AI parse paused &mdash; provider rate limit / LLM quota; resumes in N min"</td><td>Backoff + retry; transient errors don't block other rows</td></tr>
+  </tbody>
+</table>
+
+<h3>Process C: Disconnect / Data Deletion (Compliance)</h3>
+<table class="brief brief-roles">
+  <thead>
+    <tr><th style="width:18%">Phase</th><th style="width:38%">USER</th><th style="width:44%">SYSTEM</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>REQUEST</strong></td><td>Settings &rarr; Disconnect account OR Delete workspace</td><td>Renders typed-confirm dialog with scope of deletion</td></tr>
+    <tr><td><strong>CONFIRM</strong></td><td>Types workspace name / email; submits</td><td>Validates confirmation token; requires fresh password + 2FA</td></tr>
+    <tr><td><strong>REVOKE</strong></td><td>(waits)</td><td>Calls provider token revocation; wipes credentials from vault</td></tr>
+    <tr><td><strong>PURGE</strong></td><td>(waits)</td><td>Soft-deletes <code>extracted_records</code> + <code>raw_emails</code>; hard-delete scheduled in 7-day grace</td></tr>
+    <tr><td><strong>TOMBSTONE</strong></td><td>(waits)</td><td>Writes immutable audit <code>workspace.deleted</code> with who/what/when/IP/reason; retention indefinite</td></tr>
+    <tr><td><strong>DONE</strong></td><td>Sees "Deleted" + audit reference ID</td><td>Sends email confirmation; ends sessions</td></tr>
+    <tr><td><strong>CANCEL (alt)</strong></td><td>Backs out before confirm</td><td>No state change</td></tr>
+    <tr><td><strong>RESTORE (alt)</strong></td><td>Re-activates within 7-day grace</td><td>Cancels hard-delete; un-soft-deletes; writes <code>workspace.restored</code></td></tr>
+  </tbody>
+</table>
+
+
+<h1>7. Business Model</h1>
+<p class="note">Worker spec dictates 4 plans. Trial mechanics are independent of plans (trial =  full-Pro period on top of Free).</p>
+
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Model Type</td><td>B2B SaaS, workspace-based, per-seat for Enterprise</td></tr>
+    <tr><td class="lbl-cell">Currency</td><td>EUR (&euro;)</td></tr>
+    <tr><td class="lbl-cell">Trial policy</td><td>3-day full Pro on signup. Auto-extends to 7 days the first time a workspace connects a mailbox (one-time per workspace, worker recommendation). On expiry: auto-downgrade to Free; all data retained.</td></tr>
+    <tr><td class="lbl-cell">Trial emails</td><td>Day 1 welcome; Day 2 feature tip; Day-of-expiry (3 or 7) "trial ends today" with upgrade CTA</td></tr>
+    <tr><td class="lbl-cell">Trial countdown banner</td><td>Visible on every product page during trial: <em>"Trial ends in X days &mdash; Choose a plan."</em></td></tr>
+  </tbody>
+</table>
+
+<h3>Plan 1: Free</h3>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Price</td><td>&euro;0 (perpetual)</td></tr>
+    <tr><td class="lbl-cell">CTA</td><td>Current plan</td></tr>
+    <tr><td class="lbl-cell">Includes</td><td>1 connected mailbox; 100 AI-parsed emails/month; 14-day data retention; CSV export; 1 seat</td></tr>
+  </tbody>
+</table>
+
+<h3>Plan 2: Pro</h3>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Price</td><td>&euro;15/month or &euro;150/year (2 months free)</td></tr>
+    <tr><td class="lbl-cell">CTA</td><td>Upgrade</td></tr>
+    <tr><td class="lbl-cell">Includes</td><td>Unlimited mailboxes; 5,000 AI-parsed emails/month; 1-year retention; CSV + XLSX export; priority email support; up to 3 seats</td></tr>
+  </tbody>
+</table>
+
+<h3>Plan 3: Enterprise</h3>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Price</td><td>&euro;99/user/month or &euro;990/user/year (per-seat)</td></tr>
+    <tr><td class="lbl-cell">CTA</td><td>Upgrade</td></tr>
+    <tr><td class="lbl-cell">Includes</td><td>50,000 AI-parsed emails/month per seat; custom retention up to 7 years; SSO/SAML (concierge); audit log exports; SLA 99.9%; dedicated onboarding; advanced compliance controls</td></tr>
+  </tbody>
+</table>
+
+<h3>Plan 4: Custom</h3>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Price</td><td>Contact sales</td></tr>
+    <tr><td class="lbl-cell">CTA</td><td>Talk to sales (<code>mailto:sales@trypromptlab.com</code>)</td></tr>
+    <tr><td class="lbl-cell">Includes</td><td>Dedicated infra; custom parsing rules / schemas; HIPAA BAA available; on-prem / private cloud deploy; enterprise SSO + SCIM; custom SLA; white-glove support; volume pricing</td></tr>
+  </tbody>
+</table>
+
+
+<h1>8. Integrations</h1>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Payment Gateway</td><td>Stripe Checkout + per-seat subscriptions for Enterprise</td></tr>
+    <tr><td class="lbl-cell">OAuth signin</td><td>Google (MVP); Microsoft (Phase 2 for signin &mdash; note: Microsoft for mailbox-connect is MVP, see next row)</td></tr>
+    <tr><td class="lbl-cell">Mailbox connectors</td><td>Gmail API (readonly), <strong>Microsoft 365 Graph API (readonly) &mdash; MVP</strong>, Generic IMAP</td></tr>
+    <tr><td class="lbl-cell">AI / LLM provider</td><td>OpenAI <code>gpt-4o-mini</code> (default for cost-effective extraction at scale) &mdash; alternative <code>Anthropic Claude Haiku 4.5</code>. Final choice TBD after Week-1 cost/accuracy benchmark.</td></tr>
+    <tr><td class="lbl-cell">Transactional email</td><td>Resend (default) or Postmark (TBD Week-2)</td></tr>
+    <tr><td class="lbl-cell">Object storage</td><td>Cloudinary (attachments + export files)</td></tr>
+    <tr><td class="lbl-cell">Secret / token vault</td><td>AWS KMS (envelope encryption for OAuth refresh tokens, IMAP credentials, captured email bodies)</td></tr>
+    <tr><td class="lbl-cell">Error tracking</td><td>Sentry (front + back, PII-scrubbed)</td></tr>
+    <tr><td class="lbl-cell">DNS / CDN / WAF</td><td>Cloudflare</td></tr>
+    <tr><td class="lbl-cell">Status page</td><td>Better Stack (Phase 2)</td></tr>
+    <tr><td class="lbl-cell">Analytics</td><td>Custom in-house aggregates for SUPER_ADMIN dashboard. No third-party product analytics.</td></tr>
+    <tr><td class="lbl-cell">SMS / OTP</td><td>None at MVP (TOTP-only 2FA)</td></tr>
+    <tr><td class="lbl-cell">Push Notifications</td><td>None (web-only)</td></tr>
+    <tr><td class="lbl-cell">Maps / Video</td><td>None</td></tr>
+  </tbody>
+</table>
+
+
+<h1>9. Special Requirements</h1>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">File Uploads</td><td>Email attachments up to 25 MB per file (Gmail limit). Per-mailbox usage bounded by plan retention quota.</td></tr>
+    <tr><td class="lbl-cell">Real-time features</td><td>Live sync progress (SSE/WS); live new-record toast in <code>/inbox/extracted</code>; live trial countdown</td></tr>
+    <tr><td class="lbl-cell">AI extraction latency</td><td>Single email parse target &lt; 5s p95; batch parse &lt; 30s for 100 emails</td></tr>
+    <tr><td class="lbl-cell">Offline mode</td><td>No (web-only, requires API + LLM)</td></tr>
+    <tr><td class="lbl-cell">Multi-language UI</td><td>English MVP; Phase 2 per customer demand</td></tr>
+    <tr><td class="lbl-cell">Compliance (MVP)</td><td>GDPR (erasure, portability via export, consent log, DPA); SOC 2 Type I in progress; encryption at rest + in transit</td></tr>
+    <tr><td class="lbl-cell">Compliance (Phase 2 / Custom)</td><td>SOC 2 Type II, HIPAA BAA, ISO 27001</td></tr>
+    <tr><td class="lbl-cell">Year 1 Scale &mdash; Workspaces</td><td>1,000 paying workspaces + 20,000 trial signups</td></tr>
+    <tr><td class="lbl-cell">Year 1 Scale &mdash; Seats</td><td>10,000 total seats across workspaces (Enterprise drives most)</td></tr>
+    <tr><td class="lbl-cell">Year 1 Scale &mdash; Emails AI-parsed</td><td>50M cumulative AI-parses (avg 5k per workspace)</td></tr>
+    <tr><td class="lbl-cell">Year 1 Scale &mdash; Exports</td><td>5M exports/year</td></tr>
+    <tr><td class="lbl-cell">Performance &mdash; Search</td><td>&lt; 500 ms p95 on first 10k records via Postgres <code>tsvector</code> + GIN</td></tr>
+    <tr><td class="lbl-cell">Performance &mdash; AI throughput</td><td>100 emails/min per worker; horizontally scalable</td></tr>
+    <tr><td class="lbl-cell">Provider rate limits</td><td>Gmail API 250 quota units/user/sec; Microsoft Graph 10k requests/10min per app; LLM provider rate limits per tier &mdash; all backoff-aware</td></tr>
+    <tr><td class="lbl-cell">Data minimization</td><td>Raw email body persisted only when AI parse needs it; encrypted with KMS envelope; auto-purged on plan retention rollover</td></tr>
+    <tr><td class="lbl-cell">Reliability target</td><td>99.5% uptime MVP &mdash; 99.9% SLA on Enterprise (measurement infra Phase 2)</td></tr>
+  </tbody>
+</table>
+
+
+<h1>10. Out of Scope (Phase 1 / MVP)</h1>
+
+<h3>Not Included in MVP</h3>
+<ul class="featlist">
+  <li>Sending or replying to emails (strictly read-only)</li>
+  <li>Mobile apps (iOS / Android) &mdash; web only</li>
+  <li>Public API (REST + webhooks) &mdash; Phase 2</li>
+  <li>Direct ERP integrations (SAP / Oracle / NetSuite / Dynamics) &mdash; Phase 2</li>
+  <li>Zapier / n8n / Make integrations &mdash; Phase 2</li>
+  <li>Workflow automation (auto-routing confirmed records to ERPs) &mdash; Phase 2</li>
+  <li>Custom parsing rules / template marketplace &mdash; Phase 2</li>
+  <li>Self-serve SSO/SAML configuration UI (Enterprise concierge at MVP)</li>
+  <li>HIPAA BAA / on-prem / SCIM provisioning &mdash; Custom tier, Phase 2+</li>
+  <li>SOC 2 Type II, ISO 27001 &mdash; Phase 2 compliance</li>
+  <li>Localization beyond English &mdash; Phase 2</li>
+  <li>Multi-region deployment (EU / US data residency selection) &mdash; Phase 2</li>
+  <li>Microsoft OAuth for signin (Gmail Google OAuth covers most users at MVP)</li>
+  <li>In-app chat / customer support widget (email support on Pro+; dedicated on Enterprise+)</li>
+  <li>Bulk admin operations across workspaces (single-target at MVP)</li>
+</ul>
+
+<h3>Phase 2 Roadmap (post-MVP)</h3>
+<ul class="featlist">
+  <li>Public API + webhooks (with rate-limited keys per workspace)</li>
+  <li>Direct ERP integrations (SAP, Oracle NetSuite, Microsoft Dynamics)</li>
+  <li>Zapier / n8n / Make</li>
+  <li>Workflow automation: auto-route confirmed extracted records to ERPs or BI</li>
+  <li>Custom extraction templates / per-supplier schemas</li>
+  <li>Self-serve SSO/SAML UI</li>
+  <li>Mobile companion app (iOS first)</li>
+  <li>HIPAA BAA + SOC 2 Type II audit (Custom tier)</li>
+  <li>Multi-region deployment (EU + US residency)</li>
+  <li>Multi-language UI</li>
+  <li>Microsoft OAuth signin</li>
+  <li>Extraction template marketplace</li>
+</ul>
+
+
+<h1>11. Design &amp; Branding</h1>
+
+<h2>11.1 Design Source</h2>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Primary Design Source</td><td>None &mdash; generate scaffold via <code>ui-ux-pro-max</code> skill. Builder generates each page from brand tokens + Page Inventory.</td></tr>
+    <tr><td class="lbl-cell">Special: Plans Page</td><td>Must visually match the Claude.ai pricing page referenced by the worker: title, Monthly/Yearly toggle, 4 cards in a row at desktop, mobile stack, tablet 2x2 grid. Each card: icon, name, one-line description, price, button, short feature list.</td></tr>
+    <tr><td class="lbl-cell">Connect-Mailbox Flow Style</td><td>Worker spec &sect;3 reference: <strong>Attio / Reevo / Spiro</strong> (Settings &rarr; Integrations &rarr; Email pattern). Same modal-style provider selector + post-connect status row.</td></tr>
+    <tr><td class="lbl-cell">Special: Extracted Records Table</td><td>Visual style similar to <strong>Attio / Reevo / Spiro</strong> (dense, sortable, side-panel detail) plus Linear-level UI density &mdash; not classic CRM. Status badges with color (needs-review = amber, confirmed = green, rejected = red).</td></tr>
+    <tr><td class="lbl-cell">Reference / mood</td><td>Attio &amp; Reevo &amp; Spiro (worker spec &sect;3 + &sect;4 visual lineage) &middot; Linear (UI density) &middot; Claude.ai (pricing layout)</td></tr>
+  </tbody>
+</table>
+
+<h2>11.2 Brand Tokens</h2>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Final App Name</td><td>PromptLab</td></tr>
+    <tr><td class="lbl-cell">Domain</td><td><code>trypromptlab.com</code> (proposed; worker hint)</td></tr>
+    <tr><td class="lbl-cell">Primary color (hex)</td><td><code>#6D28D9</code> &mdash; deep violet (AI vertical brand vibe)</td></tr>
+    <tr><td class="lbl-cell">Accent color (hex)</td><td><code>#F59E0B</code> &mdash; warm amber (highlights, confirm states)</td></tr>
+    <tr><td class="lbl-cell">Neutral / Background</td><td><code>#F8FAFC</code> (light) / <code>#0F172A</code> (dark)</td></tr>
+    <tr><td class="lbl-cell">Font Family</td><td>Inter (UI) + JetBrains Mono (code, IDs, raw email previews)</td></tr>
+    <tr><td class="lbl-cell">Logo URL</td><td>TBD &mdash; wordmark to be generated in design phase</td></tr>
+    <tr><td class="lbl-cell">Brand Tone</td><td>Professional, AI-confident, procurement-friendly. Avoid playful copy.</td></tr>
+    <tr><td class="lbl-cell">Dark Mode</td><td>Yes &mdash; system preference + manual toggle</td></tr>
+    <tr><td class="lbl-cell">Accessibility</td><td>WCAG 2.1 AA &mdash; keyboard, ARIA, contrast</td></tr>
+  </tbody>
+</table>
+
+
+<h1>12. Timeline &amp; Team</h1>
+<table class="brief">
+  <colgroup><col style="width:32%"><col style="width:68%"></colgroup>
+  <tbody>
+    <tr><td class="lbl-cell">Target Launch Date</td><td>Q4 2026 (TBD specific date)</td></tr>
+    <tr><td class="lbl-cell">Estimated Duration</td><td>16 weeks MVP &mdash; foundations week 1, build weeks 2-12 (AI integration adds ~3 weeks vs no-AI baseline), hardening weeks 13-14, audit + launch readiness 15-16</td></tr>
+    <tr><td class="lbl-cell">Team</td><td>1 PM, 1 backend, 1 frontend, 1 ML/AI engineer (part-time for LLM integration + eval), 1 designer, plus orchestrator with agent codegen</td></tr>
+    <tr><td class="lbl-cell">Budget Range</td><td>TBD (internal)</td></tr>
+    <tr><td class="lbl-cell">Soft Launch</td><td>Global from day one (English-first SaaS &mdash; no geographic soft launch)</td></tr>
+  </tbody>
+</table>
+
+
+<h1>13. Instructions for AI Agent</h1>
+<p class="note">When this brief is consumed by the SoW builder, follow these rules.</p>
+
+<div class="callout">
+  <div class="callout-title">AI Workflow</div>
+  <ol class="workflow">
+    <li>Read this brief in full before starting</li>
+    <li>Read the universal Scope-of-Work-Template.html for structure reference</li>
+    <li>Replace all <span class="ph">{{PLACEHOLDERS}}</span> in the template with values from this brief</li>
+    <li>Keep universal services <code>S1&ndash;S6</code> intact</li>
+    <li>Add project-specific services starting at <code>S7</code>: <strong>Workspace (S7), Connector (S8), Sync (S9), Extraction-AI (S10), Data (S11), Export (S12), Admin (S13)</strong></li>
+    <li><strong>Expand Section 6 processes into Phase 5.5 Critical Flows in the SoW</strong> &mdash; preserve phase names, expand each phase into USER &times; SYSTEM behavior matrix with timers + state transitions</li>
+    <li>Add new database tables for the AI extraction workflow: <code>raw_emails</code>, <code>extracted_records</code> (with <code>confidence</code> + <code>status</code> enum), <code>extraction_runs</code>, <code>workspaces</code>, <code>workspace_members</code>, <code>seat_invites</code></li>
+    <li>Add new API endpoints to Phase 4 &mdash; <strong>note the <code>/billing</code> and <code>/inbox/extracted</code> route conventions from worker spec</strong></li>
+    <li>Add new events to Phase 5: <code>extraction.record.needs_review</code>, <code>extraction.record.confirmed</code>, <code>extraction.record.rejected</code>, <code>extraction.record.reparsed</code>, <code>workspace.seat.invited</code>, <code>subscription.trial.extended</code></li>
+    <li>Adjust Phase 6 tech stack to include LLM provider (OpenAI <code>gpt-4o-mini</code> primary)</li>
+    <li>Generate Phase 7 Page Inventory <strong>last</strong> &mdash; required pages: <code>billing</code> (Claude.ai-style), <code>inbox-extracted</code>, <code>inbox-record-detail</code> (side panel), <code>settings-integrations</code> (Attio-style email connector)</li>
+    <li>Phase 9 Design language: violet (#6D28D9) primary; amber (#F59E0B) accent; minimalism + data-dense style; shadcn/ui</li>
+    <li>Phase 10 risks: LLM cost overrun; LLM accuracy on multi-language emails; mailbox provider OAuth verification timelines (Google + Microsoft)</li>
+    <li>Output as a new file: <code>promptlab-sow.html</code></li>
+    <li>Do NOT modify the master template &mdash; always produce a new file</li>
+  </ol>
+</div>
+
+<h2>Worker open-questions disposition</h2>
+<table class="brief">
+  <colgroup><col style="width:50%"><col style="width:50%"></colgroup>
+  <tbody>
+    <tr><td>Final prices for Pro and Enterprise?</td><td>Kept worker's placeholders (&euro;15 Pro / &euro;99-per-user Enterprise). Re-confirm with worker in pre-launch checklist.</td></tr>
+    <tr><td>Custom CTA destination: Calendly or mailto?</td><td><strong>mailto:sales@trypromptlab.com</strong> (simpler; revisit if outbound sales hires a CRM Phase 2).</td></tr>
+    <tr><td>Extend trial to 7 days if user connects mailbox?</td><td><strong>Yes</strong> (worker recommended). One-time per workspace; logged as <code>subscription.trial.extended</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>Quality Checklist</h2>
+<ul>
+  <li>Every feature maps to at least one API endpoint</li>
+  <li>Every System Behavior aligns with database schema + event catalog</li>
+  <li>Every new module has Rules + User Features + System Behaviors</li>
+  <li>Every Section 6 process has its phases in order with role &times; system actions; phase names stable across brief, SoW Phase 5.5, and Page Inventory</li>
+  <li>Plans page (<code>/billing</code>) and Extracted Records page (<code>/inbox/extracted</code>) appear in Phase 7 Page Inventory with correct routes</li>
+  <li>Every database table has indexes defined</li>
+  <li>Naming conventions follow Glossary in template</li>
+  <li>No placeholder pills remain unresolved (or marked TBD)</li>
+</ul>
+
+</body>
+</html>

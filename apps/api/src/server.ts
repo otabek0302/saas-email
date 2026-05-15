@@ -3,15 +3,37 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { verifyAccessToken, jwtConfigFromEnv } from './modules/identity/jwt.util.js';
+import { ApiErrorFilter } from './shared/api-error.filter.js';
 
 async function bootstrap() {
   const adapter = new FastifyAdapter({ logger: false, trustProxy: true });
+  const fastify = adapter.getInstance();
+
+  // Treat empty bodies as `{}` regardless of Content-Type. Fastify's
+  // default JSON parser rejects empty bodies with "Body cannot be
+  // empty when content-type is set to 'application/json'", which
+  // breaks every POST that doesn't carry a payload (signout, refresh,
+  // resend-verification, 2fa/enroll, etc.). Most browser fetch calls
+  // pin Content-Type: application/json reflexively; tolerating no body
+  // is the simplest cross-cutting fix.
+  fastify.addContentTypeParser(
+    'application/json',
+    { parseAs: 'string' },
+    (_req, body: string, done) => {
+      const trimmed = typeof body === 'string' ? body.trim() : '';
+      if (!trimmed) return done(null, {});
+      try {
+        done(null, JSON.parse(trimmed));
+      } catch (err) {
+        done(err as Error, undefined);
+      }
+    },
+  );
 
   // Decode Bearer JWT into x-user-id / x-user-email / x-session-id headers
   // so existing @Headers('x-user-id') decorators across controllers work.
   // Falls through silently on missing/invalid tokens — per-route guards
   // still return 401 UNAUTHENTICATED.
-  const fastify = adapter.getInstance();
   fastify.addHook('onRequest', async (req) => {
     const auth = (req.headers['authorization'] as string | undefined) ?? '';
     if (!auth.startsWith('Bearer ')) return;
@@ -35,9 +57,33 @@ async function bootstrap() {
     }
   });
 
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter);
+  // `bodyParser: false` tells Nest NOT to re-register its default JSON
+  // parser at init — ours (registered above) is already active and
+  // tolerates empty bodies. Without this Nest collides with
+  // `FST_ERR_CTP_ALREADY_PRESENT`.
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
+    bodyParser: false,
+  });
+
+  // CORS — allow the web app (served on :3000 in dev, Caddy on :80/:443 in
+  // prod) to call the API directly. Origins come from APP_URL plus the dev
+  // fallback so worker setups work out of the box.
+  const appUrl = process.env['APP_URL'] || 'http://localhost:3000';
+  const devOrigins = ['http://localhost:3000', 'http://localhost', 'http://127.0.0.1:3000'];
+  const allowedOrigins = Array.from(new Set([appUrl, ...devOrigins]));
+  app.enableCors({
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Workspace-Id'],
+  });
 
   app.setGlobalPrefix('api', { exclude: ['health', 'webhooks/(.*)'] });
+
+  // Global error envelope — wraps every thrown exception as
+  //   { success: false, error: { code, message, details? } }
+  // so the web client's `payload.error.code` access always works.
+  app.useGlobalFilters(new ApiErrorFilter());
 
   const port = Number(process.env.PORT ?? 4000);
   await app.listen(port, '0.0.0.0');

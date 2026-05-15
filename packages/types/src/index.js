@@ -37,7 +37,7 @@ exports.ACCOUNT_STATUSES = [
 exports.BACKFILL_WINDOWS = [30, 90, 180];
 // ─── Extraction ──────────────────────────────────────────────────
 exports.RECORD_STATUSES = ['needs-review', 'confirmed', 'rejected'];
-exports.LLM_PROVIDERS = ['openai-gpt4o-mini', 'claude-haiku-4-5'];
+exports.LLM_PROVIDERS = ['gemini_flash'];
 exports.EXPORT_FORMATS = ['csv', 'xlsx', 'json', 'zip'];
 // ─── Procurement schema (worker spec §4) ─────────────────────────
 exports.INCOTERMS = ['FOB', 'CIF', 'EXW', 'DDP', 'DAP'];

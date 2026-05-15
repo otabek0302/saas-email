@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { KeyRound } from 'lucide-react';
 import { AuthShell } from '@/features/auth/components/AuthShell';
 import { AuthPageProviders } from '@/features/auth/components/AuthPageProviders';
 import { ForgotForm } from '@/features/auth/components/ForgotForm';
@@ -14,7 +15,7 @@ export default function ForgotPasswordPage() {
     <AuthPageProviders>
       <AuthShell
         title="Forgot your password?"
-        subtitle="Enter your email and we'll send you a reset link."
+        subtitle="Enter the email on your account and we’ll send you a reset link."
         footer={
           <p>
             Remembered it?{' '}
@@ -27,6 +28,10 @@ export default function ForgotPasswordPage() {
           </p>
         }
       >
+        <div className="flex items-center gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          <KeyRound className="h-4 w-4 text-primary" aria-hidden />
+          <span>We’ll never reveal whether an account exists for that email.</span>
+        </div>
         <ForgotForm />
       </AuthShell>
     </AuthPageProviders>

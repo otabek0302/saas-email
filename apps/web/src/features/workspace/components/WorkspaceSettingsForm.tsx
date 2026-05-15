@@ -1,27 +1,23 @@
 'use client';
 
 /**
- * Workspace settings form (TASK-023).
+ * Workspace settings form.
  *
- * Edits: name, domain (optional), timezone, default currency,
- * confidence-threshold (0.5..0.99), auto-confirm toggle.
- * Owner/Admin only; non-admins see a read-only view (page-level gate;
- * here we just trust the prop).
+ * Two editable fields (per the simplified single-workspace contract):
+ *   1. Name (required, 2-120 chars)
+ *   2. Auto-confirm threshold (percent slider, 0-100% → 0..1 on the wire)
+ *
+ * Submits via `useUpdateWorkspaceSettings`, which hits
+ * `PATCH /api/workspaces/:id`. No mock fallback — errors surface as
+ * inline form errors and a toast (the latter raised by the parent page).
  */
 
 import * as React from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { FormField } from '@/features/auth/components/FormField';
 import { zodResolver } from '@/features/auth/components/zod-resolver';
 import {
@@ -32,25 +28,13 @@ import {
 import { useUpdateWorkspaceSettings } from '@/features/workspace/hooks/use-workspace';
 
 interface Props {
-  workspace: WorkspaceSettings;
-  workspaceId: string;
-  canEdit: boolean;
+  readonly workspace: WorkspaceSettings;
+  readonly workspaceId: string;
+  readonly canEdit: boolean;
 }
-
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'INR', 'BRL'] as const;
-const TIMEZONES = [
-  'UTC',
-  'America/Los_Angeles',
-  'America/New_York',
-  'Europe/London',
-  'Europe/Berlin',
-  'Asia/Singapore',
-  'Asia/Tokyo',
-] as const;
 
 export function WorkspaceSettingsForm({ workspace, workspaceId, canEdit }: Props) {
   const update = useUpdateWorkspaceSettings(workspaceId);
-  const [saved, setSaved] = React.useState(false);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -58,34 +42,41 @@ export function WorkspaceSettingsForm({ workspace, workspaceId, canEdit }: Props
     handleSubmit,
     watch,
     setValue,
+    reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<WorkspaceSettingsInput>({
     resolver: zodResolver(workspaceSettingsSchema),
     defaultValues: {
       name: workspace.name,
-      domain: workspace.domain ?? '',
-      timezone: workspace.timezone,
-      defaultCurrency: workspace.defaultCurrency,
       confidenceThreshold: workspace.confidenceThreshold,
-      autoConfirmEnabled: workspace.autoConfirmEnabled,
     },
     mode: 'onBlur',
   });
 
-  const timezone = watch('timezone');
-  const currency = watch('defaultCurrency');
+  // Reset form when fresh data lands (e.g. after refetch).
+  React.useEffect(() => {
+    reset({
+      name: workspace.name,
+      confidenceThreshold: workspace.confidenceThreshold,
+    });
+  }, [workspace.id, workspace.name, workspace.confidenceThreshold, reset]);
+
   const threshold = watch('confidenceThreshold');
-  const autoConfirm = watch('autoConfirmEnabled');
+  const thresholdPct = Math.round((threshold ?? 0) * 100);
 
   async function onSubmit(values: WorkspaceSettingsInput) {
     setSubmitError(null);
-    setSaved(false);
     try {
-      await update.mutateAsync(values);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      const next = await update.mutateAsync(values);
+      reset({
+        name: next.name,
+        confidenceThreshold: next.confidenceThreshold,
+      });
+      toast.success('Workspace saved');
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Could not save workspace');
+      const msg = e instanceof Error ? e.message : 'Could not save workspace';
+      setSubmitError(msg);
+      toast.error(msg);
     }
   }
 
@@ -98,83 +89,28 @@ export function WorkspaceSettingsForm({ workspace, workspaceId, canEdit }: Props
             id="ws-name"
             label="Workspace name"
             required
+            placeholder="My Workspace"
             {...register('name')}
             error={errors.name?.message}
           />
-          <FormField
-            id="ws-domain"
-            label="Email domain (optional)"
-            hint="Used to auto-suggest invites from your team. e.g. acme.com"
-            placeholder="acme.com"
-            {...register('domain')}
-            error={errors.domain?.message}
-          />
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <h2 className="text-base font-semibold text-foreground">Localization</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ws-timezone">Timezone</Label>
-              <Select
-                value={timezone}
-                onValueChange={(v) =>
-                  setValue('timezone', v, { shouldDirty: true, shouldValidate: true })
-                }
-                disabled={!canEdit}
-              >
-                <SelectTrigger id="ws-timezone">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIMEZONES.map((tz) => (
-                    <SelectItem key={tz} value={tz}>
-                      {tz}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ws-currency">Default currency</Label>
-              <Select
-                value={currency}
-                onValueChange={(v) =>
-                  setValue('defaultCurrency', v, { shouldDirty: true, shouldValidate: true })
-                }
-                disabled={!canEdit}
-              >
-                <SelectTrigger id="ws-currency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
         </section>
 
         <section className="flex flex-col gap-4">
           <h2 className="text-base font-semibold text-foreground">AI extraction</h2>
           <div className="flex flex-col gap-2">
             <Label htmlFor="ws-threshold">
-              Confidence threshold ·{' '}
-              <span className="font-mono text-foreground">{threshold.toFixed(2)}</span>
+              Auto-confirm threshold ·{' '}
+              <span className="font-mono text-foreground">{thresholdPct}%</span>
             </Label>
             <Input
               id="ws-threshold"
               type="range"
-              min={0.5}
-              max={0.99}
-              step={0.01}
-              value={threshold}
+              min={0}
+              max={100}
+              step={1}
+              value={thresholdPct}
               onChange={(e) =>
-                setValue('confidenceThreshold', Number(e.target.value), {
+                setValue('confidenceThreshold', Number(e.target.value) / 100, {
                   shouldDirty: true,
                   shouldValidate: true,
                 })
@@ -183,7 +119,8 @@ export function WorkspaceSettingsForm({ workspace, workspaceId, canEdit }: Props
               className="h-2 cursor-pointer p-0"
             />
             <p id="ws-threshold-hint" className="text-xs text-muted-foreground">
-              Records below this confidence are flagged <strong>needs-review</strong>.
+              Records whose AI confidence falls below this threshold are flagged{' '}
+              <strong>needs-review</strong>. Higher values mean stricter review.
             </p>
             {errors.confidenceThreshold ? (
               <p role="alert" className="text-xs text-destructive">
@@ -191,37 +128,12 @@ export function WorkspaceSettingsForm({ workspace, workspaceId, canEdit }: Props
               </p>
             ) : null}
           </div>
-
-          <div className="flex items-center justify-between rounded-md border border-border p-3">
-            <div>
-              <Label htmlFor="ws-auto-confirm" className="cursor-pointer text-foreground">
-                Auto-confirm high-confidence records
-              </Label>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                When every field is above the threshold, mark <strong>confirmed</strong>{' '}
-                automatically. Off by default.
-              </p>
-            </div>
-            <Switch
-              id="ws-auto-confirm"
-              checked={Boolean(autoConfirm)}
-              onCheckedChange={(c) =>
-                setValue('autoConfirmEnabled', c, { shouldDirty: true })
-              }
-              aria-label="Toggle auto-confirm"
-            />
-          </div>
         </section>
       </fieldset>
 
       {submitError ? (
         <p role="alert" className="text-sm text-destructive">
           {submitError}
-        </p>
-      ) : null}
-      {saved ? (
-        <p role="status" className="text-sm text-success">
-          Workspace updated.
         </p>
       ) : null}
 

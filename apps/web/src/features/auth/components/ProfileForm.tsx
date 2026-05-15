@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * Account profile form (TASK-014).
+ * Account profile form.
  *
  * Editable: name, timezone, locale, marketing opt-in.
  * Email is read-only (changing email is a separate flow — re-verification
- * required, owned by TASK-014 backend).
+ * required; not yet exposed by the backend).
  */
 
 import * as React from 'react';
@@ -70,7 +70,8 @@ export function ProfileForm({ user }: Props) {
   } = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      name: user.name,
+      firstName: user.firstName,
+      lastName: user.lastName,
       timezone: user.timezone,
       locale: user.locale,
       marketingOptIn: user.marketingOptIn,
@@ -96,14 +97,24 @@ export function ProfileForm({ user }: Props) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
-      <FormField
-        id="profile-name"
-        label="Full name"
-        autoComplete="name"
-        required
-        {...register('name')}
-        error={errors.name?.message}
-      />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormField
+          id="profile-first-name"
+          label="First name"
+          autoComplete="given-name"
+          required
+          {...register('firstName')}
+          error={errors.firstName?.message}
+        />
+        <FormField
+          id="profile-last-name"
+          label="Last name"
+          autoComplete="family-name"
+          required
+          {...register('lastName')}
+          error={errors.lastName?.message}
+        />
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="profile-email">Email</Label>

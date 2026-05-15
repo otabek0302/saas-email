@@ -1,41 +1,56 @@
 'use client';
 
 /**
- * Sign-in form (TASK-013).
+ * Sign-in form.
  *
  * Email + password + optional "Remember me" + Forgot link + Google OAuth.
  * On success:
  *  - 2FA required → redirect to /signin/2fa with challengeToken in URL hash
- *  - else → redirect to ?next= or /app
+ *  - else → redirect to ?next= or /dashboard
  */
 
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField } from './FormField';
 import { GoogleOAuthButton } from './GoogleOAuthButton';
 import { signinSchema, type SigninInput } from '@/features/auth/api/client';
 import { useSignin } from '@/features/auth/hooks/use-auth';
+import { setTokens } from '@/features/auth/api/token-store';
 import { zodResolver } from './zod-resolver';
 
 interface Props {
   next?: string;
+  /** Pre-fill the email field (used by the "already registered" flow). */
+  defaultEmail?: string;
+  /**
+   * Subtle ring around the Google button. Used by the "already registered"
+   * banner since we don't know which auth method the original account used.
+   */
+  highlightGoogle?: boolean;
 }
 
-const DIVIDER = (
-  <div className="relative flex items-center gap-4 py-1" aria-hidden>
-    <div className="h-px flex-1 bg-border" />
-    <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">or</span>
-    <div className="h-px flex-1 bg-border" />
-  </div>
-);
+function Divider({ label }: { label: string }) {
+  return (
+    <div className="relative flex items-center gap-4 py-1" aria-hidden>
+      <div className="h-px flex-1 bg-border" />
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
+      <div className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
 
-export function SigninForm({ next }: Props) {
+export function SigninForm({ next, defaultEmail, highlightGoogle = false }: Props) {
   const router = useRouter();
   const signin = useSignin();
+  const t = useTranslations('auth');
+  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -46,7 +61,7 @@ export function SigninForm({ next }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<SigninInput>({
     resolver: zodResolver(signinSchema),
-    defaultValues: { email: '', password: '', rememberMe: false },
+    defaultValues: { email: defaultEmail ?? '', password: '', rememberMe: false },
     mode: 'onBlur',
   });
 
@@ -56,15 +71,18 @@ export function SigninForm({ next }: Props) {
     setSubmitError(null);
     try {
       const res = await signin.mutateAsync(values);
-      if ('totpRequired' in res && res.totpRequired) {
+      if ('twoFactorRequired' in res && res.twoFactorRequired) {
         const params = new URLSearchParams({ ct: res.challengeToken });
         if (next) params.set('next', next);
         router.push(`/sign-in/2fa?${params.toString()}`);
         return;
       }
-      router.push(next && next.startsWith('/') ? next : '/app');
+      if ('tokens' in res && res.tokens) {
+        setTokens(res.tokens, { rememberMe: values.rememberMe === true });
+      }
+      router.push(next && next.startsWith('/') ? next : '/dashboard');
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Sign-in failed');
+      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
     }
   }
 
@@ -75,12 +93,20 @@ export function SigninForm({ next }: Props) {
       className="flex flex-col gap-4"
       aria-describedby={submitError ? 'signin-error' : undefined}
     >
-      <GoogleOAuthButton label="Continue with Google" {...(next ? { next } : {})} />
-      {DIVIDER}
+      <GoogleOAuthButton
+        label={t('continue_with_google')}
+        {...(next ? { next } : {})}
+        className={
+          highlightGoogle
+            ? 'ring-2 ring-primary/40 ring-offset-2 ring-offset-background'
+            : undefined
+        }
+      />
+      <Divider label={t('or_divider')} />
 
       <FormField
         id="signin-email"
-        label="Email"
+        label={t('email_label')}
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -90,7 +116,7 @@ export function SigninForm({ next }: Props) {
       />
       <FormField
         id="signin-password"
-        label="Password"
+        label={t('password_label')}
         type="password"
         autoComplete="current-password"
         required
@@ -106,14 +132,14 @@ export function SigninForm({ next }: Props) {
             onCheckedChange={(c) => setValue('rememberMe', c === true)}
           />
           <label htmlFor="signin-remember" className="text-sm text-muted-foreground select-none">
-            Remember me for 30 days
+            {t('remember_me')}
           </label>
         </div>
         <Link
           href="/forgot-password"
           className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
         >
-          Forgot password?
+          {t('forgot_link')}
         </Link>
       </div>
 
@@ -133,7 +159,7 @@ export function SigninForm({ next }: Props) {
         className="w-full"
         disabled={isSubmitting || signin.isPending}
       >
-        {isSubmitting || signin.isPending ? 'Signing in…' : 'Sign in'}
+        {isSubmitting || signin.isPending ? t('signing_in') : t('sign_in_action')}
       </Button>
     </form>
   );

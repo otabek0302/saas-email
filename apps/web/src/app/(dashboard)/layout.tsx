@@ -14,7 +14,6 @@ import {
 import { AppShellProviders } from '@/shared/components/app-shell-providers';
 import { SidebarNav, type SidebarNavItem } from '@/shared/components/sidebar-nav';
 import { ThemeToggle } from '@/shared/components/theme-toggle';
-import { LocaleSwitcher } from '@/shared/components/locale-switcher';
 import { TrialBanner } from '@/shared/components/trial-banner';
 import { PlanBadge } from '@/shared/components/plan-badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -25,7 +24,6 @@ import { useSignout } from '@/features/auth/hooks/use-auth';
 import { useMyWorkspaces } from '@/features/workspace/hooks/use-workspace';
 import { usePlan } from '@/features/billing/hooks/use-plan';
 import type { SessionUser } from '@/features/auth/api/client';
-import { AdminSidebarEntry } from '@/shared/components/admin-sidebar-entry';
 import { cn } from '@/shared/lib/utils';
 
 const PLAN_TONE: Record<string, string> = {
@@ -163,9 +161,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <SidebarNav items={NAV} />
         </div>
 
-        {/* Bottom: admin (gated by role) + profile + sign-out */}
+        {/* Bottom: profile + sign-out */}
         <div className="flex flex-col gap-1 border-t border-border/60 p-3">
-          <AdminSidebarEntry className="mb-1" />
           {isLoading ? (
             <div className="flex items-center gap-3 px-2 py-2">
               <Skeleton className="h-9 w-9 rounded-full" />
@@ -227,7 +224,6 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <header className="flex h-12 shrink-0 items-center justify-end gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur">
           <PlanBadge />
           <ThemeToggle />
-          <LocaleSwitcher />
         </header>
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>

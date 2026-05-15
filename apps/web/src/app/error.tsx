@@ -3,10 +3,8 @@
 import { useEffect } from 'react';
 
 /**
- * Root error boundary (TASK-000A).
+ * Root error boundary.
  * Catches uncaught client-side errors anywhere in the app tree.
- * Sentry capture is wired here by TASK-003 (design system foundation) which
- * also adds the Sentry SDK initialization.
  */
 export default function GlobalError({
  error,
@@ -16,7 +14,7 @@ export default function GlobalError({
  reset: () => void;
 }) {
  useEffect(() => {
- // TODO(TASK-003): Sentry.captureException(error)
+ // TODO(observability): wire Sentry.captureException(error) when Sentry SDK is added
  // eslint-disable-next-line no-console
  console.error('[promptlab/web] uncaught error', error);
  }, [error]);

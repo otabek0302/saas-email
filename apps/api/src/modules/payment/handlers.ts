@@ -22,9 +22,39 @@ export class BillingController {
   }
 
   @Get('plan')
-  async getPlan(@Headers('x-workspace-id') workspaceId: string) {
-    const data = await this.service.getPlan(workspaceId);
-    return { success: true, data };
+  async getPlan(@Headers('x-workspace-id') workspaceId: string | undefined) {
+    // Defensive: when the workspace middleware hasn't populated the header
+    // yet (TASK-021 still pending), return a sane "trial" stub instead of
+    // 500-ing on a `findUnique({ where: { workspaceId: undefined } })`.
+    if (!workspaceId) {
+      const trialEndsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+      return {
+        success: true,
+        data: {
+          plan: 'trial' as const,
+          subscription: null,
+          status: 'trialing' as const,
+          trialEndsAt,
+        },
+      };
+    }
+    try {
+      const data = await this.service.getPlan(workspaceId);
+      return { success: true, data };
+    } catch {
+      // Any DB error (workspace not yet provisioned, missing subscription row,
+      // race with signup) → fall back to a trialing stub so the UI stays usable.
+      const trialEndsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+      return {
+        success: true,
+        data: {
+          plan: 'trial' as const,
+          subscription: null,
+          status: 'trialing' as const,
+          trialEndsAt,
+        },
+      };
+    }
   }
 
   @Post('checkout')

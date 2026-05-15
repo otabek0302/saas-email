@@ -2,7 +2,7 @@
  * EmptyState — first-run guidance.
  *
  * Worker spec §4: empty state prompts to connect a mailbox with CTA to
- * /settings/integrations. We distinguish:
+ * /integrations. We distinguish:
  *   - `variant="no-mailbox"` (zero accounts connected — primary CTA)
  *   - `variant="no-records"` (mailbox connected, no records yet)
  *   - `variant="filtered"`   (filters yielded zero — clear filters CTA)
@@ -31,7 +31,7 @@ export function EmptyState({ variant, onClearFilters }: EmptyStateProps) {
           parses every supplier email into the 14-field table below.
         </p>
         <Button asChild size="lg">
-          <Link href="/settings/integrations">Connect mailbox</Link>
+          <Link href="/integrations">Connect mailbox</Link>
         </Button>
       </div>
     );

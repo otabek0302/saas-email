@@ -6,13 +6,8 @@
 #   open http://localhost      # marketing + sign-in (via Caddy)
 #   open http://localhost:3000 # web direct
 #
-# Demo credentials (seeded automatically on first `up`):
-#   email:    demo@promptlab.local
-#   password: Demo123!
-#
 # Lifecycle (auto-orchestrated by compose dependencies):
-#   postgres + redis ───► migrate (one-shot) ───► api ───► seed (one-shot)
-#                                                  └────► web
+#   postgres + redis ───► migrate (one-shot) ───► api ───► web
 #                                                  └────► caddy
 
 name: promptlab
@@ -55,26 +50,10 @@ services:
     networks:
       - promptlab
 
-  # ─── DB migrate (one-shot) ─────────────────────────────────────
-  # Runs `prisma db push` + applies raw-SQL trigger migrations.
-  # Idempotent — safe to re-run on every `up`.
-  migrate:
-    image: promptlab-api:latest
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    restart: "no"
-    entrypoint: ["/sbin/tini", "--", "/app/migrate.sh"]
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-promptlab}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - promptlab
-
   # ─── API ───────────────────────────────────────────────────────
+  # Runs the schema sync (prisma db push + raw-SQL triggers) at boot
+  # via /app/api-entrypoint.sh, then starts the Nest server. No
+  # separate `migrate` one-shot service.
   api:
     image: promptlab-api:latest
     build:
@@ -83,16 +62,26 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: ${NODE_ENV:-production}
+      # Force IPv4-only network stack. Docker's default bridge network has
+      # no IPv6 connectivity. Node 20's Happy Eyeballs tries IPv6 first on
+      # hosts advertising AAAA records (e.g. login.microsoftonline.com),
+      # hangs until ETIMEDOUT, and surfaces as "fetch failed". Disabling
+      # family autoselection AND ordering IPv4 first dodges both problems.
+      NODE_OPTIONS: ${NODE_OPTIONS:---dns-result-order=ipv4first --no-network-family-autoselection}
       PORT: 4000
+      APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-prod-please-32-chars-min}
       JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
       JWT_REFRESH_TTL_SECONDS: ${JWT_REFRESH_TTL_SECONDS:-2592000}
       KMS_KEK: ${KMS_KEK:-promptlab-dev-kek-32-bytes-pad!!}
-      LLM_PROVIDER: ${LLM_PROVIDER:-stub}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.1-8b-instant}
+      AI_PARSE_POST_DELAY_MS: ${AI_PARSE_POST_DELAY_MS:-12000}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-http://localhost:4000/api/auth/oauth/google/callback}
@@ -105,36 +94,14 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-hello@trypromptlab.com}
+      EMAIL_FROM: ${EMAIL_FROM:-PromptLab <onboarding@resend.dev>}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "4000:4000"
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-      redis:
+      postgres:
         condition: service_healthy
-    networks:
-      - promptlab
-
-  # ─── Demo data seed (one-shot) ─────────────────────────────────
-  # Creates demo@promptlab.local + workspace + 5 sample records.
-  # Idempotent — safe to re-run; existing user → 409 ignored.
-  seed:
-    image: promptlab-api:latest
-    restart: "no"
-    entrypoint: ["/sbin/tini", "--", "/app/seed.sh"]
-    environment:
-      API_URL: http://api:4000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-promptlab}:${POSTGRES_PASSWORD:-promptlab}@postgres:5432/${POSTGRES_DB:-promptlab}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-promptlab}
-      SEED_EMAIL: ${SEED_EMAIL:-demo@promptlab.local}
-      SEED_PASSWORD: ${SEED_PASSWORD:-Demo123!}
-      SEED_WORKSPACE: ${SEED_WORKSPACE:-Demo Workspace}
-    volumes:
-      - ./infra/scripts/seed.sh:/app/seed.sh:ro
-    depends_on:
-      api:
+      redis:
         condition: service_healthy
     networks:
       - promptlab
@@ -171,7 +138,7 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./apps/infra/docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

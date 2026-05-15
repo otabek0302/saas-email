@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { AuthShell } from '@/features/auth/components/AuthShell';
 import { AuthPageProviders } from '@/features/auth/components/AuthPageProviders';
 import { SignupForm } from '@/features/auth/components/SignupForm';
@@ -10,20 +11,22 @@ export const metadata: Metadata = {
     'Start a free PromptLab trial — connect your inbox in minutes and let AI turn supplier emails into clean rows.',
 };
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  const t = await getTranslations('auth');
+  const tCommon = await getTranslations('common');
   return (
     <AuthPageProviders>
       <AuthShell
-        title="Create your workspace"
-        subtitle="Start a 14-day trial. No credit card. Cancel anytime."
+        title={t('signup_title')}
+        subtitle={t('signup_subtitle')}
         footer={
           <p>
-            Already have an account?{' '}
+            {t('have_account')}{' '}
             <Link
               href="/sign-in"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              Sign in
+              {tCommon('sign_in')}
             </Link>
           </p>
         }

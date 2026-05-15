@@ -3,18 +3,54 @@
 /**
  * Export format picker (TASK-101).
  *
- * Worker spec: CSV / XLSX with XLSX disabled+tooltip on Free tier
- * ("Upgrade to Pro for XLSX export").
+ * Worker spec (extended): CSV / XLSX / JSON / ZIP.
+ * - Free tier sees CSV unlocked; paid formats are disabled + tooltipped
+ *   ("Upgrade to Pro for <format> export").
+ * - Trial / Pro / Enterprise / Custom see all 4 formats unlocked.
  */
 import { cn } from '@/shared/lib/utils';
 import type { ExportFormat } from '../types';
 
 interface FormatPickerProps {
- value: 'csv' | 'xlsx';
- onChange: (next: 'csv' | 'xlsx') => void;
+ value: ExportFormat;
+ onChange: (next: ExportFormat) => void;
  isPro?: boolean;
  className?: string;
 }
+
+interface FormatOption {
+ format: ExportFormat;
+ name: string;
+ description: string;
+ paidOnly: boolean;
+}
+
+const FORMAT_OPTIONS: readonly FormatOption[] = [
+ {
+  format: 'csv',
+  name: 'CSV',
+  description: 'Lightweight, opens anywhere.',
+  paidOnly: false,
+ },
+ {
+  format: 'xlsx',
+  name: 'XLSX',
+  description: 'Excel formatting, multiple sheets.',
+  paidOnly: true,
+ },
+ {
+  format: 'json',
+  name: 'JSON',
+  description: 'Machine-readable for ERP / BI ingest.',
+  paidOnly: true,
+ },
+ {
+  format: 'zip',
+  name: 'ZIP',
+  description: 'Bundles records + attachment binaries.',
+  paidOnly: true,
+ },
+] as const;
 
 export function FormatPicker({
  value,
@@ -28,24 +64,25 @@ export function FormatPicker({
  Export format
  </legend>
  <div role="radiogroup" className="grid grid-cols-2 gap-3">
- <FormatTile
- format="csv"
- name="CSV"
- description="Lightweight, opens anywhere."
- checked={value === 'csv'}
- onClick={() => onChange('csv')}
- />
- <FormatTile
- format="xlsx"
- name="XLSX"
- description="Excel formatting, multiple sheets."
- checked={value === 'xlsx'}
- disabled={!isPro}
- {...(!isPro ? { tooltip: 'Upgrade to Pro for XLSX export' } : {})}
- onClick={() => {
- if (isPro) onChange('xlsx');
- }}
- />
+ {FORMAT_OPTIONS.map((opt) => {
+  const disabled = opt.paidOnly && !isPro;
+  return (
+   <FormatTile
+    key={opt.format}
+    format={opt.format}
+    name={opt.name}
+    description={opt.description}
+    checked={value === opt.format}
+    disabled={disabled}
+    {...(disabled
+     ? { tooltip: `Upgrade to Pro for ${opt.name} export` }
+     : {})}
+    onClick={() => {
+     if (!disabled) onChange(opt.format);
+    }}
+   />
+  );
+ })}
  </div>
  </fieldset>
  );

@@ -45,7 +45,7 @@ export function AccountRow({ account, className }: AccountRowProps) {
 
  return (
  <Link
- href={`/settings/integrations/${account.id}`}
+ href={`/integrations/${account.id}`}
  className={cn(
  'flex items-center gap-4 rounded-lg border bg-card p-4 transition hover:border-primary/40 hover:focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
  className,

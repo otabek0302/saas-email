@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * DashboardView — composes the (app) home page (TASK-095).
+ * DashboardView — composes the `/dashboard` home page (TASK-095).
  *
- * Worker spec §6 layout:
- *   1. Trial countdown banner
- *   2. 4 summary cards (mailboxes · total · needs-review · exports)
- *   3. Recent extracts widget
- *   4. Quick actions
- *   5. Empty state on a fresh workspace
+ * Single equal-height card grid:
+ *   - Trial countdown card (when trialing)
+ *   - 4 summary cards (mailboxes · total · needs-review · exports)
+ *   - 3 quick-action cards (connect mailbox · export · needs-review)
+ *
+ * Recent extracts widget renders below the grid as a wide row.
  */
 import { Inbox, Mailbox, Download, AlertCircle, Loader2 } from 'lucide-react';
 import { useDashboardSummary } from '../hooks/use-dashboard-summary';
@@ -42,6 +42,31 @@ export function DashboardView() {
   const isFresh =
     data.connected_mailboxes === 0 && data.total_extracted === 0;
 
+  // Card values pivot to helpful empty-state copy when the workspace is
+  // brand new. Numeric value still passed for tabular-nums alignment, but
+  // a hint string explains the "0".
+  const mailboxValue = isFresh ? '0' : data.connected_mailboxes;
+  const mailboxHint = isFresh
+    ? 'Connect Gmail / Microsoft 365 / IMAP'
+    : `${data.connected_mailboxes} active`;
+
+  const extractedValue = data.total_extracted.toLocaleString();
+  const extractedHint = isFresh
+    ? 'No records yet — connect a mailbox to start parsing'
+    : 'All time';
+
+  const reviewValue = data.needs_review.toLocaleString();
+  const reviewHint = isFresh
+    ? 'Records awaiting confirmation appear here'
+    : data.needs_review > 0
+      ? 'Confirm or reject pending records'
+      : 'You’re all caught up';
+
+  const exportsValue = data.exports_this_month.toLocaleString();
+  const exportsHint = isFresh
+    ? 'Export CSV / XLSX / JSON once you have records'
+    : 'This month';
+
   return (
     <main className="container mx-auto flex flex-col gap-6 px-4 py-6">
       <header>
@@ -53,48 +78,47 @@ export function DashboardView() {
         </p>
       </header>
 
-      {data.trial && <TrialStateCard trial={data.trial} />}
+      <section
+        aria-label="Dashboard overview"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {data.trial && <TrialStateCard trial={data.trial} />}
+        <SummaryCard
+          label="Connected mailboxes"
+          value={mailboxValue}
+          icon={Mailbox}
+          href="/integrations"
+          hint={mailboxHint}
+        />
+        <SummaryCard
+          label="Total extracted"
+          value={extractedValue}
+          icon={Inbox}
+          href="/inbox/extracted"
+          hint={extractedHint}
+        />
+        <SummaryCard
+          label="Needs review"
+          value={reviewValue}
+          icon={AlertCircle}
+          href="/inbox/extracted?status=needs-review"
+          hint={reviewHint}
+          emphasis={data.needs_review > 0 ? 'warning' : 'default'}
+        />
+        <SummaryCard
+          label="Exports this month"
+          value={exportsValue}
+          icon={Download}
+          href="/exports"
+          hint={exportsHint}
+        />
+        <QuickActions />
+      </section>
 
       {isFresh ? (
         <EmptyDashboard />
       ) : (
-        <>
-          <section
-            aria-label="Summary"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            <SummaryCard
-              label="Connected mailboxes"
-              value={data.connected_mailboxes}
-              icon={Mailbox}
-              href="/settings/integrations"
-            />
-            <SummaryCard
-              label="Total extracted"
-              value={data.total_extracted.toLocaleString()}
-              icon={Inbox}
-              href="/inbox/extracted"
-              hint="All time"
-            />
-            <SummaryCard
-              label="Needs review"
-              value={data.needs_review.toLocaleString()}
-              icon={AlertCircle}
-              href="/inbox/extracted?status=needs-review"
-              emphasis={data.needs_review > 0 ? 'warning' : 'default'}
-            />
-            <SummaryCard
-              label="Exports this month"
-              value={data.exports_this_month.toLocaleString()}
-              icon={Download}
-              href="/exports"
-            />
-          </section>
-
-          <QuickActions />
-
-          <RecentExtractsWidget records={data.recent_records} />
-        </>
+        <RecentExtractsWidget records={data.recent_records} />
       )}
     </main>
   );

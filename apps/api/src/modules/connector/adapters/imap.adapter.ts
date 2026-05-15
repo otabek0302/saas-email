@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ImapFlow } from 'imapflow';
+import { simpleParser, type ParsedMail } from 'mailparser';
 
 /**
  * Generic IMAP provider wrapper (READ-ONLY).
@@ -60,52 +62,182 @@ export interface ImapMessageBody {
 export class ImapAdapter {
   private readonly logger = new Logger(ImapAdapter.name);
 
-  /** Validate connection + credentials. EXAMINE INBOX read-only, no SELECT. */
-  async validateConnection(_creds: ImapCredentials): Promise<{ ok: true; uidValidity: number } | { ok: false; reason: string }> {
-    // TODO(TASK-062): use a real IMAP client (e.g. ImapFlow) and EXAMINE 'INBOX'.
-    // Capture UIDVALIDITY — store with account; if it ever changes, treat all
-    // stored UIDs as invalidated and restart from SINCE-date backfill.
-    return { ok: true, uidValidity: 1 };
+  /**
+   * Open a fresh ImapFlow connection, EXAMINE the inbox (read-only at the
+   * protocol level — defense in depth so even a future bug can't STORE/EXPUNGE),
+   * and pass the open client to the caller. Always closes on return.
+   */
+  private async withClient<T>(
+    creds: ImapCredentials,
+    fn: (client: ImapFlow) => Promise<T>,
+  ): Promise<T> {
+    const client = new ImapFlow({
+      host: creds.host,
+      port: creds.port,
+      secure: creds.secure,
+      auth: { user: creds.username, pass: creds.password },
+      logger: false,
+      socketTimeout: 30_000,
+      greetingTimeout: 15_000,
+    });
+    await client.connect();
+    try {
+      // mailboxOpen with readOnly: true sends EXAMINE under the hood.
+      await client.mailboxOpen('INBOX', { readOnly: true });
+      return await fn(client);
+    } finally {
+      try {
+        await client.logout();
+      } catch {
+        client.close();
+      }
+    }
   }
 
-  /** UID SEARCH SINCE <date> — list candidate UIDs for backfill. */
-  async uidSearchSince(_creds: ImapCredentials, _since: Date): Promise<ReadonlyArray<number>> {
-    // TODO(TASK-062): UID SEARCH SINCE "DD-MMM-YYYY" — never STORE or COPY.
-    return [];
+  async validateConnection(
+    creds: ImapCredentials,
+  ): Promise<{ ok: true; uidValidity: number } | { ok: false; reason: string }> {
+    try {
+      const uidValidity = await this.withClient(creds, async (client) => {
+        const mb = client.mailbox;
+        if (!mb || typeof mb === 'boolean') {
+          throw new Error('IMAP mailbox handle missing after EXAMINE');
+        }
+        return Number(mb.uidValidity ?? 0);
+      });
+      return { ok: true, uidValidity };
+    } catch (err) {
+      return { ok: false, reason: (err as Error).message };
+    }
   }
 
-  /** UID SEARCH UID <since>:* — incremental delta from last persisted UID. */
-  async uidSearchAfter(_creds: ImapCredentials, _afterUid: number): Promise<ReadonlyArray<number>> {
-    // TODO(TASK-062): UID SEARCH UID <afterUid+1>:*
-    return [];
+  async uidSearchSince(
+    creds: ImapCredentials,
+    since: Date,
+  ): Promise<ReadonlyArray<number>> {
+    return this.withClient(creds, async (client) => {
+      const uids = await client.search({ since }, { uid: true });
+      return Array.isArray(uids) ? uids : [];
+    });
   }
 
-  /** UID FETCH headers only. */
-  async fetchHeaders(_creds: ImapCredentials, _uids: ReadonlyArray<number>): Promise<ReadonlyArray<ImapMessageHeader>> {
-    // TODO(TASK-062): UID FETCH ... (BODY.PEEK[HEADER.FIELDS (...)] INTERNALDATE)
-    // BODY.PEEK avoids implicit \Seen — critical for read-only contract.
-    return [];
+  async uidSearchAfter(
+    creds: ImapCredentials,
+    afterUid: number,
+  ): Promise<ReadonlyArray<number>> {
+    return this.withClient(creds, async (client) => {
+      const uids = await client.search(
+        { uid: `${afterUid + 1}:*` },
+        { uid: true },
+      );
+      const arr = Array.isArray(uids) ? uids : [];
+      return arr.filter((u: number) => u > afterUid);
+    });
   }
 
-  /** UID FETCH body + attachments. */
-  async fetchBody(_creds: ImapCredentials, _uid: number): Promise<ImapMessageBody> {
-    // TODO(TASK-062): UID FETCH ... (BODY.PEEK[]) and parse with mailparser.
-    return { uid: 0, bodyText: null, bodyHtml: null, attachments: [] };
+  async fetchHeaders(
+    creds: ImapCredentials,
+    uids: ReadonlyArray<number>,
+  ): Promise<ReadonlyArray<ImapMessageHeader>> {
+    if (uids.length === 0) return [];
+    return this.withClient(creds, async (client) => {
+      const headers: ImapMessageHeader[] = [];
+      for await (const msg of client.fetch(
+        uids.join(','),
+        {
+          uid: true,
+          envelope: true,
+          internalDate: true,
+        },
+        { uid: true },
+      )) {
+        const env = msg.envelope;
+        if (!env) continue;
+        headers.push({
+          uid: msg.uid,
+          messageId: env.messageId ?? String(msg.uid),
+          subject: env.subject ?? null,
+          from:
+            env.from?.[0]?.address ??
+            env.sender?.[0]?.address ??
+            'unknown@invalid',
+          to: (env.to ?? [])
+            .map((a) => a.address ?? '')
+            .filter((s): s is string => s.length > 0),
+          receivedAt:
+            msg.internalDate instanceof Date
+              ? msg.internalDate
+              : msg.internalDate
+                ? new Date(msg.internalDate)
+                : env.date
+                  ? new Date(env.date)
+                  : new Date(),
+        });
+      }
+      return headers;
+    });
   }
 
-  /** Fetch a specific MIME part (attachment) via BODY.PEEK[part]. */
+  async fetchBody(
+    creds: ImapCredentials,
+    uid: number,
+  ): Promise<ImapMessageBody> {
+    return this.withClient(creds, async (client) => {
+      // BODY.PEEK[] avoids implicit \Seen flip.
+      const result = await client.fetchOne(
+        String(uid),
+        { source: true },
+        { uid: true },
+      );
+      if (!result || !result.source) {
+        return { uid, bodyText: null, bodyHtml: null, attachments: [] };
+      }
+      const parsed: ParsedMail = await simpleParser(result.source as Buffer);
+      const attachments = (parsed.attachments ?? []).map((a, idx) => ({
+        // mailparser doesn't expose IMAP-level part IDs; the index is stable
+        // for the lifetime of this fetch and good enough for re-download.
+        partId: String(idx + 1),
+        filename: a.filename ?? `attachment-${idx + 1}`,
+        mime: a.contentType ?? 'application/octet-stream',
+        size: a.size ?? (a.content as Buffer | undefined)?.length ?? 0,
+      }));
+      return {
+        uid,
+        bodyText: parsed.text ?? null,
+        bodyHtml: typeof parsed.html === 'string' ? parsed.html : null,
+        attachments,
+      };
+    });
+  }
+
   async fetchAttachment(
-    _creds: ImapCredentials,
-    _uid: number,
+    creds: ImapCredentials,
+    uid: number,
     _partId: string,
   ): Promise<{ data: Buffer; size: number }> {
-    // TODO(TASK-062): UID FETCH ... BODY.PEEK[partId]
-    return { data: Buffer.alloc(0), size: 0 };
+    // ImapFlow doesn't expose per-part download cleanly without re-parsing
+    // — for now we re-fetch the message and pull the buffered attachment.
+    return this.withClient(creds, async (client) => {
+      const result = await client.fetchOne(
+        String(uid),
+        { source: true },
+        { uid: true },
+      );
+      if (!result || !result.source) {
+        return { data: Buffer.alloc(0), size: 0 };
+      }
+      const parsed = await simpleParser(result.source as Buffer);
+      const match = (parsed.attachments ?? []).find(
+        (_a, idx) => String(idx + 1) === _partId,
+      );
+      const data = (match?.content as Buffer | undefined) ?? Buffer.alloc(0);
+      return { data, size: data.length };
+    });
   }
 
-  /** Close connection cleanly (LOGOUT). Process C participant. */
   async disconnect(): Promise<void> {
-    // TODO(TASK-062): LOGOUT + destroy socket.
-    this.logger.log('ImapAdapter.disconnect (stub)');
+    // Stateless: each call uses a fresh connection that closes itself.
+    // Process C just needs to drop the credential row to revoke access.
+    this.logger.log('ImapAdapter.disconnect — stateless, no socket to close');
   }
 }

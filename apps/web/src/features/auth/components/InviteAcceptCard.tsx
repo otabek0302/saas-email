@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Invite acceptance card (TASK-024).
+ * Invite acceptance card.
  *
  * Reads invite metadata, then branches:
  *   - Logged-in user (matches invite email) → 1-click accept
@@ -119,7 +119,7 @@ export function InviteAcceptCard({ token }: Props) {
     setSubmitError(null);
     try {
       const { workspaceId } = await acceptExisting.mutateAsync(token);
-      router.push(`/app?ws=${encodeURIComponent(workspaceId)}`);
+      router.push(`/dashboard?ws=${encodeURIComponent(workspaceId)}`);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : 'Could not accept invite');
     }
@@ -133,7 +133,7 @@ export function InviteAcceptCard({ token }: Props) {
         password: values.password,
         name: values.name,
       });
-      router.push(`/app?ws=${encodeURIComponent(workspaceId)}`);
+      router.push(`/dashboard?ws=${encodeURIComponent(workspaceId)}`);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : 'Could not create account');
     }

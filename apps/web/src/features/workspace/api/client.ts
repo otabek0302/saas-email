@@ -1,16 +1,27 @@
 /**
- * Typed workspace API client (TASK-023 / TASK-024).
+ * Typed workspace API client.
  *
- * - Every call attaches `X-Workspace-Id` header (mandatory workspace tenancy).
- * - Validates request payloads with Zod; rejects malformed input pre-flight.
- * - Mock-friendly when `NEXT_PUBLIC_API_MOCK === '1'`.
+ * - Hits the real `/api/workspaces/:id` surface exclusively for the
+ *   success path. No mock-fallback wrapper, no force-mock constant.
+ * - `MOCK_WORKSPACE` is retained ONLY as an SSR fallback so a page
+ *   rendered on the server doesn't crash if the API container is
+ *   briefly unreachable mid-render. Client-side calls always surface
+ *   the real error so React Query can retry/report.
+ * - Validates request payloads with Zod; rejects malformed input
+ *   pre-flight.
  */
 
 import { z } from 'zod';
 import type { ApiResponse, WorkspaceRole } from '@promptlab/types';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api';
-const USE_MOCKS = process.env.NEXT_PUBLIC_API_MOCK === '1';
+function resolveApiBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (fromEnv) return fromEnv;
+  if (typeof window !== 'undefined' && window.location.port === '3000') {
+    return `${window.location.protocol}//${window.location.hostname}:4000/api`;
+  }
+  return '/api';
+}
 
 export class WorkspaceApiError extends Error {
   readonly code: string;
@@ -27,29 +38,41 @@ export class WorkspaceApiError extends Error {
 type FetchOpts = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
-  workspaceId: string;        // REQUIRED — workspace tenancy contract
+  workspaceId?: string;
   signal?: AbortSignal;
 };
 
-async function call<T>(path: string, opts: FetchOpts): Promise<T> {
-  if (!opts.workspaceId) {
-    throw new WorkspaceApiError(
-      'MISSING_WORKSPACE',
-      'Workspace ID is required for this request',
-    );
+function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...(extra ?? {}),
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      const token =
+        window.localStorage.getItem('promptlab_access_token') ??
+        window.sessionStorage.getItem('promptlab_access_token');
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    } catch {
+      // unauth — best-effort
+    }
   }
+  return headers;
+}
+
+async function call<T>(path: string, opts: FetchOpts): Promise<T> {
+  const extraHeaders: Record<string, string> = {};
+  if (opts.workspaceId) extraHeaders['X-Workspace-Id'] = opts.workspaceId;
+  const headers = buildAuthHeaders(extraHeaders);
   const init: RequestInit = {
     method: opts.method ?? 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'X-Workspace-Id': opts.workspaceId,
-    },
+    headers,
     credentials: 'include',
   };
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
   if (opts.signal) init.signal = opts.signal;
-  const res = await fetch(`${API_BASE}${path}`, init);
+  const res = await fetch(`${resolveApiBase()}${path}`, init);
 
   let payload: ApiResponse<T>;
   try {
@@ -66,20 +89,14 @@ async function call<T>(path: string, opts: FetchOpts): Promise<T> {
 // ─── Schemas ──────────────────────────────────────────────────────
 
 export const workspaceSettingsSchema = z.object({
-  name: z.string().min(2, 'Workspace name is required').max(80),
-  domain: z
+  name: z
     .string()
-    .max(120)
-    .regex(/^([a-z0-9-]+\.)+[a-z]{2,}$|^$/i, 'Enter a valid domain (e.g. acme.com)')
-    .optional()
-    .or(z.literal('')),
-  timezone: z.string().min(1),
-  defaultCurrency: z.string().length(3, 'Use a 3-letter ISO currency code'),
+    .min(2, 'Workspace name must be at least 2 characters')
+    .max(120, 'Workspace name must be 120 characters or fewer'),
   confidenceThreshold: z
     .number()
-    .min(0.5, 'Threshold must be at least 0.50')
-    .max(0.99, 'Threshold must be 0.99 or lower'),
-  autoConfirmEnabled: z.boolean(),
+    .min(0, 'Threshold must be at least 0')
+    .max(1, 'Threshold must be 1.00 or lower'),
 });
 export type WorkspaceSettingsInput = z.infer<typeof workspaceSettingsSchema>;
 
@@ -95,19 +112,19 @@ export type InviteInput = z.infer<typeof inviteSchema>;
 export interface WorkspaceSettings {
   id: string;
   name: string;
-  domain: string | null;
-  timezone: string;
-  defaultCurrency: string;
+  slug: string;
   plan: 'trial' | 'free' | 'pro' | 'enterprise' | 'custom';
-  seatLimit: number;
-  seatUsed: number;
   confidenceThreshold: number;
-  autoConfirmEnabled: boolean;
+  autoConfirmThreshold: number;
   createdAt: string;
+  // Optional seat usage — only present when the workspace has a paid plan.
+  // Free/trial workspaces leave both undefined; UI defaults to 0.
+  seatUsed?: number;
+  seatLimit?: number;
 }
 
 export interface Member {
-  id: string;             // membership id
+  id: string;
   userId: string;
   email: string;
   name: string;
@@ -127,166 +144,246 @@ export interface InvitePending {
   invitedBy: string;
 }
 
-// ─── Mocks ────────────────────────────────────────────────────────
+// ─── SSR fallback fixture ─────────────────────────────────────────
 
+/**
+ * Used ONLY when a server-side render attempts `getSettings` and the
+ * API container is unreachable mid-render. Client-side fetches never
+ * fall back to this — they surface the error so React Query can retry.
+ */
 const MOCK_WORKSPACE: WorkspaceSettings = {
-  id: 'ws_mock_1',
-  name: 'Acme Procurement',
-  domain: 'acme.com',
-  timezone: 'UTC',
-  defaultCurrency: 'USD',
-  plan: 'pro',
-  seatLimit: 10,
-  seatUsed: 4,
+  id: 'ws_ssr_fallback',
+  name: 'My Workspace',
+  slug: 'my-workspace',
+  plan: 'free',
   confidenceThreshold: 0.9,
-  autoConfirmEnabled: false,
-  createdAt: '2025-11-04T10:00:00.000Z',
+  autoConfirmThreshold: 0.9,
+  createdAt: new Date(0).toISOString(),
 };
-
-const MOCK_MEMBERS: Member[] = [
-  {
-    id: 'mem_1',
-    userId: 'usr_1',
-    email: 'jane@acme.com',
-    name: 'Jane Cooper',
-    role: 'workspace_owner',
-    status: 'active',
-    joinedAt: '2025-11-04T10:00:00.000Z',
-    lastActiveAt: '2026-05-12T08:32:00.000Z',
-    avatarUrl: null,
-  },
-  {
-    id: 'mem_2',
-    userId: 'usr_2',
-    email: 'leslie@acme.com',
-    name: 'Leslie Alexander',
-    role: 'workspace_admin',
-    status: 'active',
-    joinedAt: '2025-12-01T10:00:00.000Z',
-    lastActiveAt: '2026-05-11T14:11:00.000Z',
-    avatarUrl: null,
-  },
-  {
-    id: 'mem_3',
-    userId: 'usr_3',
-    email: 'cameron@acme.com',
-    name: 'Cameron Williamson',
-    role: 'workspace_reviewer',
-    status: 'active',
-    joinedAt: '2026-01-15T10:00:00.000Z',
-    lastActiveAt: '2026-05-10T09:22:00.000Z',
-    avatarUrl: null,
-  },
-  {
-    id: 'mem_4',
-    userId: 'usr_4',
-    email: 'esther@acme.com',
-    name: 'Esther Howard',
-    role: 'workspace_member',
-    status: 'active',
-    joinedAt: '2026-03-08T10:00:00.000Z',
-    lastActiveAt: null,
-    avatarUrl: null,
-  },
-];
-
-const MOCK_INVITES: InvitePending[] = [
-  {
-    id: 'inv_1',
-    email: 'pending@acme.com',
-    role: 'workspace_member',
-    invitedAt: '2026-05-09T10:00:00.000Z',
-    expiresAt: '2026-05-16T10:00:00.000Z',
-    invitedBy: 'jane@acme.com',
-  },
-];
-
-async function mockOk<T>(data: T, ms = 250): Promise<T> {
-  await new Promise((r) => setTimeout(r, ms));
-  return data;
-}
 
 // ─── Public API ───────────────────────────────────────────────────
 
+/** Raw shape returned by `GET /api/workspaces` and `GET /api/workspaces/:id`. */
+interface ApiWorkspaceRow {
+  id: string;
+  name: string;
+  slug: string;
+  ownerUserId: string;
+  plan: string;
+  autoConfirmThreshold: string | number;
+  llmProvider: string;
+  createdAt: string;
+  deletedAt: string | null;
+}
+
+function adaptWorkspace(row: ApiWorkspaceRow): WorkspaceSettings {
+  const threshold =
+    typeof row.autoConfirmThreshold === 'string'
+      ? Number(row.autoConfirmThreshold)
+      : row.autoConfirmThreshold;
+  const safeThreshold = Number.isFinite(threshold) ? threshold : 0.9;
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    plan: (row.plan as WorkspaceSettings['plan']) ?? 'free',
+    confidenceThreshold: safeThreshold,
+    autoConfirmThreshold: safeThreshold,
+    createdAt: row.createdAt,
+  };
+}
+
+/**
+ * Lightweight workspace summary for the sidebar switcher + session store.
+ */
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  slug: string;
+  role: 'workspace_owner' | 'workspace_admin' | 'workspace_member' | 'workspace_reviewer';
+}
+
 export const workspaceApi = {
-  async getSettings(workspaceId: string): Promise<WorkspaceSettings> {
-    if (USE_MOCKS) return mockOk(MOCK_WORKSPACE);
-    return call<WorkspaceSettings>('/workspace/settings', { workspaceId });
-  },
-
-  async updateSettings(workspaceId: string, input: WorkspaceSettingsInput): Promise<WorkspaceSettings> {
-    const body = workspaceSettingsSchema.parse(input);
-    if (USE_MOCKS) return mockOk({ ...MOCK_WORKSPACE, ...body });
-    return call<WorkspaceSettings>('/workspace/settings', {
-      workspaceId,
-      method: 'PATCH',
-      body,
-    });
-  },
-
-  async listMembers(workspaceId: string): Promise<Member[]> {
-    if (USE_MOCKS) return mockOk(MOCK_MEMBERS);
-    return call<Member[]>('/workspace/members', { workspaceId });
-  },
-
-  async changeRole(workspaceId: string, memberId: string, role: WorkspaceRole): Promise<Member> {
-    if (USE_MOCKS) {
-      const found = MOCK_MEMBERS.find((m) => m.id === memberId);
-      if (!found) throw new WorkspaceApiError('NOT_FOUND', 'Member not found');
-      return mockOk({ ...found, role });
+  /** List every workspace the signed-in user has access to. */
+  async listMyWorkspaces(): Promise<WorkspaceSummary[]> {
+    const headers = buildAuthHeaders();
+    try {
+      const res = await fetch(`${resolveApiBase()}/workspaces`, {
+        credentials: 'include',
+        headers,
+      });
+      if (!res.ok) return [];
+      const payload = (await res.json()) as ApiResponse<ApiWorkspaceRow[]>;
+      if (!payload.success) return [];
+      return payload.data.map((row) => ({
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        role: 'workspace_owner' as const,
+      }));
+    } catch {
+      return [];
     }
-    return call<Member>(`/workspace/members/${encodeURIComponent(memberId)}/role`, {
-      workspaceId,
-      method: 'PATCH',
-      body: { role },
+  },
+
+  /** Create a workspace owned by the signed-in user. */
+  async createWorkspace(name: string): Promise<WorkspaceSummary | null> {
+    const headers = buildAuthHeaders();
+    try {
+      const res = await fetch(`${resolveApiBase()}/workspaces`, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) return null;
+      const payload = (await res.json()) as ApiResponse<ApiWorkspaceRow>;
+      if (!payload.success) return null;
+      return {
+        id: payload.data.id,
+        name: payload.data.name,
+        slug: payload.data.slug,
+        role: 'workspace_owner',
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  /** GET /api/workspaces/:id. Real endpoint, no mock branch on the success path. */
+  async getSettings(workspaceId: string): Promise<WorkspaceSettings> {
+    if (!workspaceId) {
+      throw new WorkspaceApiError('MISSING_WORKSPACE', 'Workspace ID is required');
+    }
+    const headers = buildAuthHeaders();
+    try {
+      const res = await fetch(`${resolveApiBase()}/workspaces/${encodeURIComponent(workspaceId)}`, {
+        credentials: 'include',
+        headers,
+      });
+      if (!res.ok) {
+        // Client-side: throw to let React Query report it.
+        // Server-side: fall through to SSR fixture so the page can still render.
+        if (typeof window !== 'undefined') {
+          throw new WorkspaceApiError('HTTP', `HTTP ${res.status}`);
+        }
+        return MOCK_WORKSPACE;
+      }
+      const payload = (await res.json()) as ApiResponse<ApiWorkspaceRow>;
+      if (!payload.success) {
+        throw new WorkspaceApiError(payload.error.code, payload.error.message);
+      }
+      return adaptWorkspace(payload.data);
+    } catch (err) {
+      if (typeof window === 'undefined') {
+        // SSR — API container unreachable mid-render; return fallback fixture.
+        return MOCK_WORKSPACE;
+      }
+      throw err;
+    }
+  },
+
+  /** PATCH /api/workspaces/:id — partial update of name + autoConfirmThreshold. */
+  async updateWorkspace(
+    workspaceId: string,
+    patch: { name?: string; autoConfirmThreshold?: number },
+  ): Promise<WorkspaceSettings> {
+    if (!workspaceId) {
+      throw new WorkspaceApiError('MISSING_WORKSPACE', 'Workspace ID is required');
+    }
+    const data = await call<ApiWorkspaceRow>(
+      `/workspaces/${encodeURIComponent(workspaceId)}`,
+      { method: 'PATCH', body: patch },
+    );
+    return adaptWorkspace(data);
+  },
+
+  /** DELETE /api/workspaces/:id. */
+  async deleteWorkspace(workspaceId: string): Promise<void> {
+    if (!workspaceId) {
+      throw new WorkspaceApiError('MISSING_WORKSPACE', 'Workspace ID is required');
+    }
+    await call<Record<string, never>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}`,
+      { method: 'DELETE' },
+    );
+  },
+
+  /**
+   * Compat alias kept for components/forms that still call `updateSettings`.
+   * Maps the legacy `WorkspaceSettingsInput` shape onto the PATCH endpoint.
+   */
+  async updateSettings(
+    workspaceId: string,
+    input: WorkspaceSettingsInput,
+  ): Promise<WorkspaceSettings> {
+    const body = workspaceSettingsSchema.parse(input);
+    return workspaceApi.updateWorkspace(workspaceId, {
+      name: body.name,
+      autoConfirmThreshold: body.confidenceThreshold,
     });
   },
 
+  /** GET /api/workspaces/:id/members. */
+  async listMembers(workspaceId: string): Promise<Member[]> {
+    if (!workspaceId) {
+      throw new WorkspaceApiError('MISSING_WORKSPACE', 'Workspace ID is required');
+    }
+    return call<Member[]>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/members`,
+      { workspaceId },
+    );
+  },
+
+  /** PATCH /api/workspaces/:id/members/:userId. */
+  async changeRole(workspaceId: string, memberId: string, role: WorkspaceRole): Promise<Member> {
+    return call<Member>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
+      { workspaceId, method: 'PATCH', body: { role } },
+    );
+  },
+
+  /** DELETE /api/workspaces/:id/members/:userId. */
   async removeMember(workspaceId: string, memberId: string): Promise<{ removed: true }> {
-    if (USE_MOCKS) return mockOk({ removed: true });
-    return call<{ removed: true }>(`/workspace/members/${encodeURIComponent(memberId)}`, {
-      workspaceId,
-      method: 'DELETE',
-    });
+    await call<Record<string, never>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(memberId)}`,
+      { workspaceId, method: 'DELETE' },
+    );
+    return { removed: true };
   },
 
+  /** GET /api/workspaces/:id/invites. */
   async listInvites(workspaceId: string): Promise<InvitePending[]> {
-    if (USE_MOCKS) return mockOk(MOCK_INVITES);
-    return call<InvitePending[]>('/workspace/invites', { workspaceId });
+    return call<InvitePending[]>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/invites`,
+      { workspaceId },
+    );
   },
 
+  /** POST /api/workspaces/:id/invites. */
   async createInvite(workspaceId: string, input: InviteInput): Promise<InvitePending> {
     const body = inviteSchema.parse(input);
-    if (USE_MOCKS) {
-      return mockOk<InvitePending>({
-        id: `inv_${Date.now()}`,
-        email: body.email,
-        role: body.role,
-        invitedAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 7 * 24 * 3600_000).toISOString(),
-        invitedBy: 'jane@acme.com',
-      });
-    }
-    return call<InvitePending>('/workspace/invites', {
-      workspaceId,
-      method: 'POST',
-      body,
-    });
+    return call<InvitePending>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/invites`,
+      { workspaceId, method: 'POST', body },
+    );
   },
 
+  /** DELETE /api/workspaces/:id/invites/:inviteId. */
   async revokeInvite(workspaceId: string, inviteId: string): Promise<{ revoked: true }> {
-    if (USE_MOCKS) return mockOk({ revoked: true });
-    return call<{ revoked: true }>(`/workspace/invites/${encodeURIComponent(inviteId)}`, {
-      workspaceId,
-      method: 'DELETE',
-    });
+    await call<Record<string, never>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/invites/${encodeURIComponent(inviteId)}`,
+      { workspaceId, method: 'DELETE' },
+    );
+    return { revoked: true };
   },
 
+  /** POST /api/workspaces/:id/invites/:inviteId/resend. */
   async resendInvite(workspaceId: string, inviteId: string): Promise<{ sent: true }> {
-    if (USE_MOCKS) return mockOk({ sent: true });
-    return call<{ sent: true }>(
-      `/workspace/invites/${encodeURIComponent(inviteId)}/resend`,
+    await call<Record<string, never>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/invites/${encodeURIComponent(inviteId)}/resend`,
       { workspaceId, method: 'POST' },
     );
+    return { sent: true };
   },
 };

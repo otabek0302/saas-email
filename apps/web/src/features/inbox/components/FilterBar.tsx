@@ -65,59 +65,56 @@ export function FilterBar({
   return (
     <section
       aria-label="Filters"
-      className="rounded-lg border border-border bg-card p-3"
+      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <form onSubmit={handleSupplierSubmit} className="flex flex-col gap-1">
+      {/* Header row: title + result count + clear */}
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-medium text-foreground">Filters</h3>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            {resultCount.toLocaleString()} {resultCount === 1 ? 'record' : 'records'}
+          </span>
+          {hasActive && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onReset}
+              className="h-7 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+              Clear all
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Field grid — 12-col responsive: supplier 4, dates 2+2, confidence 2, status takes its own row when present */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+        <form
+          onSubmit={handleSupplierSubmit}
+          className="space-y-1.5 md:col-span-5 lg:col-span-4"
+        >
           <Label htmlFor="filter-supplier" className="text-xs">
             Supplier
           </Label>
           <div className="relative">
             <Search
-              className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
               id="filter-supplier"
               type="search"
               value={supplierDraft}
-              placeholder="Acme, Shenzhen…"
+              placeholder="Search by supplier name…"
               onChange={(e) => setSupplierDraft(e.target.value)}
-              className="h-9 w-56 pl-8"
+              className="pl-9"
             />
           </div>
         </form>
 
-        {!hideStatusFilter && (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="text-xs text-muted-foreground">Status</legend>
-            <div className="flex flex-wrap gap-2">
-              {STATUS_OPTIONS.map((opt) => {
-                const checked = filters.status?.includes(opt.value) ?? false;
-                return (
-                  <label
-                    key={opt.value}
-                    className={cn(
-                      'inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs',
-                      checked
-                        ? 'border-primary/40 bg-primary/5 text-foreground'
-                        : 'border-border bg-background text-muted-foreground hover:bg-muted',
-                    )}
-                  >
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() => toggleStatus(opt.value)}
-                      aria-label={opt.label}
-                    />
-                    {opt.label}
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
-
-        <div className="flex flex-col gap-1">
+        <div className="space-y-1.5 md:col-span-3 lg:col-span-3">
           <Label htmlFor="filter-date-from" className="text-xs">
             From
           </Label>
@@ -132,11 +129,10 @@ export function FilterBar({
                   : undefined,
               })
             }
-            className="h-9 w-40"
           />
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className="space-y-1.5 md:col-span-3 lg:col-span-3">
           <Label htmlFor="filter-date-to" className="text-xs">
             To
           </Label>
@@ -151,13 +147,12 @@ export function FilterBar({
                   : undefined,
               })
             }
-            className="h-9 w-40"
           />
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className="space-y-1.5 md:col-span-1 lg:col-span-2">
           <Label htmlFor="filter-conf-min" className="text-xs">
-            Confidence min
+            Conf. ≥%
           </Label>
           <Input
             id="filter-conf-min"
@@ -178,28 +173,39 @@ export function FilterBar({
                   : undefined,
               })
             }
-            className="h-9 w-24"
           />
         </div>
-
-        <div className="ml-auto flex items-end gap-2">
-          <span className="text-xs text-muted-foreground">
-            {resultCount.toLocaleString()} records
-          </span>
-          {hasActive && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onReset}
-              className="text-xs"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden />
-              Clear filters
-            </Button>
-          )}
-        </div>
       </div>
+
+      {/* Status row — pill toggles below the field grid */}
+      {!hideStatusFilter && (
+        <fieldset className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+          <legend className="sr-only">Status</legend>
+          <span className="text-xs text-muted-foreground">Status:</span>
+          {STATUS_OPTIONS.map((opt) => {
+            const checked = filters.status?.includes(opt.value) ?? false;
+            return (
+              <label
+                key={opt.value}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors',
+                  checked
+                    ? 'border-primary/40 bg-primary/10 text-foreground'
+                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <Checkbox
+                  checked={checked}
+                  onCheckedChange={() => toggleStatus(opt.value)}
+                  aria-label={opt.label}
+                  className="h-3.5 w-3.5"
+                />
+                {opt.label}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
     </section>
   );
 }

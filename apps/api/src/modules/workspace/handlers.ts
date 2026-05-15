@@ -21,7 +21,7 @@ const inviteSchema = z.object({
 const updateMemberSchema = z.object({ role: z.enum(WORKSPACE_ROLES) });
 
 /**
- * Endpoints (TASK-020/021/022). All return the `{ success, data }` envelope.
+ * Workspace endpoints. All return the `{ success, data }` envelope.
  *
  * Auth + workspace-membership middleware are TODO(TASK-006/021) — handlers
  * read `x-user-id` header as a stand-in until S1 IDENTITY ships JWT guards.
@@ -55,9 +55,24 @@ export class WorkspaceController {
     return { success: true, data };
   }
 
-  // DELETE /api/workspaces/:id removed with Process-C. Workspace deletion
-  // is out-of-spec; if you need to delete a workspace, drop the row from
-  // the DB directly.
+  @Patch('workspaces/:id')
+  async update(
+    @Headers('x-user-id') userId: string,
+    @Param('id') id: string,
+    @Body() body: { name?: string; autoConfirmThreshold?: number },
+  ) {
+    const data = await this.service.updateWorkspace(id, userId, body);
+    return { success: true, data };
+  }
+
+  @Delete('workspaces/:id')
+  async delete(
+    @Headers('x-user-id') userId: string,
+    @Param('id') id: string,
+  ) {
+    await this.service.deleteWorkspace(id, userId);
+    return { success: true, data: {} };
+  }
 
   @Get('workspaces/:id/members')
   async listMembers(@Param('id') id: string) {

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Footer } from '@/features/marketing/components/Footer';
 import { CookieBanner } from '@/features/marketing/components/CookieBanner';
 
@@ -34,7 +35,7 @@ const SECTIONS = [
   {
     heading: 'Billing',
     body:
-      'Plans are billed monthly in EUR via Stripe. The 14-day trial is non-renewing. After the trial, the plan you selected billed unless you cancel. Cancellation is effective at the end of the billing period.',
+      'Plans are billed monthly in EUR via Stripe. The 3-day trial is non-renewing. After the trial, the plan you selected billed unless you cancel. Cancellation is effective at the end of the billing period.',
   },
   {
     heading: 'Service levels',
@@ -63,7 +64,8 @@ const SECTIONS = [
   },
 ];
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const t = await getTranslations('marketing');
   return (
     <>
       <main className="container mx-auto flex max-w-3xl flex-col gap-8 px-4 py-16 lg:px-8">
@@ -71,10 +73,11 @@ export default function TermsPage() {
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             /terms
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">Terms of service</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('terms_title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Last updated: <span className="font-mono">2026-05-12</span>
+            {t('terms_subtitle')}
           </p>
+          {/* TODO(i18n): SECTIONS body copy still English — legal review pending. */}
           <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-xs">
             <p className="font-medium">⚠ Pending legal review.</p>
             <p className="mt-1 text-muted-foreground">

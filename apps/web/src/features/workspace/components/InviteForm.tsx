@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Invite-form (TASK-024).
+ * Invite-form.
  *
  * Fields: email + role + optional message. On success: invalidates the
  * invites query so the pending list on the page updates immediately.

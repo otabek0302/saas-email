@@ -37,13 +37,14 @@ COPY --from=builder /repo/node_modules /repo/node_modules
 COPY --from=builder /repo/apps/api/node_modules /repo/apps/api/node_modules
 COPY --from=builder /repo/packages /repo/packages
 RUN ln -s /repo/apps/api/node_modules ./node_modules
-# migrate.sh — one-shot DB schema sync + raw-SQL trigger application.
-# Invoked by the `migrate` compose service via `command: /app/migrate.sh`.
-COPY infra/scripts/migrate.sh /app/migrate.sh
-RUN chmod +x /app/migrate.sh
+# migrate.sh — DB schema sync + raw-SQL trigger application.
+# Invoked by api-entrypoint.sh on container boot. Idempotent.
+COPY apps/infra/scripts/migrate.sh /app/migrate.sh
+COPY apps/infra/scripts/api-entrypoint.sh /app/api-entrypoint.sh
+RUN chmod +x /app/migrate.sh /app/api-entrypoint.sh
 # Healthcheck — used by compose to gate dependent services.
-HEALTHCHECK --interval=10s --timeout=3s --retries=10 --start-period=10s \
+HEALTHCHECK --interval=10s --timeout=3s --retries=10 --start-period=20s \
   CMD wget -qO- http://127.0.0.1:4000/health >/dev/null || exit 1
 EXPOSE 4000
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "dist/apps/api/src/server.js"]
+CMD ["/app/api-entrypoint.sh"]

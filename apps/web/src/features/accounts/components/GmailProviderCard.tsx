@@ -41,7 +41,7 @@ export function GmailProviderCard({ isConnected = false }: GmailProviderCardProp
  </div>
 
  <Button asChild variant={isConnected ? 'outline' : 'default'} className="w-full">
- <Link href="/settings/integrations/connect?provider=gmail">
+ <Link href="/integrations/connect?provider=gmail">
  {isConnected ? 'Add another Gmail' : 'Connect Gmail'}
  </Link>
  </Button>

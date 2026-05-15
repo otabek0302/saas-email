@@ -1,5 +1,5 @@
 /**
- * Typed auth API client (TASK-013 / TASK-014 / TASK-024).
+ * Typed auth API client.
  *
  * Wraps `fetch` against the NestJS backend (proxied by Caddy at `/api`).
  * All responses follow the canonical envelope:
@@ -14,9 +14,27 @@
 
 import { z } from 'zod';
 import type { ApiResponse } from '@promptlab/types';
+import { getAccessToken } from './token-store';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api';
 const USE_MOCKS = process.env.NEXT_PUBLIC_API_MOCK === '1';
+
+/**
+ * Resolve the API base URL.
+ *
+ *  - If `NEXT_PUBLIC_API_BASE_URL` is set, use it verbatim.
+ *  - Else, when the page is served on :3000 (Next direct, no Caddy), point
+ *    at `http://<hostname>:4000/api` since Next does NOT proxy /api.
+ *  - Else (Caddy on :80 / :443 in front), use the relative `/api` so the
+ *    proxy forwards to the api container.
+ */
+function resolveApiBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (fromEnv) return fromEnv;
+  if (typeof window !== 'undefined' && window.location.port === '3000') {
+    return `${window.location.protocol}//${window.location.hostname}:4000/api`;
+  }
+  return '/api';
+}
 
 // ─── Errors ────────────────────────────────────────────────────────
 
@@ -47,6 +65,8 @@ async function call<T>(path: string, opts: FetchOpts = {}): Promise<T> {
     Accept: 'application/json',
   };
   if (opts.workspaceId) headers['X-Workspace-Id'] = opts.workspaceId;
+  const accessToken = getAccessToken();
+  if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
 
   const init: RequestInit = {
     method: opts.method ?? 'GET',
@@ -56,20 +76,39 @@ async function call<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
   if (opts.signal) init.signal = opts.signal;
 
-  const res = await fetch(`${API_BASE}${path}`, init);
+  const res = await fetch(`${resolveApiBase()}${path}`, init);
 
-  let payload: ApiResponse<T>;
+  // Tolerate three response shapes from the API:
+  //   1. envelope success: { success: true, data: T }
+  //   2. envelope error:   { success: false, error: { code, message, details? } }
+  //   3. flat error:       { code, message, details? }   ← Nest HttpException default
+  //
+  // (3) happens whenever a controller throws `new BadRequestException({ code, message })`
+  // without a global exception filter. The client treats any non-2xx response with a
+  // recognisable error shape as an error, regardless of envelope wrapping.
+  let body: unknown;
   try {
-    payload = (await res.json()) as ApiResponse<T>;
+    body = await res.json();
   } catch {
     throw new ApiClientError('NETWORK_ERROR', `Invalid JSON from server (HTTP ${res.status})`);
   }
 
-  if (!payload.success) {
+  if (!res.ok) {
+    const err =
+      (body as { error?: { code?: string; message?: string; details?: Array<{ field: string; issue: string }> } })?.error ??
+      (body as { code?: string; message?: string; details?: Array<{ field: string; issue: string }> });
+    const code = err?.code ?? `HTTP_${res.status}`;
+    const message = err?.message ?? `Request failed (HTTP ${res.status})`;
+    throw new ApiClientError(code, message, err?.details);
+  }
+
+  const payload = body as ApiResponse<T>;
+  if (!payload?.success) {
+    const err = payload?.error;
     throw new ApiClientError(
-      payload.error.code,
-      payload.error.message,
-      payload.error.details,
+      err?.code ?? 'UNKNOWN_ERROR',
+      err?.message ?? 'Request failed',
+      err?.details,
     );
   }
   return payload.data;
@@ -87,8 +126,8 @@ export const signupSchema = z
       .regex(/[a-z]/, 'Password must contain a lowercase letter')
       .regex(/[0-9]/, 'Password must contain a number'),
     confirmPassword: z.string(),
-    name: z.string().min(2, 'Enter your full name').max(80),
-    workspaceName: z.string().min(2, 'Enter a workspace name').max(80),
+    firstName: z.string().min(1, 'Enter your first name').max(80),
+    lastName: z.string().min(1, 'Enter your last name').max(80),
     acceptTerms: z.literal(true, {
       errorMap: () => ({ message: 'You must accept the Terms of Service' }),
     }),
@@ -138,7 +177,8 @@ export const totpChallengeSchema = z.object({
 export type TotpChallengeInput = z.infer<typeof totpChallengeSchema>;
 
 export const profileSchema = z.object({
-  name: z.string().min(2).max(80),
+  firstName: z.string().min(1).max(80),
+  lastName: z.string().min(1).max(80),
   timezone: z.string().min(1),
   locale: z.string().min(2),
   marketingOptIn: z.boolean(),
@@ -173,7 +213,10 @@ export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;
 export interface SessionUser {
   id: string;
   email: string;
-  name: string;
+  firstName: string;
+  lastName: string;
+  /** Platform role — drives admin UI gating. */
+  role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   timezone: string;
@@ -182,15 +225,29 @@ export interface SessionUser {
   defaultWorkspaceId: string | null;
 }
 
-export interface SigninSuccess {
+export interface SignupResponse {
   user: SessionUser;
-  accessToken: string;
-  workspaces: Array<{ id: string; name: string; role: string }>;
+  tokens: { accessToken: string; refreshToken: string };
+}
+
+export interface SigninSuccess {
+  /** Token pair returned by the API. Stored client-side via token-store. */
+  tokens: { accessToken: string; refreshToken: string };
+  /** Optional snapshot — backend may include the user; otherwise call /auth/me. */
+  user?: SessionUser;
+  /** Optional snapshot — workspaces list. */
+  workspaces?: Array<{ id: string; name: string; role: string }>;
 }
 
 export interface SigninTotpRequired {
-  totpRequired: true;
+  twoFactorRequired: true;
   challengeToken: string;
+}
+
+export interface VerifyEmailResponse {
+  userId: string;
+  /** New token pair so the JWT carries `email_verified: true`. */
+  tokens: { accessToken: string; refreshToken: string };
 }
 
 export interface TotpEnrollResponse {
@@ -208,12 +265,48 @@ export interface InvitePreview {
   status: 'pending' | 'expired' | 'revoked' | 'accepted';
 }
 
+// ─── API boundary mappers ─────────────────────────────────────────
+//
+// The Nest API exposes an `IdentityUser` shape on /api/me which differs
+// from the web's `SessionUser`. We normalize at the client boundary so
+// the rest of the app keeps a single, web-flavored user type.
+
+interface ApiIdentityUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role?: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+  status?: 'active' | 'suspended' | 'deleted';
+  emailVerifiedAt: string | Date | null;
+  language: string;
+  twoFactorEnabled: boolean;
+}
+
+function mapIdentityUserToSession(raw: ApiIdentityUser): SessionUser {
+  return {
+    id: raw.id,
+    email: raw.email,
+    firstName: raw.firstName ?? '',
+    lastName: raw.lastName ?? '',
+    role: raw.role ?? 'USER',
+    emailVerified: raw.emailVerifiedAt !== null && raw.emailVerifiedAt !== undefined,
+    twoFactorEnabled: Boolean(raw.twoFactorEnabled),
+    timezone: 'UTC',
+    locale: raw.language ?? 'en',
+    marketingOptIn: false,
+    defaultWorkspaceId: null,
+  };
+}
+
 // ─── Mock fixtures (NEXT_PUBLIC_API_MOCK=1) ───────────────────────
 
 const MOCK_USER: SessionUser = {
   id: 'usr_mock_1',
-  email: 'demo@promptlab.dev',
-  name: 'Demo User',
+  email: 'user@example.com',
+  firstName: 'Test',
+  lastName: 'User',
+  role: 'USER',
   emailVerified: true,
   twoFactorEnabled: false,
   timezone: 'UTC',
@@ -230,16 +323,26 @@ async function mockOk<T>(data: T, ms = 350): Promise<T> {
 // ─── Public API ───────────────────────────────────────────────────
 
 export const authApi = {
-  async signup(input: SignupInput) {
+  async signup(input: SignupInput): Promise<SignupResponse> {
     const body = signupSchema.parse(input);
-    if (USE_MOCKS) return mockOk({ pendingVerification: true, email: body.email });
-    return call<{ pendingVerification: boolean; email: string }>('/auth/signup', {
+    if (USE_MOCKS) {
+      return mockOk<SignupResponse>({
+        user: {
+          ...MOCK_USER,
+          email: body.email,
+          firstName: body.firstName,
+          lastName: body.lastName,
+        },
+        tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.refresh.token' },
+      });
+    }
+    return call<SignupResponse>('/auth/signup', {
       method: 'POST',
       body: {
         email: body.email,
         password: body.password,
-        name: body.name,
-        workspaceName: body.workspaceName,
+        firstName: body.firstName,
+        lastName: body.lastName,
       },
     });
   },
@@ -249,8 +352,8 @@ export const authApi = {
     if (USE_MOCKS) {
       return mockOk<SigninSuccess>({
         user: MOCK_USER,
-        accessToken: 'mock.jwt.token',
-        workspaces: [{ id: 'ws_mock_1', name: 'Demo Workspace', role: 'workspace_owner' }],
+        tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.refresh.token' },
+        workspaces: [{ id: 'ws_mock_1', name: 'Acme Workspace', role: 'workspace_owner' }],
       });
     }
     return call<SigninSuccess | SigninTotpRequired>('/auth/signin', {
@@ -262,32 +365,42 @@ export const authApi = {
   async forgot(input: ForgotInput) {
     const body = forgotSchema.parse(input);
     if (USE_MOCKS) return mockOk({ sent: true });
-    return call<{ sent: true }>('/auth/forgot-password', { method: 'POST', body });
+    // API returns the canonical envelope with `data: {}` on 202.
+    await call<unknown>('/auth/password/forgot', { method: 'POST', body });
+    return { sent: true as const };
   },
 
   async reset(input: ResetInput) {
     const body = resetSchema.parse(input);
     if (USE_MOCKS) return mockOk({ reset: true });
-    return call<{ reset: true }>('/auth/reset-password', {
+    await call<unknown>('/auth/password/reset', {
       method: 'POST',
-      body: { token: body.token, password: body.password },
+      body: { token: body.token, newPassword: body.password },
     });
+    return { reset: true as const };
   },
 
-  async verifyEmail(token: string) {
-    if (USE_MOCKS) return mockOk({ verified: true, email: MOCK_USER.email });
-    return call<{ verified: boolean; email: string }>('/auth/verify-email', {
+  async verifyEmail(token: string): Promise<VerifyEmailResponse> {
+    if (USE_MOCKS) {
+      return mockOk<VerifyEmailResponse>({
+        userId: 'usr_mock_1',
+        tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.refresh.token' },
+      });
+    }
+    return call<VerifyEmailResponse>('/auth/email/verify', {
       method: 'POST',
       body: { token },
     });
   },
 
-  async resendVerification(email: string) {
+  async resendVerification(_email: string) {
     if (USE_MOCKS) return mockOk({ sent: true });
-    return call<{ sent: true }>('/auth/resend-verification', {
-      method: 'POST',
-      body: { email },
-    });
+    // The API endpoint is authenticated (it reads the JWT to know whose
+    // email to re-verify). The `email` argument is kept for the hook's
+    // type compatibility but the backend ignores it — the token is the
+    // source of truth.
+    await call<unknown>('/auth/email/verify-request', { method: 'POST', body: {} });
+    return { sent: true as const };
   },
 
   async totpChallenge(input: TotpChallengeInput): Promise<SigninSuccess> {
@@ -295,11 +408,11 @@ export const authApi = {
     if (USE_MOCKS) {
       return mockOk<SigninSuccess>({
         user: { ...MOCK_USER, twoFactorEnabled: true },
-        accessToken: 'mock.jwt.token',
-        workspaces: [{ id: 'ws_mock_1', name: 'Demo Workspace', role: 'workspace_owner' }],
+        tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.refresh.token' },
+        workspaces: [{ id: 'ws_mock_1', name: 'Acme Workspace', role: 'workspace_owner' }],
       });
     }
-    return call<SigninSuccess>('/auth/totp/challenge', { method: 'POST', body });
+    return call<SigninSuccess>('/auth/2fa/challenge', { method: 'POST', body });
   },
 
   async totpEnrollStart(): Promise<TotpEnrollResponse> {
@@ -307,7 +420,7 @@ export const authApi = {
       return mockOk({
         secret: 'JBSWY3DPEHPK3PXP',
         otpauthUri:
-          'otpauth://totp/PromptLab:demo@promptlab.dev?secret=JBSWY3DPEHPK3PXP&issuer=PromptLab&algorithm=SHA1&digits=6&period=30',
+          'otpauth://totp/PromptLab:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=PromptLab&algorithm=SHA1&digits=6&period=30',
         backupCodes: [
           'ABCD-1234-EFGH',
           'IJKL-5678-MNOP',
@@ -320,12 +433,12 @@ export const authApi = {
         ],
       });
     }
-    return call<TotpEnrollResponse>('/auth/totp/enroll/start', { method: 'POST' });
+    return call<TotpEnrollResponse>('/auth/2fa/enroll', { method: 'POST' });
   },
 
   async totpEnrollConfirm(code: string) {
     if (USE_MOCKS) return mockOk({ enabled: true });
-    return call<{ enabled: true }>('/auth/totp/enroll/confirm', {
+    return call<{ enabled: true }>('/auth/2fa/verify', {
       method: 'POST',
       body: { code },
     });
@@ -333,7 +446,7 @@ export const authApi = {
 
   async totpDisable(password: string, code: string) {
     if (USE_MOCKS) return mockOk({ disabled: true });
-    return call<{ disabled: true }>('/auth/totp/disable', {
+    return call<{ disabled: true }>('/auth/2fa/disable', {
       method: 'POST',
       body: { password, code },
     });
@@ -354,26 +467,50 @@ export const authApi = {
         ],
       });
     }
-    return call<{ backupCodes: string[] }>('/auth/totp/backup-codes/regenerate', {
+    return call<{ backupCodes: string[] }>('/auth/2fa/backup-codes/regenerate', {
       method: 'POST',
     });
   },
 
   async me(): Promise<SessionUser> {
     if (USE_MOCKS) return mockOk(MOCK_USER);
-    return call<SessionUser>('/auth/me');
+    // API returns IdentityUser shape: { id, email, firstName, lastName, role,
+    // status, emailVerifiedAt: Date|null, language, twoFactorEnabled }.
+    // Normalize at the boundary to the web's SessionUser shape — do NOT
+    // widen the API. TODO(API): pick up `timezone`, `marketingOptIn`,
+    // `defaultWorkspaceId` once those are exposed server-side.
+    const raw = await call<ApiIdentityUser>('/me');
+    return mapIdentityUserToSession(raw);
   },
 
   async updateProfile(input: ProfileInput) {
     const body = profileSchema.parse(input);
     if (USE_MOCKS) return mockOk<SessionUser>({ ...MOCK_USER, ...body });
-    return call<SessionUser>('/auth/me', { method: 'PATCH', body });
+    // PATCH /api/me accepts only { firstName, lastName, language }.
+    // Map locale → language; timezone / marketingOptIn are persisted
+    // client-side only until the server contract widens.
+    // TODO(API): persist timezone + marketingOptIn server-side.
+    const raw = await call<ApiIdentityUser>('/me', {
+      method: 'PATCH',
+      body: {
+        firstName: body.firstName,
+        lastName: body.lastName,
+        language: body.locale,
+      },
+    });
+    const normalized = mapIdentityUserToSession(raw);
+    return {
+      ...normalized,
+      timezone: body.timezone,
+      locale: body.locale,
+      marketingOptIn: body.marketingOptIn,
+    };
   },
 
   async changePassword(input: PasswordChangeInput) {
     const body = passwordChangeSchema.parse(input);
     if (USE_MOCKS) return mockOk({ changed: true });
-    return call<{ changed: true }>('/auth/password', {
+    return call<{ changed: true }>('/auth/password/change', {
       method: 'POST',
       body: { currentPassword: body.currentPassword, newPassword: body.newPassword },
     });
@@ -384,7 +521,7 @@ export const authApi = {
     return call<{ ok: true }>('/auth/signout', { method: 'POST' });
   },
 
-  // ─── Invite (TASK-024) ─────────────────────────────────────────
+  // ─── Invite ────────────────────────────────────────────────────
 
   async getInvite(token: string): Promise<InvitePreview> {
     if (USE_MOCKS) {
@@ -416,19 +553,3 @@ export const authApi = {
   },
 };
 
-// ─── OAuth helpers ────────────────────────────────────────────────
-
-export function googleOAuthUrl(next?: string): string {
-  const params = new URLSearchParams();
-  if (next) params.set('next', next);
-  const qs = params.toString();
-  // Top-level navigation must reach the API directly (Next.js doesn't
-  // proxy /api/* unless Caddy is in front). In dev when the page is
-  // served on :3000, the API lives on :4000. In prod (or via Caddy on
-  // :80/:443) the relative /api path proxies correctly.
-  let base = API_BASE;
-  if (typeof window !== 'undefined' && window.location.port === '3000') {
-    base = `${window.location.protocol}//${window.location.hostname}:4000/api`;
-  }
-  return `${base}/auth/oauth/google${qs ? `?${qs}` : ''}`;
-}

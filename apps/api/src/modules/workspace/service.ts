@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -30,8 +31,8 @@ export interface DeleteWorkspaceInput {
 }
 
 /**
- * S7 WORKSPACE-SERVICE — owner of workspace CRUD (TASK-020),
- * membership (TASK-021), and seat invite orchestration (TASK-022).
+ * S7 WORKSPACE-SERVICE — owns workspace CRUD, membership,
+ * and seat invite orchestration.
  *
  * Listens on `auth.user.signed_up` to auto-create personal workspace.
  */
@@ -42,7 +43,7 @@ export class WorkspaceService {
     private readonly events: EventEmitter2,
   ) {}
 
-  // ─── TASK-020 CRUD ────────────────────────────────────────────
+  // ─── Workspace CRUD ──────────────────────────────────────────
 
   async createWorkspace(input: CreateWorkspaceInput): Promise<Workspace> {
     const slug = await resolveUniqueSlug(input.name, (s) => this.repo.slugAvailable(s));
@@ -74,10 +75,52 @@ export class WorkspaceService {
     return ws;
   }
 
-  // deleteWorkspace removed with Process-C — workspace deletion is
-  // out-of-spec. Re-add if/when product wants a 2FA-gated delete flow.
+  async updateWorkspace(
+    id: string,
+    userId: string,
+    patch: { name?: string; autoConfirmThreshold?: number },
+  ): Promise<Workspace> {
+    const ws = await this.repo.findById(id);
+    if (!ws) throw new NotFoundException('workspace_not_found');
+    if (ws.ownerUserId !== userId) throw new ForbiddenException('forbidden');
 
-  // ─── TASK-021 Membership ──────────────────────────────────────
+    const cleanPatch: { name?: string; autoConfirmThreshold?: number } = {};
+
+    if (patch.name !== undefined) {
+      const trimmed = patch.name.trim();
+      if (trimmed.length === 0 || trimmed.length > 120) {
+        throw new BadRequestException('invalid_name');
+      }
+      cleanPatch.name = trimmed;
+    }
+
+    if (patch.autoConfirmThreshold !== undefined) {
+      const t = patch.autoConfirmThreshold;
+      if (typeof t !== 'number' || Number.isNaN(t) || t < 0 || t > 1) {
+        throw new BadRequestException('invalid_auto_confirm_threshold');
+      }
+      cleanPatch.autoConfirmThreshold = t;
+    }
+
+    return this.repo.update(id, cleanPatch);
+  }
+
+  async deleteWorkspace(id: string, userId: string): Promise<void> {
+    const ws = await this.repo.findById(id);
+    if (!ws) throw new NotFoundException('workspace_not_found');
+    if (ws.ownerUserId !== userId) throw new ForbiddenException('forbidden');
+
+    await this.repo.softDelete(id);
+
+    const payload: WorkspaceDeletedPayload = {
+      workspaceId: id,
+      deletedByUserId: userId,
+      deletedAt: new Date().toISOString(),
+    };
+    this.events.emit(WORKSPACE_EVENTS.DELETED, payload);
+  }
+
+  // ─── Membership ───────────────────────────────────────────────
 
   async listMembers(workspaceId: string): Promise<WorkspaceMember[]> {
     return this.repo.listMembers(workspaceId);
@@ -132,10 +175,9 @@ export class WorkspaceService {
    */
   @OnEvent(EVENT_NAMES.AUTH_USER_SIGNED_UP)
   async onUserSignedUp(payload: { userId: string; email: string }): Promise<void> {
-    const baseName = payload.email.split('@')[0] ?? 'workspace';
     try {
       await this.createWorkspace({
-        name: `${baseName}'s workspace`,
+        name: 'My Workspace',
         ownerUserId: payload.userId,
       });
     } catch {

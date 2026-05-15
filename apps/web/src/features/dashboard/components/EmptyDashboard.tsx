@@ -29,7 +29,7 @@ export function EmptyDashboard() {
         </p>
       </div>
       <Button asChild size="lg">
-        <Link href="/settings/integrations">Connect mailbox</Link>
+        <Link href="/integrations">Connect mailbox</Link>
       </Button>
       <ul className="grid grid-cols-1 gap-3 text-xs text-muted-foreground sm:grid-cols-2">
         <li className="flex items-start gap-2 rounded-md bg-muted/40 p-3 text-left">

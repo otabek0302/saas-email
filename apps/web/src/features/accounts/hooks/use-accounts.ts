@@ -8,14 +8,35 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   connectImap,
   connectOAuth,
+  disconnectAccount,
   getAccount,
   listAccounts,
   listSyncEvents,
   pauseAccount,
   reauthAccount,
   resumeAccount,
+  triggerSync,
 } from '../api/client';
 import type { ImapConnectInput, OAuthConnectInput } from '../types';
+
+/**
+ * Whether an authorize URL is same-origin (mock mode bouncing back to
+ * `/integrations?mock_oauth=...`) or a real external provider
+ * URL like `https://accounts.google.com/...`.
+ */
+function isRelativeAuthorizeUrl(authorizeUrl: string): boolean {
+  return authorizeUrl.startsWith('/');
+}
+
+function redirectToAuthorize(authorizeUrl: string): void {
+  if (typeof window === 'undefined') return;
+  // For external (real OAuth) URLs we MUST do a full navigation. For
+  // same-origin mock URLs the caller is expected to soft-navigate via
+  // the Next router so the in-memory mock store is preserved.
+  if (!isRelativeAuthorizeUrl(authorizeUrl)) {
+    window.location.href = authorizeUrl;
+  }
+}
 
 const ACCOUNTS_KEY = ['accounts'] as const;
 const ACCOUNT_KEY = (id: string) => ['accounts', id] as const;
@@ -49,9 +70,7 @@ export function useConnectOAuth() {
   return useMutation({
     mutationFn: async (input: OAuthConnectInput) => {
       const { authorize_url } = await connectOAuth(input);
-      if (typeof window !== 'undefined') {
-        window.location.href = authorize_url;
-      }
+      redirectToAuthorize(authorize_url);
       return authorize_url;
     },
   });
@@ -93,10 +112,31 @@ export function useReauthAccount() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { authorize_url } = await reauthAccount(id);
-      if (typeof window !== 'undefined') {
-        window.location.href = authorize_url;
-      }
+      redirectToAuthorize(authorize_url);
       return authorize_url;
+    },
+  });
+}
+
+export function useDisconnectAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => disconnectAccount(id),
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: ACCOUNT_KEY(id) });
+      qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
+    },
+  });
+}
+
+export function useTriggerSync() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; periodDays?: 30 | 90 | 180 }) =>
+      triggerSync(input.id, input.periodDays),
+    onSuccess: (_data, { id }) => {
+      qc.invalidateQueries({ queryKey: ACCOUNT_KEY(id) });
+      qc.invalidateQueries({ queryKey: SYNC_EVENTS_KEY(id) });
     },
   });
 }

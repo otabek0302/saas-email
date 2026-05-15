@@ -42,6 +42,16 @@ export class WorkspaceRepository {
     return this.prisma.workspace.create({ data });
   }
 
+  async update(
+    id: string,
+    patch: { name?: string; autoConfirmThreshold?: number },
+  ): Promise<Workspace> {
+    return this.prisma.workspace.update({
+      where: { id },
+      data: patch,
+    });
+  }
+
   async softDelete(id: string): Promise<Workspace> {
     return this.prisma.workspace.update({
       where: { id },

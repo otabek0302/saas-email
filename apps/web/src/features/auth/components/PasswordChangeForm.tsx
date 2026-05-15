@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Change-password form (TASK-014).
+ * Change-password form.
  *
  * Three fields: current, new, confirm. Backend re-verifies the current
  * password and may step-up to 2FA prompt — we surface server errors directly.

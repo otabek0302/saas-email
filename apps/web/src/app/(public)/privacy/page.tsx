@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Footer } from '@/features/marketing/components/Footer';
 import { CookieBanner } from '@/features/marketing/components/CookieBanner';
 
@@ -41,7 +42,7 @@ const SECTIONS = [
   {
     heading: 'Sub-processors',
     body:
-      'AWS (eu-central-1 infra), Anthropic + OpenAI (LLM inference, zero-retention agreements in place), Stripe (billing). Full list at trypromptlab.com/subprocessors.',
+      'AWS (eu-central-1 infra), Google Gemini (LLM inference, zero-retention agreements in place), Stripe (billing). Full list at trypromptlab.com/subprocessors.',
   },
   {
     heading: 'International transfers',
@@ -55,7 +56,8 @@ const SECTIONS = [
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const t = await getTranslations('marketing');
   return (
     <>
       <main className="container mx-auto flex max-w-3xl flex-col gap-8 px-4 py-16 lg:px-8">
@@ -63,10 +65,11 @@ export default function PrivacyPage() {
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             /privacy
           </p>
-          <h1 className="text-3xl font-bold tracking-tight">Privacy policy</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('privacy_title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Last updated: <span className="font-mono">2026-05-12</span>
+            {t('privacy_subtitle')}
           </p>
+          {/* TODO(i18n): SECTIONS body copy still English — legal review pending. */}
           <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-xs">
             <p className="font-medium">⚠ Pending legal review.</p>
             <p className="mt-1 text-muted-foreground">

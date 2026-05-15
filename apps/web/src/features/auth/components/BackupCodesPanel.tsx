@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Backup codes display panel (TASK-014).
+ * Backup codes display panel.
  *
  * SHOWS ONCE. Provides three affordances:
  * - Copy all to clipboard

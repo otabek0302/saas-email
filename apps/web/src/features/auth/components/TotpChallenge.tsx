@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * TOTP / backup-code challenge during sign-in (TASK-014).
+ * TOTP / backup-code challenge during sign-in.
  *
  * Receives `challengeToken` from /signin (stored in URL query). Two modes:
  * - Authenticator app: 6-digit OTP
  * - Backup code: 14-char hyphenated string
- * On success → redirect to `?next=` or `/app`.
+ * On success → redirect to `?next=` or `/dashboard`.
  */
 
 import * as React from 'react';
@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { OtpInput } from './OtpInput';
 import { useTotpChallenge } from '@/features/auth/hooks/use-auth';
+import { setTokens } from '@/features/auth/api/token-store';
 
 interface Props {
  challengeToken: string | null;
@@ -59,8 +60,11 @@ export function TotpChallenge({ challengeToken, next }: Props) {
  return;
  }
  try {
- await challenge.mutateAsync({ challengeToken: challengeToken as string, code: submission });
- router.push(next && next.startsWith('/') ? next : '/app');
+ const result = await challenge.mutateAsync({ challengeToken: challengeToken as string, code: submission });
+ if (result.tokens) {
+ setTokens(result.tokens);
+ }
+ router.push(next && next.startsWith('/') ? next : '/dashboard');
  } catch (e2) {
  setSubmitError(e2 instanceof Error ? e2.message : 'Verification failed');
  }

@@ -5,6 +5,7 @@ import { IdentityService } from './service.js';
 import { TotpService } from './totp.service.js';
 import { KmsAdapter } from './kms.adapter.js';
 import { IDENTITY_PORT, localIdentityAdapter } from './adapters/local.js';
+import { NotificationModule } from '../notification/notification.module.js';
 
 /**
  * S1 IDENTITY-SERVICE — NestJS module.
@@ -15,6 +16,7 @@ import { IDENTITY_PORT, localIdentityAdapter } from './adapters/local.js';
  *     should depend on the IdentityPort interface, not the class.
  */
 @Module({
+  imports: [NotificationModule],
   controllers: [AuthController, MeController],
   providers: [
     IdentityRepository,

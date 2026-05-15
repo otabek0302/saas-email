@@ -1,26 +1,29 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import Stripe from 'stripe';
 
 /**
  * Stripe API adapter.
  *
- * For the SaaS skeleton we keep network calls behind a thin adapter so
- * the service layer can be unit-tested deterministically. The webhook
- * signature verifier is a real (constant-time) HMAC-SHA256 check
- * against `STRIPE_WEBHOOK_SECRET` — matching the algorithm used by
+ * Behavior depends on whether `STRIPE_SECRET_KEY` is configured:
+ *
+ *  - **Set** (e.g. `sk_test_...` or `sk_live_...`): outbound calls hit
+ *    the real Stripe API. In test mode, the returned checkout URL
+ *    renders the Stripe-hosted card form where devs can enter
+ *    `4242 4242 4242 4242` etc.
+ *  - **Unset**: returns deterministic stubs so the rest of the app
+ *    stays usable offline / without credentials. The stub successUrl
+ *    short-circuits through `/billing/return?status=success&stub=1`.
+ *
+ * The webhook signature verifier always uses the local HMAC
+ * implementation against `STRIPE_WEBHOOK_SECRET`, matching
  * `stripe.webhooks.constructEvent`.
- *
- * Outbound API calls (customers / checkout / portal / subscription
- * update / cancel) are intentionally kept as deterministic stubs:
- * wiring the real Stripe SDK requires production credentials and
- * lives behind feature-flag rollout. The shape returned matches the
- * real SDK so the service layer + tests need no changes when the SDK
- * gets injected.
- *
- * External dependency: `stripe` npm package + STRIPE_SECRET_KEY env
- * var for real outbound calls (network egress). The webhook verifier
- * here is fully functional.
  */
+
+// Must match a version the installed @types accepts. Bump when the SDK
+// is upgraded; the SDK exports the literal as `Stripe.LatestApiVersion`
+// but TS rejects passing a const-folded import as the literal arg.
+const STRIPE_API_VERSION = '2026-04-22.dahlia' as const;
 
 export interface StripeCustomer {
   id: string;
@@ -51,12 +54,48 @@ export interface StripeWebhookEvent {
 @Injectable()
 export class StripeAdapter {
   private readonly logger = new Logger(StripeAdapter.name);
+  // The `stripe` SDK exports `Stripe` as BOTH a class and a namespace
+  // (declaration merging for nested types). TS resolves `Stripe` to the
+  // namespace in a type position, so we use the constructor-instance
+  // type to refer to the class instance.
+  private readonly client: InstanceType<typeof Stripe> | null;
+
+  constructor() {
+    const key = process.env['STRIPE_SECRET_KEY'];
+    if (key && key.trim().length > 0) {
+      this.client = new Stripe(key, { apiVersion: STRIPE_API_VERSION });
+      this.logger.log(
+        `Stripe adapter LIVE (${key.startsWith('sk_test_') ? 'test mode' : 'live mode'})`,
+      );
+    } else {
+      this.client = null;
+      this.logger.warn(
+        'STRIPE_SECRET_KEY not set — adapter is in stub mode. ' +
+          'Set sk_test_... in apps/api/.env to enable the real Stripe test checkout form.',
+      );
+    }
+  }
+
+  /**
+   * Resolve the priceId for a plan. Honors env-provided IDs so prod can
+   * override defaults; falls back to stubbed names that exist on no
+   * Stripe account (only acceptable in stub mode).
+   */
+  private resolvePriceId(priceLookup: string): string {
+    const fromEnv = process.env[priceLookup];
+    if (fromEnv && fromEnv.trim().length > 0) return fromEnv.trim();
+    return priceLookup.toLowerCase();
+  }
 
   async createCustomer(email: string, workspaceId: string): Promise<StripeCustomer> {
-    // External dependency: real Stripe.customers.create requires
-    // STRIPE_SECRET_KEY. Deterministic stub keeps integration tests
-    // hermetic and downstream service layer fully testable.
-    this.logger.debug(`createCustomer email=${email} workspace=${workspaceId}`);
+    if (this.client) {
+      const customer = await this.client.customers.create({
+        email,
+        metadata: { workspaceId },
+      });
+      return { id: customer.id, email: customer.email ?? email };
+    }
+    this.logger.debug(`createCustomer (stub) email=${email} workspace=${workspaceId}`);
     return { id: `cus_stub_${workspaceId.slice(0, 8)}`, email };
   }
 
@@ -67,17 +106,38 @@ export class StripeAdapter {
     successUrl: string;
     cancelUrl: string;
   }): Promise<StripeCheckoutSession> {
-    // External dependency: Stripe.checkout.sessions.create
-    this.logger.debug(`createCheckoutSession customer=${params.customerId}`);
+    if (this.client) {
+      const session = await this.client.checkout.sessions.create({
+        mode: 'subscription',
+        customer: params.customerId,
+        line_items: [
+          { price: this.resolvePriceId(params.priceId), quantity: params.quantity },
+        ],
+        success_url: `${params.successUrl}${params.successUrl.includes('?') ? '&' : '?'}session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: params.cancelUrl,
+        allow_promotion_codes: true,
+      });
+      if (!session.url) {
+        throw new Error('Stripe returned a session with no hosted-checkout URL');
+      }
+      return { id: session.id, url: session.url };
+    }
+    this.logger.debug(`createCheckoutSession (stub) customer=${params.customerId}`);
     return {
       id: `cs_stub_${Date.now()}`,
-      url: `${params.successUrl}?stub=1`,
+      url: `${params.successUrl}${params.successUrl.includes('?') ? '&' : '?'}stub=1`,
     };
   }
 
   async createPortalSession(customerId: string, returnUrl: string): Promise<StripePortalSession> {
-    // External dependency: Stripe.billingPortal.sessions.create
-    this.logger.debug(`createPortalSession customer=${customerId}`);
+    if (this.client) {
+      const session = await this.client.billingPortal.sessions.create({
+        customer: customerId,
+        return_url: returnUrl,
+      });
+      return { url: session.url };
+    }
+    this.logger.debug(`createPortalSession (stub) customer=${customerId}`);
     return { url: `${returnUrl}?portal-stub=1` };
   }
 
@@ -85,14 +145,29 @@ export class StripeAdapter {
     subscriptionId: string,
     quantity: number,
   ): Promise<StripeSubscriptionUpdate> {
-    // External dependency: Stripe.subscriptions.update({ quantity })
-    this.logger.debug(`updateSubscriptionQuantity sub=${subscriptionId} qty=${quantity}`);
+    if (this.client) {
+      // Stripe API moved per-item quantity to `items[].quantity` — fetch
+      // the first item id from the live subscription and update it.
+      const live = await this.client.subscriptions.retrieve(subscriptionId);
+      const item = live.items.data[0];
+      if (!item) {
+        throw new Error(`Subscription ${subscriptionId} has no items to update`);
+      }
+      const sub = await this.client.subscriptions.update(subscriptionId, {
+        items: [{ id: item.id, quantity }],
+      });
+      return { id: sub.id, quantity, status: sub.status };
+    }
+    this.logger.debug(`updateSubscriptionQuantity (stub) sub=${subscriptionId} qty=${quantity}`);
     return { id: subscriptionId, quantity, status: 'active' };
   }
 
   async cancelSubscription(subscriptionId: string): Promise<{ id: string; status: string }> {
-    // External dependency: Stripe.subscriptions.cancel
-    this.logger.debug(`cancelSubscription sub=${subscriptionId}`);
+    if (this.client) {
+      const sub = await this.client.subscriptions.cancel(subscriptionId);
+      return { id: sub.id, status: sub.status };
+    }
+    this.logger.debug(`cancelSubscription (stub) sub=${subscriptionId}`);
     return { id: subscriptionId, status: 'canceled' };
   }
 

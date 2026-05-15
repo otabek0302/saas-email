@@ -67,6 +67,10 @@ export class PaymentService {
 
   // ─── Checkout / Portal (TASK-030) ─────────────────────────────
 
+  private appUrl(): string {
+    return process.env['APP_URL'] || 'http://localhost:3000';
+  }
+
   async createCheckout(input: CheckoutInput): Promise<{ url: string }> {
     let sub = await this.repo.findByWorkspaceId(input.workspaceId);
     if (!sub) {
@@ -80,13 +84,17 @@ export class PaymentService {
       });
     }
 
-    const priceId = input.plan === 'pro' ? 'price_pro_stub' : 'price_enterprise_per_seat_stub';
+    // Env-var lookup keys that the adapter will resolve to real Stripe
+    // price IDs (e.g. `price_1Nx...`). When unset, the adapter is in stub
+    // mode and the value is irrelevant.
+    const priceId = input.plan === 'pro' ? 'STRIPE_PRICE_PRO' : 'STRIPE_PRICE_ENTERPRISE';
+    const appUrl = this.appUrl();
     const session = await this.stripe.createCheckoutSession({
       customerId: sub.stripeCustomerId,
       priceId,
       quantity: input.seatCount,
-      successUrl: 'https://promptlab.example/billing/success',
-      cancelUrl: 'https://promptlab.example/billing',
+      successUrl: `${appUrl}/billing/return?status=success`,
+      cancelUrl: `${appUrl}/billing/return?status=cancel`,
     });
     return { url: session.url };
   }
@@ -96,7 +104,7 @@ export class PaymentService {
     if (!sub) throw new NotFoundException('no_subscription');
     const portal = await this.stripe.createPortalSession(
       sub.stripeCustomerId,
-      'https://promptlab.example/billing',
+      `${this.appUrl()}/billing`,
     );
     return { url: portal.url };
   }

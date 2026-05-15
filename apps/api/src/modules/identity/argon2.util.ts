@@ -72,7 +72,9 @@ export async function hashPassword(plain: string): Promise<string> {
 }
 
 export async function verifyPassword(plain: string, stored: string): Promise<boolean> {
-  if (!stored || typeof stored !== 'string') return false;
+  // Explicit guard: OAuth-only users have passwordHash === ''.
+  // An empty hash must NEVER pass verification regardless of what `plain` contains.
+  if (!stored || typeof stored !== 'string' || stored.length === 0) return false;
   if (stored.startsWith('argon2id$')) {
     const argon2 = await loadArgon2();
     if (!argon2) return false;

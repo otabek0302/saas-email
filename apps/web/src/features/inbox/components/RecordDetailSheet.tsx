@@ -225,11 +225,11 @@ function RecordDetailBody({ record, onPatch, saving }: RecordDetailBodyProps) {
         <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Attachments
         </h3>
-        {record.attachments.length === 0 ? (
+        {(record.attachments ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">No attachments.</p>
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border">
-            {record.attachments.map((att) => (
+            {(record.attachments ?? []).map((att) => (
               <li
                 key={att.url}
                 className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
@@ -267,7 +267,7 @@ function RecordDetailBody({ record, onPatch, saving }: RecordDetailBodyProps) {
           Per-field confidence
         </h3>
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {Object.entries(record.confidence).map(([field, score]) => (
+          {Object.entries(record.confidence ?? {}).map(([field, score]) => (
             <li
               key={field}
               className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-1.5 text-xs"

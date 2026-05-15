@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Seat-count progress widget for Members + Invite pages (TASK-023 / TASK-024).
+ * Seat-count progress widget for Members + Invite pages.
  *
  * Visualizes `used / limit` with a progress bar. Warns when ≥ 90% used so
  * admins notice before invites start failing. Pluralization is inline —

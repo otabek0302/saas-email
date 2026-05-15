@@ -102,4 +102,52 @@ export class IdentityRepository {
       data: { usedAt: new Date() },
     });
   }
+
+  // ─── plan status (for JWT plan_status claim) ────────────────────
+  /**
+   * Resolve the user's effective plan-status for the JWT `plan_status`
+   * claim, used by the web middleware to gate `/trial-expired` lockdown.
+   *
+   * Logic:
+   *   1. Find the user's primary (oldest-joined) active workspace.
+   *   2. Read its Subscription row.
+   *   3. Map (status, plan, trialEndsAt) → PlanStatus literal.
+   *
+   * Defensive-by-design: returns 'free' on any error or missing row.
+   * Callers in `issueTokens` wrap this in their own try/catch as well so
+   * a slow DB never blocks token issuance.
+   *
+   * Cross-module read (workspaces + subscriptions) is acceptable here
+   * because the JWT-issue path is auth's responsibility and avoiding an
+   * extra service hop keeps signin latency low. The mapping logic is
+   * inlined rather than depending on the payment module to keep the
+   * identity module decoupled.
+   */
+  async findPlanStatusForUser(
+    userId: string,
+  ): Promise<'trialing' | 'active' | 'expired' | 'free'> {
+    const member = await this.prisma.workspaceMember.findFirst({
+      where: { userId, removedAt: null },
+      orderBy: { joinedAt: 'asc' },
+      select: { workspaceId: true },
+    });
+    if (!member) return 'free';
+
+    const sub = await this.prisma.subscription.findUnique({
+      where: { workspaceId: member.workspaceId },
+      select: { plan: true, status: true, trialEndsAt: true },
+    });
+    if (!sub) return 'free';
+
+    // Trial-expired regardless of `status` if the wall-clock has passed.
+    // Belt-and-braces: the sweepExpiredTrials cron may not have run yet.
+    if (sub.plan === 'trial' && sub.trialEndsAt && sub.trialEndsAt.getTime() <= Date.now()) {
+      return 'expired';
+    }
+    if (sub.status === 'trialing') return 'trialing';
+    if (sub.status === 'active') return 'active';
+    // canceled/past_due/incomplete all fall through to free — middleware
+    // does not lock these out since the user explicitly downgraded.
+    return 'free';
+  }
 }

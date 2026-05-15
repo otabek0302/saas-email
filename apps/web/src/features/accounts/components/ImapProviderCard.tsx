@@ -40,7 +40,7 @@ export function ImapProviderCard({ isConnected = false }: ImapProviderCardProps)
  </div>
 
  <Button asChild variant={isConnected ? 'outline' : 'default'} className="w-full">
- <Link href="/settings/integrations/connect?provider=imap">
+ <Link href="/integrations/connect?provider=imap">
  {isConnected ? 'Add another IMAP' : 'Connect IMAP'}
  </Link>
  </Button>

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Forgot-password request form (TASK-013).
+ * Forgot-password request form.
  *
  * Submits the email; on success, render a success state asking the user to
  * check their inbox. Never reveal whether the account exists — keep the
@@ -9,8 +9,9 @@
  */
 
 import * as React from 'react';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { FormField } from './FormField';
 import { forgotSchema, type ForgotInput } from '@/features/auth/api/client';
@@ -18,8 +19,10 @@ import { useForgotPassword } from '@/features/auth/hooks/use-auth';
 import { zodResolver } from './zod-resolver';
 
 export function ForgotForm() {
+  const router = useRouter();
   const forgot = useForgotPassword();
-  const [sent, setSent] = React.useState<string | null>(null);
+  const t = useTranslations('auth');
+  const tErrors = useTranslations('errors');
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
   const {
@@ -36,35 +39,12 @@ export function ForgotForm() {
     setSubmitError(null);
     try {
       await forgot.mutateAsync(values);
-      setSent(values.email);
+      router.push(
+        `/sent-success?email=${encodeURIComponent(values.email)}&reason=reset`,
+      );
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Unable to send reset link');
+      setSubmitError(e instanceof Error ? e.message : tErrors('generic'));
     }
-  }
-
-  if (sent) {
-    return (
-      <div
-        role="status"
-        className="flex flex-col gap-4 rounded-md border border-success/30 bg-success/5 p-4"
-      >
-        <p className="text-sm font-medium text-foreground">
-          If an account exists for <span className="font-mono">{sent}</span>, we just sent
-          a password-reset link. Check your inbox.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          The link expires in 60 minutes. Check spam if it's not in your inbox.
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button asChild variant="outline">
-            <Link href="/sign-in">Back to sign in</Link>
-          </Button>
-          <Button variant="ghost" onClick={() => setSent(null)}>
-            Use a different email
-          </Button>
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -76,12 +56,12 @@ export function ForgotForm() {
     >
       <FormField
         id="forgot-email"
-        label="Email"
+        label={t('email_label')}
         type="email"
         autoComplete="email"
         inputMode="email"
         required
-        hint="We'll email you a one-time link to set a new password."
+        hint={t('forgot_hint')}
         {...register('email')}
         error={errors.email?.message}
       />
@@ -95,7 +75,7 @@ export function ForgotForm() {
         </p>
       ) : null}
       <Button type="submit" size="lg" disabled={isSubmitting || forgot.isPending}>
-        {isSubmitting || forgot.isPending ? 'Sending…' : 'Send reset link'}
+        {isSubmitting || forgot.isPending ? t('sending') : t('send_reset_link')}
       </Button>
     </form>
   );

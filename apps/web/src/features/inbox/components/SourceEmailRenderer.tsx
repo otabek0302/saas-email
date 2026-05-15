@@ -43,11 +43,11 @@ export function SourceEmailRenderer({ email }: SourceEmailRendererProps) {
       <header className="space-y-1 border-b border-border pb-3 text-xs">
         <dl className="grid grid-cols-[5rem_1fr] gap-x-2 gap-y-1 text-muted-foreground">
           <dt>From</dt>
-          <dd className="text-foreground">{email.from}</dd>
+          <dd className="text-foreground">{email.from || '—'}</dd>
           <dt>To</dt>
-          <dd className="text-foreground">{email.to.join(', ')}</dd>
+          <dd className="text-foreground">{(email.to ?? []).join(', ') || '—'}</dd>
           <dt>Subject</dt>
-          <dd className="font-medium text-foreground">{email.subject}</dd>
+          <dd className="font-medium text-foreground">{email.subject || '(no subject)'}</dd>
         </dl>
       </header>
       {safeHtml ? (

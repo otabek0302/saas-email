@@ -53,7 +53,7 @@ export type BackfillWindow = (typeof BACKFILL_WINDOWS)[number];
 export const RECORD_STATUSES = ['needs-review', 'confirmed', 'rejected'] as const;
 export type RecordStatus = (typeof RECORD_STATUSES)[number];
 
-export const LLM_PROVIDERS = ['openai-gpt4o-mini', 'claude-haiku-4-5'] as const;
+export const LLM_PROVIDERS = ['gemini_flash'] as const;
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
 export const EXPORT_FORMATS = ['csv', 'xlsx', 'json', 'zip'] as const;

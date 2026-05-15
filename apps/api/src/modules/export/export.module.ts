@@ -4,11 +4,15 @@ import { ExportRepository } from './repository.js';
 import { ExportService } from './service.js';
 import { CsvWriter } from './writers/csv.writer.js';
 import { XlsxWriter } from './writers/xlsx.writer.js';
+import { JsonWriter } from './writers/json.writer.js';
+import { ZipWriter } from './writers/zip.writer.js';
 import { CloudinaryUploader } from './cloudinary.uploader.js';
 import { ExportProcessor } from './export.processor.js';
 import { ExpiryCron } from './expiry.cron.js';
 import { EXPORT_PORT, localExportAdapter } from './adapters/local.js';
 import { DataModule } from '../data/data.module.js';
+import { PaymentModule } from '../payment/payment.module.js';
+import { WorkspaceModule } from '../workspace/workspace.module.js';
 
 /**
  * S12 EXPORT-SERVICE — NestJS module.
@@ -27,12 +31,14 @@ import { DataModule } from '../data/data.module.js';
  *     @nestjs/schedule yet (TASK-100, TASK-102).
  */
 @Module({
-  imports: [DataModule],
+  imports: [DataModule, PaymentModule, WorkspaceModule],
   controllers: [ExportController],
   providers: [
     ExportRepository,
     CsvWriter,
     XlsxWriter,
+    JsonWriter,
+    ZipWriter,
     CloudinaryUploader,
     ExportProcessor,
     ExpiryCron,

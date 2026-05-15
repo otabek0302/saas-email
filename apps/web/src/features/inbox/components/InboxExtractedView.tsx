@@ -34,11 +34,25 @@ export function InboxExtractedView({
   const {
     records,
     total,
+    page,
+    limit,
     filters,
     isLoading,
     setFilters,
     resetFilters,
   } = useExtractedRecords({ restrictToConfirmed });
+
+  const totalPages = Math.max(1, Math.ceil(total / Math.max(1, limit)));
+  const goToPage = useCallback(
+    (next: number) => {
+      const clamped = Math.min(Math.max(1, next), totalPages);
+      setFilters({ page: clamped });
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [setFilters, totalPages],
+  );
 
   const { flashIds, clearFlash, lastReceivedId } = useLiveRecords();
   const { selectedId, open: openPanel, close: closePanel } = useSidePanel();
@@ -107,15 +121,15 @@ export function InboxExtractedView({
   }, [isLoading, records, filters, resetFilters]);
 
   return (
-    <main className="container mx-auto flex flex-col gap-4 px-4 py-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
+    <div className="flex w-full flex-col gap-5 px-6 py-6 lg:px-10">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Extracted records
           </h1>
           <p className="text-sm text-muted-foreground">
-            Every supplier email parsed into the 14 procurement fields. Review,
-            confirm and export.
+            Every supplier email parsed into 14 procurement fields. Review,
+            confirm, and export.
           </p>
         </div>
       </header>
@@ -141,16 +155,63 @@ export function InboxExtractedView({
       />
 
       {view ?? (
-        <ExtractedTable
-          records={records}
-          selectedIds={selectedIds}
-          flashIds={flashIds}
-          isLoading={isLoading}
-          onToggleSelect={toggleSelect}
-          onToggleSelectAll={toggleSelectAll}
-          onOpenRow={openPanel}
-          onClearFlash={clearFlash}
-        />
+        <>
+          <ExtractedTable
+            records={records}
+            selectedIds={selectedIds}
+            flashIds={flashIds}
+            isLoading={isLoading}
+            onToggleSelect={toggleSelect}
+            onToggleSelectAll={toggleSelectAll}
+            onOpenRow={openPanel}
+            onClearFlash={clearFlash}
+          />
+          {total > limit ? (
+            <nav
+              aria-label="Records pagination"
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm text-muted-foreground"
+            >
+              <span>
+                Showing{' '}
+                <span className="font-medium text-foreground">
+                  {(page - 1) * limit + 1}
+                </span>
+                –
+                <span className="font-medium text-foreground">
+                  {Math.min(page * limit, total)}
+                </span>{' '}
+                of{' '}
+                <span className="font-medium text-foreground">
+                  {total.toLocaleString()}
+                </span>{' '}
+                records
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page <= 1}
+                  aria-label="Previous page"
+                >
+                  ← Previous
+                </button>
+                <span className="font-mono text-xs">
+                  Page {page} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page >= totalPages}
+                  aria-label="Next page"
+                >
+                  Next →
+                </button>
+              </div>
+            </nav>
+          ) : null}
+        </>
       )}
 
       <RecordDetailSheet recordId={selectedId} onClose={closePanel} />
@@ -158,6 +219,6 @@ export function InboxExtractedView({
         lastReceivedId={lastReceivedId}
         onJumpToTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       />
-    </main>
+    </div>
   );
 }

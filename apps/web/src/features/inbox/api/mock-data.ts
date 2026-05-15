@@ -139,7 +139,7 @@ function buildRecord(i: number): ExtractedRecord {
     },
     created_at: dateReceived.toISOString(),
     updated_at: dateReceived.toISOString(),
-    llm_provider: i % 2 === 0 ? 'openai-gpt4o-mini' : 'claude-haiku-4-5',
+    llm_provider: 'gemini-flash',
   };
 }
 
@@ -147,10 +147,17 @@ function clamp(n: number): number {
   return Math.max(0, Math.min(1, Number(n.toFixed(2))));
 }
 
-const MOCK_TOTAL = 87;
-const ALL_RECORDS: ExtractedRecord[] = Array.from({ length: MOCK_TOTAL }, (_, i) =>
-  buildRecord(i),
-);
+// Inbox starts EMPTY for new accounts. The previous 87-record fixture
+// looked like real data leaking into every brand-new workspace. The mock
+// pool stays available as a function for E2E suites that explicitly want
+// fixtures (call `buildSampleRecords(n)`), but normal app traffic gets
+// an empty list until a real mailbox is connected and sync produces rows.
+const ALL_RECORDS: ExtractedRecord[] = [];
+
+/** Build a fresh batch of N fixture records — only used by E2E + storybooks. */
+export function buildSampleRecords(n: number): ExtractedRecord[] {
+  return Array.from({ length: n }, (_, i) => buildRecord(i));
+}
 
 export async function buildMockRecords(
   filters: ExtractedFilters,

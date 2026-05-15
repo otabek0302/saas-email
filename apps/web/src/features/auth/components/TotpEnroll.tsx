@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * TOTP enrollment wizard (TASK-014).
+ * TOTP enrollment wizard.
  *
  * Three steps:
  *   1. Start         → fetch secret + otpauth URI; show QR code + manual secret

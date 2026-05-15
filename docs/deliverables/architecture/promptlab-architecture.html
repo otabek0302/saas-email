@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Architecture — PromptLab</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5pt; line-height: 1.55; color: #1F2937; background: #fff; }
+h1 { font-size: 22pt; font-weight: 700; color: #6D28D9;
+  margin: 24px 0 14px 0; padding-bottom: 8px; border-bottom: 3px solid #6D28D9;
+  page-break-after: avoid; page-break-before: always; }
+h1:first-of-type { page-break-before: auto; }
+h2 { font-size: 15pt; font-weight: 700; color: #5B21B6;
+  margin: 22px 0 10px 0; page-break-after: avoid; }
+h3 { font-size: 12pt; font-weight: 700; color: #1F2937;
+  margin: 16px 0 8px 0; page-break-after: avoid; }
+p { margin: 6px 0; }
+p.note { font-style: italic; color: #6B7280; font-size: 10pt; margin: 6px 0 12px 0; }
+p.lbl { font-weight: 700; color: #5B21B6; font-size: 10.5pt;
+  margin: 12px 0 4px 0; text-transform: uppercase; letter-spacing: 0.4px; }
+ul, ol { margin: 6px 0 12px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+ol.toc { list-style: none; padding: 0; margin: 16px 0; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 10px 14px; margin: 8px 0;
+  background: #F9FAFB; border-left: 4px solid #6D28D9;
+  font-size: 11.5pt; font-weight: 500; }
+ol.toc li::before { content: counter(toc) ". "; font-weight: 700; color: #6D28D9; }
+strong { font-weight: 700; color: #1F2937; }
+code { font-family: 'Courier New', Consolas, monospace; font-size: 9.5pt;
+  background: #F3F4F6; padding: 1px 5px; border-radius: 3px; color: #5B21B6; }
+.ph { display: inline-block; padding: 1px 6px; background: #F59E0B22;
+  border: 1px dashed #F59E0B; color: #5B21B6; font-weight: 600;
+  font-size: 9.5pt; border-radius: 3px; font-family: 'Courier New', monospace; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px 0;
+  font-size: 9.5pt; page-break-inside: auto; }
+thead { display: table-header-group; }
+tbody tr { page-break-inside: avoid; }
+th { background: #6D28D9; color: #fff; font-weight: 700;
+  text-align: left; padding: 8px 10px; border: 1px solid #6D28D9; font-size: 9.5pt; }
+td { padding: 7px 10px; border: 1px solid #D1D5DB; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #F9FAFB; }
+.callout { background: #F9FAFB; border-left: 4px solid #6D28D9;
+  padding: 14px 18px; margin: 12px 0 18px 0; border-radius: 0 4px 4px 0; page-break-inside: avoid; }
+.callout-title { font-weight: 700; color: #5B21B6;
+  font-size: 11pt; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+.mermaid-host { border: 1px solid #6D28D933; background: #fff;
+  padding: 18px; margin: 14px 0; border-radius: 6px;
+  page-break-inside: avoid; overflow-x: auto; text-align: center; }
+.mermaid-host .mermaid { display: inline-block; min-width: 100%; }
+.mermaid-host svg { max-width: 100%; height: auto; }
+@media print {
+  .mermaid-host { border-color: #D1D5DB; }
+  .mermaid-host svg { max-width: 100% !important; }
+}
+section.cover { height: 100vh; width: 100%;
+  background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  page-break-after: always; }
+.cover-inner { text-align: center; padding: 60px; }
+.cover-brand { font-size: 56pt; font-weight: 800; letter-spacing: -1.5px;
+  margin-bottom: 8px; color: #fff; }
+.cover-sub { font-size: 22pt; font-weight: 300; margin-bottom: 18px; color: #F59E0B; }
+.cover-meta { font-size: 11pt; font-weight: 400; margin-top: 28px; color: rgba(255,255,255,0.65); }
+.toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; }
+.toolbar button { background: #6D28D9; color: #fff; border: none;
+  padding: 12px 28px; border-radius: 999px; font-weight: 600; cursor: pointer;
+  font-family: inherit; font-size: 11pt;
+  box-shadow: 0 8px 20px rgba(109,40,217,0.35); transition: background 0.2s; }
+.toolbar button:hover { background: #5B21B6; }
+@media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-brand">SYSTEM ARCHITECTURE</div>
+    <div class="cover-sub">PromptLab</div>
+    <div class="cover-meta">Draft v1.1 &middot; 2026-05-11 &middot; Source: promptlab-sow.html v1.1</div>
+  </div>
+</section>
+
+<h1>Table of Contents</h1>
+<ol class="toc">
+  <li>Architecture Overview</li>
+  <li>Service Inventory</li>
+  <li>Layered Architecture</li>
+  <li>Data Flow (incl. AI extraction)</li>
+  <li>Module Boundaries &amp; Contracts</li>
+  <li>Cross-Cutting Concerns</li>
+  <li>Architecture &mdash; Visual Diagram</li>
+</ol>
+
+<h1>1. Architecture Overview</h1>
+<p>PromptLab ships as a <strong>hybrid modular monolith</strong>: a single backend deploy (<code>apps/api/</code>) plus a single frontend deploy (<code>apps/web/</code>), backed by one Postgres instance. Each service lives as a module under <code>apps/api/src/modules/&lt;svc&gt;/</code> with its own <code>port.ts</code> interface, dedicated tables (no cross-module FKs), and Kafka-shaped event names emitted via an in-process EventEmitter. The AI extraction service (S10) and sync service (S9) are the most extraction-likely modules &mdash; both are heavy async workloads that may need to scale independently of the request path once LLM throughput and mailbox volume warrant it.</p>
+
+<table>
+  <tbody>
+    <tr><td><strong>Architecture style</strong></td><td>Hybrid &mdash; modular monolith with extraction-ready boundaries</td></tr>
+    <tr><td><strong>Pattern</strong></td><td>NestJS modular monolith on Fastify; Prisma; BullMQ workers in same container via PM2.</td></tr>
+    <tr><td><strong>Principles</strong></td><td>Clean Architecture + DDD-lite + Ports&amp;Adapters at module boundaries. Workspace tenancy as a first-class context. Read-only mailbox contract.</td></tr>
+    <tr><td><strong>Communication</strong></td><td>REST + JSON externally. Sync calls between modules through <code>port.ts</code>. Async fan-out via in-process events with Kafka-shaped names.</td></tr>
+    <tr><td><strong>Services</strong></td><td>13 modules: 6 universal (S1-S6; S3 deferred) + 7 project (S7-S13)</td></tr>
+    <tr><td><strong>Deploy</strong></td><td>Single VPS Docker Compose: caddy + web + api + postgres + redis + wal-g</td></tr>
+    <tr><td><strong>Migration path</strong></td><td>First extraction candidates: <strong>S10 EXTRACTION-AI</strong> (LLM workload scale + cost isolation) and <strong>S9 SYNC</strong> (mailbox throughput)</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <div class="callout-title">Key architectural decisions</div>
+  <ul>
+    <li><strong>Hybrid over monolith</strong> — S10 LLM workload has different scaling, cost, and latency characteristics than the request path; isolating it via a port today makes Phase-2 extraction mechanical.</li>
+    <li><strong>Workspace tenancy throughout</strong> — every domain table carries <code>workspace_id</code>; all queries and authz checks scope to workspace. Enables per-seat Enterprise billing.</li>
+    <li><strong>Postgres + Redis + KMS split</strong> — Postgres = durable source of truth with modular ownership; Redis = ephemeral cache + BullMQ; KMS = token vault for OAuth refresh + IMAP creds + 2FA secrets + email bodies.</li>
+    <li><strong>JSON-schema-enforced LLM output</strong> — S10 forces structured output at the API call level (OpenAI <code>response_format</code> / Anthropic <code>tool_use</code>) and rejects malformed responses.</li>
+    <li><strong>Per-field confidence + auto-confirm threshold</strong> — confidence is first-class; auto-confirm is a workspace setting (default 0.90) that flips high-confidence rows to confirmed without human review.</li>
+    <li><strong>Read-only mailbox contract</strong> — Gmail readonly scope + Graph Mail.Read only. Wrappers expose only read methods. Integration tests assert no write methods are called.</li>
+  </ul>
+</div>
+
+<h1>2. Service Inventory</h1>
+<table>
+  <thead><tr><th>#</th><th>Service</th><th>Type</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>S1</td><td>IDENTITY-SERVICE</td><td>Universal</td><td>Signup, signin, sessions, 2FA, Google OAuth (signin), RBAC</td></tr>
+    <tr><td>S2</td><td>NOTIFICATION-SERVICE</td><td>Universal</td><td>Transactional email; in-app notifications</td></tr>
+    <tr><td>S3</td><td>MESSAGES-SERVICE</td><td>Universal (deferred)</td><td>Not used at MVP</td></tr>
+    <tr><td>S4</td><td>AUDIT-SERVICE</td><td>Universal</td><td>Immutable append-only audit log</td></tr>
+    <tr><td>S5</td><td>ANALYTICS-SERVICE</td><td>Universal</td><td>Custom in-house SUPER_ADMIN analytics</td></tr>
+    <tr><td>S6</td><td>PAYMENT-SERVICE</td><td>Universal</td><td>Stripe Checkout; 3/7-day trial state machine; per-seat Enterprise subs</td></tr>
+    <tr><td>S7</td><td>WORKSPACE-SERVICE</td><td>Project</td><td>Workspaces + memberships + seat invites + roles</td></tr>
+    <tr><td>S8</td><td>CONNECTOR-SERVICE</td><td>Project</td><td>Gmail + Microsoft 365 Graph + IMAP; token vault; consents</td></tr>
+    <tr><td>S9</td><td>SYNC-SERVICE</td><td>Project</td><td>Backfill (30/90/180) + incremental; rate-limit handling</td></tr>
+    <tr><td>S10</td><td>EXTRACTION-AI-SERVICE</td><td>Project</td><td>LLM extraction; confidence; auto-confirm; re-parse; cost tracking</td></tr>
+    <tr><td>S11</td><td>DATA-SERVICE</td><td>Project</td><td>Extracted records; FTS; side panel; status workflow; bulk actions</td></tr>
+    <tr><td>S12</td><td>EXPORT-SERVICE</td><td>Project</td><td>CSV/XLSX; signed URLs; 24h expiry</td></tr>
+    <tr><td>S13</td><td>ADMIN-SERVICE</td><td>Project</td><td>Admin panel; feature flags; billing ops</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <div class="callout-title">Public-facing surface map</div>
+  <p>Production host: <code>trypromptlab.com</code>. Subdomain plan:</p>
+  <ul>
+    <li><code>https://trypromptlab.com</code> — marketing (apex + www)</li>
+    <li><code>https://app.trypromptlab.com</code> — product UI (workspace-scoped routes incl. <code>/inbox/extracted</code>, <code>/billing</code>, Settings)</li>
+    <li><code>https://api.trypromptlab.com</code> — REST + WS / SSE</li>
+    <li><code>https://admin.trypromptlab.com</code> — internal admin panel</li>
+  </ul>
+  <p><strong>Two worker-spec-named routes</strong> live inside the product app: <code>/billing</code> (the Claude.ai-style plans page) and <code>/inbox/extracted</code> (the AI-parsed-records table).</p>
+</div>
+
+<h1>3. Layered Architecture</h1>
+<table>
+  <thead><tr><th>Layer</th><th>Owns</th><th>Must NOT do</th></tr></thead>
+  <tbody>
+    <tr><td>Presentation (apps/web)</td><td>Pages, components, hooks</td><td>Direct DB access; business rules; static UI data passed as page props</td></tr>
+    <tr><td>Transport (apps/api/src/routes + handlers)</td><td>HTTP routing, validation, auth gate, response envelope</td><td>Business logic; cross-module internal imports</td></tr>
+    <tr><td>Service / Domain</td><td>Business logic, state transitions, event emission</td><td>HTTP concerns; raw SQL; imports of other modules' service/repo</td></tr>
+    <tr><td>Port / Contract (packages/ports)</td><td>Extraction interfaces (TS only)</td><td>Implementation; Prisma types</td></tr>
+    <tr><td>Repository / Data</td><td>Prisma calls, queries, migrations</td><td>Business decisions; cross-module JOINs</td></tr>
+    <tr><td>Integration / Adapter</td><td>External services (Stripe, Gmail, Graph, IMAP, OpenAI, KMS, Cloudinary, Resend)</td><td>Domain logic; persistence; calling provider write methods on mailboxes</td></tr>
+  </tbody>
+</table>
+
+<h1>4. Data Flow</h1>
+
+<p class="lbl">F2 (AI extraction) write flow — the core of the product</p>
+<ol>
+  <li>S9 incremental sync detects new email via Gmail History / Graph delta / IMAP UID-since</li>
+  <li>S9 writes <code>raw_emails</code> row (body KMS-encrypted, attachments → Cloudinary references)</li>
+  <li>S9 emits <code>raw_email.received</code> event</li>
+  <li>S10 listener enqueues a BullMQ <code>ai-parse</code> job</li>
+  <li>S10 worker pulls job; calls LLM (OpenAI gpt-4o-mini) with JSON-schema enforced output (worker §4 schema)</li>
+  <li>S10 persists <code>extraction_runs</code> row with cost_cents + latency_ms</li>
+  <li>S10 calls <code>DataPort.writeExtractedRecord(...)</code> through port → S11 writes <code>extracted_records</code> with fields + per-field confidence</li>
+  <li>S11 evaluates auto-confirm threshold (workspace setting, default 0.90):
+    <ul>
+      <li>If all per-field confidence ≥ threshold → <code>status=confirmed</code></li>
+      <li>Else → <code>status=needs-review</code></li>
+    </ul>
+  </li>
+  <li>S11 emits <code>extraction.record.created</code> + (if needs-review) <code>extraction.record.needs_review</code></li>
+  <li>WS push to active workspace sessions → live toast on <code>/inbox/extracted</code></li>
+  <li>S4 listener writes audit entry</li>
+  <li>S5 listener increments LLM cost counter for workspace</li>
+</ol>
+
+<p class="lbl">F1 (mailbox connect) write flow with trial extension</p>
+<ol>
+  <li><code>POST /api/accounts/gmail/connect</code> begins OAuth</li>
+  <li>OAuth callback → S8 persists <code>email_accounts</code> + KMS-encrypts refresh token + writes <code>provider_consents</code></li>
+  <li>S8 emits <code>account.connected</code></li>
+  <li>S6 listener: if workspace status=trialing and trial_extension_used=false → extend trial 3 → 7 days, mark trial_extension_used=true, emit <code>subscription.trial.extended</code></li>
+  <li>S9 listener: enqueue backfill job within the chosen 30/90/180-day window</li>
+  <li>S4 + S5 listeners record the connect</li>
+</ol>
+
+<h1>5. Module Boundaries &amp; Contracts</h1>
+<table>
+  <thead><tr><th>From</th><th>To</th><th>Mechanism</th><th>Contract</th></tr></thead>
+  <tbody>
+    <tr><td>S1 Identity</td><td>S7 Workspace</td><td>event</td><td><code>auth.user.signed_up</code> → S7 auto-creates personal workspace</td></tr>
+    <tr><td>S1 Identity</td><td>S6 Payment</td><td>event</td><td><code>auth.email.verified</code> → S6 starts trial</td></tr>
+    <tr><td>S7 Workspace</td><td>S6 Payment</td><td>event</td><td><code>workspace.seat.added/removed</code> → S6 updates Stripe quantity (Enterprise)</td></tr>
+    <tr><td>S8 Connector</td><td>S9 Sync</td><td>event</td><td><code>account.connected</code> → S9 enqueues backfill</td></tr>
+    <tr><td>S8 Connector</td><td>S6 Payment</td><td>event</td><td><code>account.connected</code> → S6 checks trial extension eligibility</td></tr>
+    <tr><td>S9 Sync</td><td>S10 Extraction</td><td>event</td><td><code>raw_email.received</code> → S10 enqueues AI parse</td></tr>
+    <tr><td>S10 Extraction</td><td>S11 Data</td><td>port (sync)</td><td><code>DataPort.writeExtractedRecord(fields, confidence)</code></td></tr>
+    <tr><td>S11 Data</td><td>S4 Audit</td><td>event</td><td><code>extraction.record.confirmed</code> etc.</td></tr>
+    <tr><td>S11 Data</td><td>WS push</td><td>event</td><td><code>extraction.record.needs_review</code> → live toast</td></tr>
+    <tr><td>S12 Export</td><td>S11 Data</td><td>port</td><td><code>DataPort.streamRecords(filter)</code></td></tr>
+    <tr><td>S12 Export</td><td>S2 Notification</td><td>event</td><td><code>export.ready</code> → email with signed URL</td></tr>
+    <tr><td>S6 Payment</td><td>S5 Analytics</td><td>event</td><td>All subscription lifecycle events</td></tr>
+    <tr><td>S13 Admin</td><td>S5 Analytics</td><td>port</td><td><code>AnalyticsPort.getMRRSnapshot()</code></td></tr>
+    <tr><td>Any</td><td>S4 Audit</td><td>event (universal sink)</td><td>S4 subscribes to all <code>*.created</code>/<code>*.confirmed</code>/<code>*.deleted</code></td></tr>
+  </tbody>
+</table>
+
+<h1>6. Cross-Cutting Concerns</h1>
+<table>
+  <tbody>
+    <tr><td><strong>Workspace context</strong></td><td>Every authenticated request carries <code>X-Workspace-Id</code> header. Middleware resolves the user's membership + role for that workspace; rejects if not a member.</td></tr>
+    <tr><td><strong>Logging</strong></td><td>Pino JSON; correlation ID + workspace_id in every log line</td></tr>
+    <tr><td><strong>Tracing</strong></td><td>OpenTelemetry-ready; LLM calls get their own span with token counts</td></tr>
+    <tr><td><strong>Metrics</strong></td><td>Custom S5 dashboards (MRR, trial conversion split 3d vs 7d, LLM cost per workspace, auto-confirm rate)</td></tr>
+    <tr><td><strong>Authentication</strong></td><td>JWT RS256 access (15 min) + opaque refresh (30d) with rotation</td></tr>
+    <tr><td><strong>Authorization</strong></td><td>Workspace-scoped RBAC at route decorator level. Workspace roles: OWNER &gt; ADMIN &gt; REVIEWER &gt; MEMBER. Platform roles for /admin routes.</td></tr>
+    <tr><td><strong>Rate limiting</strong></td><td>Per-IP + per-workspace token bucket via Redis</td></tr>
+    <tr><td><strong>Encryption</strong></td><td>TLS 1.3; KMS envelope on OAuth tokens, IMAP creds, 2FA secrets, email body text+html</td></tr>
+    <tr><td><strong>LLM error handling</strong></td><td>JSON-schema validation on response; retry once on schema mismatch; mark <code>extraction_runs.status=failed</code> on persistent failure; skip row, don't block downstream rows</td></tr>
+    <tr><td><strong>Realtime</strong></td><td>SSE for sync progress; WebSocket for notifications + live record arrival on <code>/inbox/extracted</code></td></tr>
+    <tr><td><strong>Read-only mailbox contract</strong></td><td>Provider wrappers expose only read methods; integration tests assert by mock no write methods are ever called</td></tr>
+  </tbody>
+</table>
+
+<h1>7. Architecture — Visual Diagram</h1>
+<p class="note">Hybrid topology: Cloudflare → Caddy on VPS → web/api containers → Postgres + Redis (on-VPS) + KMS + Cloudinary + LLM provider + Stripe + mailbox providers. S3 Messages and Kafka/gateway are dashed (deferred / future).</p>
+
+<div class="mermaid-host">
+  <div class="mermaid">
+flowchart TB
+  subgraph Client["CLIENT"]
+    user["&nbsp;User browser&nbsp;"]
+  end
+
+  subgraph Edge["EDGE"]
+    cf["&nbsp;Cloudflare CDN+WAF+DNS&nbsp;"]
+  end
+
+  subgraph API["API GATEWAY (Caddy on VPS)"]
+    caddy["&nbsp;Caddy · TLS + reverse proxy&nbsp;"]
+  end
+
+  subgraph Domain["DOMAIN · NestJS Modular Monolith"]
+    direction TB
+    subgraph Universal["Universal · S1-S6"]
+      direction LR
+      S1["&nbsp;S1 Identity&nbsp;"]
+      S2["&nbsp;S2 Notification&nbsp;"]
+      S3["&nbsp;S3 Messages (deferred)&nbsp;"]
+      S4["&nbsp;S4 Audit&nbsp;"]
+      S5["&nbsp;S5 Analytics&nbsp;"]
+      S6["&nbsp;S6 Payment&nbsp;"]
+    end
+    subgraph Project["Project · S7-S13"]
+      direction LR
+      S7["&nbsp;S7 Workspace&nbsp;"]
+      S8["&nbsp;S8 Connector&nbsp;"]
+      S9["&nbsp;S9 Sync&nbsp;"]
+      S10["&nbsp;S10 Extraction-AI&nbsp;"]
+      S11["&nbsp;S11 Data&nbsp;"]
+      S12["&nbsp;S12 Export&nbsp;"]
+      S13["&nbsp;S13 Admin&nbsp;"]
+    end
+    subgraph Data["DATA"]
+      direction LR
+      pg[("&nbsp;Postgres 16&nbsp;")]
+      redis[("&nbsp;Redis 7&nbsp;")]
+      kms[("&nbsp;AWS KMS&nbsp;")]
+    end
+    subgraph External["EXTERNAL"]
+      direction LR
+      stripe(["&nbsp;Stripe&nbsp;"])
+      gmail(["&nbsp;Gmail API&nbsp;"])
+      msgraph(["&nbsp;Microsoft Graph&nbsp;"])
+      imap(["&nbsp;IMAP&nbsp;"])
+      openai(["&nbsp;OpenAI gpt-4o-mini&nbsp;"])
+      resend(["&nbsp;Resend&nbsp;"])
+      cloud(["&nbsp;Cloudinary&nbsp;"])
+      sentry(["&nbsp;Sentry&nbsp;"])
+    end
+    kafka(["&nbsp;Kafka — future&nbsp;"]):::future
+  end
+
+  user --> cf
+  cf --> caddy
+  caddy --> S1
+  caddy --> S2
+  caddy --> S4
+  caddy --> S5
+  caddy --> S6
+  caddy --> S7
+  caddy --> S8
+  caddy --> S9
+  caddy --> S10
+  caddy --> S11
+  caddy --> S12
+  caddy --> S13
+  S1 --> pg
+  S1 --> redis
+  S4 --> pg
+  S5 --> pg
+  S6 --> pg
+  S7 --> pg
+  S8 --> pg
+  S8 --> kms
+  S9 --> pg
+  S9 --> redis
+  S10 --> pg
+  S10 --> redis
+  S11 --> pg
+  S12 --> pg
+  S12 --> cloud
+  S13 --> pg
+  S6 --> stripe
+  S8 --> gmail
+  S8 --> msgraph
+  S8 --> imap
+  S10 --> openai
+  S2 --> resend
+  S11 --> sentry
+
+  S8 -. "account.connected" .-> S9
+  S8 -. "account.connected" .-> S6
+  S9 -. "raw_email.received" .-> S10
+  S10 -. "extraction.run.completed" .-> S11
+  S11 -. "record.needs_review" .-> S2
+  S11 -. "record.confirmed" .-> S4
+  S12 -. "export.ready" .-> S2
+  S6 -. "subscription.trial.extended" .-> S2
+  S6 -. "subscription.trial.expired" .-> S5
+
+  classDef client fill:#DBEAFE,stroke:#6D28D9,color:#4C1D95,font-weight:600
+  classDef edge fill:#FEF3C7,stroke:#F59E0B,color:#92400E,font-weight:600
+  classDef apiL fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D,font-weight:600
+  classDef universalL fill:#fff,stroke:#6D28D9,color:#5B21B6,font-weight:600
+  classDef projectL fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95,font-weight:700,stroke-width:2px
+  classDef dataL fill:#F3F4F6,stroke:#6B7280,color:#1F2937,font-weight:600
+  classDef externalL fill:#FCE7F3,stroke:#DB2777,color:#831843,font-weight:600
+  classDef future fill:#F9FAFB,stroke:#9CA3AF,color:#6B7280,stroke-dasharray:6 4
+  classDef deferred fill:#F9FAFB,stroke:#9CA3AF,color:#6B7280,stroke-dasharray:4 4
+
+  class user client
+  class cf edge
+  class caddy apiL
+  class S1,S2,S4,S5,S6 universalL
+  class S3 deferred
+  class S7,S8,S9,S10,S11,S12,S13 projectL
+  class pg,redis,kms dataL
+  class stripe,gmail,msgraph,imap,openai,resend,cloud,sentry externalL
+
+  %% Event edges (last 9 are dashed): 0-based indices 37-45
+  linkStyle 37,38,39,40,41,42,43,44,45 stroke:#F59E0B,stroke-width:1.5px,stroke-dasharray:6 4
+  </div>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EDE9FE',
+      primaryTextColor: '#5B21B6',
+      primaryBorderColor: '#6D28D9',
+      lineColor: '#6D28D9',
+      fontFamily: 'Inter, -apple-system, Segoe UI, Arial, sans-serif',
+      fontSize: '13px'
+    }
+  });
+</script>
+
+</body>
+</html>

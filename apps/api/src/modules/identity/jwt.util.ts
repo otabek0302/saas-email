@@ -24,10 +24,28 @@ import {
   type KeyObject,
 } from 'node:crypto';
 
+/**
+ * Plan status surfaced into the JWT so middleware can enforce the
+ * trial-expiry lockdown without hitting the API on every navigation.
+ *
+ *   trialing → trial active, full feature surface
+ *   active   → paid subscription in good standing
+ *   expired  → trial ended, lockdown gate redirects to /trial-expired
+ *   free     → on the perpetual Free tier (or unknown/defensive default)
+ */
+export type PlanStatus = 'trialing' | 'active' | 'expired' | 'free';
+
 export interface AccessTokenClaims {
   sub: string;
   email: string;
   role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+  email_verified: boolean;
+  /**
+   * Workspace-derived subscription status. Middleware reads this to gate
+   * the dashboard surface on trial expiry. Defaults to 'free' when the
+   * workspace/subscription lookup fails so we fail safe.
+   */
+  plan_status: PlanStatus;
   iat: number;
   exp: number;
   jti: string;
@@ -68,6 +86,24 @@ export function signAccessToken(
   payload: Omit<AccessTokenClaims, 'iat' | 'exp' | 'jti'>,
   cfg: JwtConfig,
 ): string {
+  // email_verified must be explicitly provided — default-false prevents accidental gate bypass.
+  if (typeof payload.email_verified !== 'boolean') {
+    throw new Error('signAccessToken: email_verified claim is required and must be a boolean');
+  }
+  // plan_status: must be one of the four PlanStatus literals. Reject unknown
+  // values rather than silently defaulting — a missing claim is a wiring bug
+  // we want to surface in dev, not a degraded-mode prod outage.
+  const validPlanStatus: ReadonlySet<PlanStatus> = new Set([
+    'trialing',
+    'active',
+    'expired',
+    'free',
+  ]);
+  if (!validPlanStatus.has(payload.plan_status)) {
+    throw new Error(
+      `signAccessToken: plan_status claim must be one of trialing|active|expired|free (got ${String(payload.plan_status)})`,
+    );
+  }
   const sel = selectAlgorithm(cfg);
   if (!sel.canSign) {
     throw new Error('JWT signing not configured (need JWT_PRIVATE_KEY or JWT_SECRET)');
@@ -122,6 +158,83 @@ export function verifyAccessToken(token: string, cfg: JwtConfig): AccessTokenCla
   const claims = JSON.parse(b64urlDecode(encPayload).toString('utf8')) as AccessTokenClaims;
   const now = Math.floor(Date.now() / 1000);
   if (claims.exp <= now) throw new Error('Token expired');
+  return claims;
+}
+
+/**
+ * 2FA challenge token — short-lived (5min) signed JWT that proves the user
+ * passed the password step. The /auth/2fa/challenge endpoint accepts this
+ * token + the TOTP code and issues real session tokens.
+ *
+ * Separating "passed password" from "passed TOTP" prevents leaking userId
+ * to the client during the brief 2FA window. The challenge token is
+ * single-purpose: only `/auth/2fa/challenge` accepts it.
+ */
+export interface ChallengeTokenClaims {
+  sub: string; // userId
+  purpose: 'totp_challenge';
+  iat: number;
+  exp: number;
+}
+
+const CHALLENGE_TTL_SECONDS = 5 * 60;
+
+export function signChallengeToken(userId: string, cfg: JwtConfig): string {
+  const sel = selectAlgorithm(cfg);
+  if (!sel.canSign) {
+    throw new Error('JWT signing not configured (need JWT_PRIVATE_KEY or JWT_SECRET)');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const claims: ChallengeTokenClaims = {
+    sub: userId,
+    purpose: 'totp_challenge',
+    iat: now,
+    exp: now + CHALLENGE_TTL_SECONDS,
+  };
+  const header = { alg: sel.alg, typ: 'JWT' };
+  const encHeader = b64url(JSON.stringify(header));
+  const encPayload = b64url(JSON.stringify(claims));
+  const signingInput = `${encHeader}.${encPayload}`;
+  let signature: Buffer;
+  if (sel.alg === 'RS256') {
+    const signer = createSign('RSA-SHA256');
+    signer.update(signingInput);
+    signature = signer.sign(cfg.privateKey as string);
+  } else {
+    const hmac = createHmac('sha256', cfg.secret as string);
+    hmac.update(signingInput);
+    signature = hmac.digest();
+  }
+  return `${signingInput}.${b64url(signature)}`;
+}
+
+export function verifyChallengeToken(token: string, cfg: JwtConfig): ChallengeTokenClaims {
+  if (typeof token !== 'string' || token.split('.').length !== 3) {
+    throw new Error('Malformed challenge token');
+  }
+  const sel = selectAlgorithm(cfg);
+  if (!sel.canVerify) {
+    throw new Error('JWT verification not configured');
+  }
+  const [encHeader, encPayload, encSig] = token.split('.') as [string, string, string];
+  const signingInput = `${encHeader}.${encPayload}`;
+  const signature = b64urlDecode(encSig);
+  let valid = false;
+  if (sel.alg === 'RS256') {
+    const verifier = createVerify('RSA-SHA256');
+    verifier.update(signingInput);
+    valid = verifier.verify(cfg.publicKey as string, signature);
+  } else {
+    const hmac = createHmac('sha256', cfg.secret as string);
+    hmac.update(signingInput);
+    const expected = hmac.digest();
+    valid = signature.length === expected.length && timingSafeEqual(signature, expected);
+  }
+  if (!valid) throw new Error('Invalid challenge token signature');
+  const claims = JSON.parse(b64urlDecode(encPayload).toString('utf8')) as ChallengeTokenClaims;
+  if (claims.purpose !== 'totp_challenge') throw new Error('Wrong token purpose');
+  const now = Math.floor(Date.now() / 1000);
+  if (claims.exp <= now) throw new Error('Challenge token expired');
   return claims;
 }
 

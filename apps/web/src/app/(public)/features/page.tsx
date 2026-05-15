@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Hero } from '@/features/marketing/components/Hero';
 import { ValueProps } from '@/features/marketing/components/ValueProps';
 import { FeatureGrid } from '@/features/marketing/components/FeatureGrid';
@@ -62,7 +63,8 @@ const FAQ_JSONLD = {
   ],
 };
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const t = await getTranslations('marketing');
   return (
     <>
       <script
@@ -74,11 +76,12 @@ export default function FeaturesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSONLD) }}
       />
       <Hero
-        tagline="Every supplier email, structured in seconds."
-        subhead="Sign in with your existing mailbox. PromptLab streams new messages, extracts typed fields with confidence scoring, and routes the uncertain ones to a reviewer."
-        primaryCtaLabel="Start free trial"
-        secondaryCtaLabel="See pricing"
+        tagline={t('features_title')}
+        subhead={t('features_subtitle')}
+        primaryCtaLabel={t('cta_primary')}
+        secondaryCtaLabel={t('cta_secondary')}
       />
+      {/* TODO(i18n): deep body copy in ValueProps / FeatureGrid still English. */}
       <ValueProps />
       <FeatureGrid />
       <SocialProof />

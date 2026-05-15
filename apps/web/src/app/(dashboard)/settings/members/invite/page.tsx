@@ -40,14 +40,14 @@ function Inner() {
       ) : (
         <div className="flex flex-col gap-6">
           <SeatCountWidget
-            used={wsQuery.data.seatUsed}
-            limit={wsQuery.data.seatLimit}
+            used={wsQuery.data.seatUsed ?? 0}
+            limit={wsQuery.data.seatLimit ?? 0}
             plan={wsQuery.data.plan}
           />
           <InviteForm
             workspaceId={session.workspaceId}
-            seatUsed={wsQuery.data.seatUsed}
-            seatLimit={wsQuery.data.seatLimit}
+            seatUsed={wsQuery.data.seatUsed ?? 0}
+            seatLimit={wsQuery.data.seatLimit ?? 0}
             consumesSeat={wsQuery.data.plan === 'enterprise'}
             onSent={() => {
               // Navigate back to members list after a brief delay so the

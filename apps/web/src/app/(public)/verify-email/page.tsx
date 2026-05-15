@@ -9,11 +9,12 @@ export const metadata: Metadata = {
 };
 
 interface PageProps {
-  searchParams: Promise<{ token?: string; email?: string }>;
+  searchParams: Promise<{ token?: string; email?: string; pending?: string }>;
 }
 
 export default async function VerifyEmailPage({ searchParams }: PageProps) {
-  const { token, email } = await searchParams;
+  const { token, email, pending } = await searchParams;
+  const isPending = pending === '1';
   return (
     <AuthPageProviders>
       <AuthShell
@@ -21,7 +22,9 @@ export default async function VerifyEmailPage({ searchParams }: PageProps) {
         subtitle={
           token
             ? 'Hold tight — this only takes a second.'
-            : 'You need to verify your email before signing in.'
+            : isPending
+              ? 'We just sent a verification link. Open it to continue setup.'
+              : 'You need to verify your email before signing in.'
         }
       >
         <VerifyEmailLanding token={token ?? null} email={email ?? null} />

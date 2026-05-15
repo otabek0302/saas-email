@@ -7,6 +7,7 @@ import { MicrosoftGraphAdapter } from './adapters/microsoft-graph.adapter.js';
 import { ImapAdapter } from './adapters/imap.adapter.js';
 import { KmsAdapter } from './kms.adapter.js';
 import { CONNECTOR_PORT, localConnectorAdapter } from './adapters/local.js';
+import { WorkspaceModule } from '../workspace/workspace.module.js';
 
 /**
  * S8 CONNECTOR-SERVICE — NestJS module.
@@ -15,8 +16,13 @@ import { CONNECTOR_PORT, localConnectorAdapter } from './adapters/local.js';
  *   - ConnectorService: bound directly (within-module use)
  *   - CONNECTOR_PORT: bound via local adapter for sibling modules
  *     (S9 SYNC, S11 DATA, S13 ADMIN) that depend on the ConnectorPort.
+ *
+ * Imports WorkspaceModule so the `/api/accounts` controller can resolve
+ * WORKSPACE_PORT and enforce membership-or-ownership before returning
+ * workspace-scoped data.
  */
 @Module({
+  imports: [WorkspaceModule],
   controllers: [AccountsController],
   providers: [
     ConnectorRepository,
@@ -31,6 +37,6 @@ import { CONNECTOR_PORT, localConnectorAdapter } from './adapters/local.js';
       inject: [ConnectorService],
     },
   ],
-  exports: [ConnectorService, ConnectorRepository, CONNECTOR_PORT],
+  exports: [ConnectorService, ConnectorRepository, CONNECTOR_PORT, GmailAdapter, MicrosoftGraphAdapter, ImapAdapter],
 })
 export class ConnectorModule {}

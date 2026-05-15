@@ -42,7 +42,7 @@ export function Microsoft365ProviderCard({
  </div>
 
  <Button asChild variant={isConnected ? 'outline' : 'default'} className="w-full">
- <Link href="/settings/integrations/connect?provider=microsoft365">
+ <Link href="/integrations/connect?provider=microsoft365">
  {isConnected ? 'Add another Microsoft 365' : 'Connect Microsoft 365'}
  </Link>
  </Button>

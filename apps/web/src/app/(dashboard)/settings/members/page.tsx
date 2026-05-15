@@ -117,8 +117,8 @@ function Inner() {
       <div className="flex flex-col gap-6">
         {wsQuery.data ? (
           <SeatCountWidget
-            used={wsQuery.data.seatUsed}
-            limit={wsQuery.data.seatLimit}
+            used={wsQuery.data.seatUsed ?? 0}
+            limit={wsQuery.data.seatLimit ?? 0}
             plan={wsQuery.data.plan}
           />
         ) : null}

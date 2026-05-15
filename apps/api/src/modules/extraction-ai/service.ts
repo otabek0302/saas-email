@@ -147,7 +147,16 @@ export class ExtractionService implements ExtractionPort {
 
   async runRule(input: RunRuleInput): Promise<{ enqueued: number }> {
     // TODO(TASK-081): expand `input.rawEmailIds` → cap check per id → enqueue.
-    this.logger.log(`runRule stub: rule=${input.ruleId}`);
+    //
+    // Auto-parse-on-sync (the SYNC_EVENTS.COMPLETED fanout) is owned by
+    // AiParseProcessor.onSyncCompleted — separate concern from this
+    // user-defined extraction-rules path. When TASK-081 lands here:
+    //   1. expand `rawEmailIds` (or query via SyncPort.listForRule()).
+    //   2. for each, await this.costCap.assertWithinCap({...}).
+    //   3. await this.repo.createRun({...status:'queued'}).
+    //   4. await this.aiParseQueue.add('parse', { rawEmailId, workspaceId, runId }).
+    // Return `{ enqueued: queued.length }` once that's wired.
+    this.logger.log(`runRule stub (TASK-081): rule=${input.ruleId}`);
     return { enqueued: 0 };
   }
 
@@ -173,7 +182,7 @@ export class ExtractionService implements ExtractionPort {
       id: row.id,
       workspaceId: row.workspaceId,
       rawEmailId: row.rawEmailId,
-      provider: row.provider,
+      provider: row.provider as ExtractionRunSnapshot['provider'],
       status: this.statusFromPrisma(row.status),
       costCents: row.costCents,
       tokensIn: row.tokensIn,

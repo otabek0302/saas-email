@@ -133,8 +133,6 @@ enum AiParseStatus {
 
 enum LlmProvider {
   gemini_flash
-  openai_gpt4o_mini
-  claude_haiku_4_5
 }
 
 enum ExtractionRunStatus {
@@ -187,6 +185,8 @@ model User {
   id                 String       @id @default(uuid()) @db.Uuid
   email              String       @unique @db.Citext
   passwordHash       String?      @map("password_hash")
+  firstName          String       @default("") @map("first_name") @db.VarChar(80)
+  lastName           String       @default("") @map("last_name") @db.VarChar(80)
   emailVerifiedAt    DateTime?    @map("email_verified_at") @db.Timestamptz
   role               PlatformRole @default(USER)
   status             UserStatus   @default(active)
@@ -353,7 +353,7 @@ model Workspace {
   plan                  Plan     @default(trial)
   /// Auto-confirm threshold for AI parsing (0.00–1.00; default 0.90)
   autoConfirmThreshold  Decimal  @default(0.90) @map("auto_confirm_threshold") @db.Decimal(3, 2)
-  llmProvider           LlmProvider @default(openai_gpt4o_mini) @map("llm_provider")
+  llmProvider           LlmProvider @default(gemini_flash) @map("llm_provider")
   createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz
   deletedAt             DateTime? @map("deleted_at") @db.Timestamptz
 

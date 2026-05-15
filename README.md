@@ -22,11 +22,7 @@ open http://localhost              # marketing site via Caddy
 open http://localhost:3000         # web direct (no Caddy)
 ```
 
-**Demo login** (auto-seeded on first up):
-- Email: `demo@promptlab.local`
-- Password: `Demo123!`
-
-After signing in, you'll land on the inbox with 5 sample procurement records pre-loaded.
+After signing up (email/password or "Continue with Google"), you'll land on an empty workspace ready for your first mailbox connection.
 
 ---
 
@@ -38,21 +34,28 @@ After signing in, you'll land on the inbox with 5 sample procurement records pre
 | `promptlab-redis-1` | Redis 7 — cache + BullMQ queues | 6379 |
 | `promptlab-migrate-1` | One-shot — applies Prisma schema + trigger SQL | (exits 0) |
 | `promptlab-api-1` | NestJS API on Fastify | 4000 |
-| `promptlab-seed-1` | One-shot — creates demo user + sample records | (exits 0) |
-| `promptlab-web-1` | Next.js 15 web (marketing + app + admin) | 3000 |
+| `promptlab-web-1` | Next.js 15 web (marketing + dashboard) | 3000 |
 | `promptlab-caddy-1` | Reverse proxy — fronts web + api | 80 / 443 |
 
 ---
 
 ## What works out of the box
 
+Runs in a **mock + real hybrid mode**: every screen is clickable end-to-end without external keys; flip the relevant env var(s) to swap each surface to its live integration.
+
 - ✅ Marketing pages: `/`, `/pricing`, `/features`, `/security`, `/privacy`, `/terms`, `/contact`
-- ✅ Auth: `/sign-up`, `/sign-in`, password / refresh-token rotation, JWT
-- ✅ Workspaces: auto-created on signup, scoped via `X-Workspace-Id` header
-- ✅ Inbox: `/app/inbox/extracted` — 14-column procurement table, filters, side panel, bulk Confirm / Reject / Re-parse
-- ✅ Exports: CSV / XLSX generation
+- ✅ Sign-up: name + email + password (show/hide toggle). Workspace auto-created server-side.
+- ✅ Sign-in: email + password (show/hide toggle), refresh-token rotation, JWT
+- ✅ "Continue with Google" — real OAuth Authorization Code flow when `GOOGLE_OAUTH_*` env vars are set
+- ✅ Dashboard at `/dashboard` — workspace overview
+- ✅ Inbox: `/dashboard/inbox/extracted` — 14-column procurement table, filters, side panel, bulk Confirm / Reject / Re-parse
+- ✅ Exports: `/dashboard/exports` — CSV / XLSX generation
+- ✅ Settings: `/dashboard/settings` — workspace, members, 2FA, password, audit
+- ✅ Profile: `/profile` — view / edit / password / security
+- ✅ Settings → Integrations: Gmail / Microsoft 365 / Custom IMAP cards. Runs in **mock mode** by default so the flow is fully clickable. Set `NEXT_PUBLIC_USE_MOCK_ACCOUNTS=false` and configure the OAuth client IDs to use real mailbox OAuth.
 - ✅ 2FA enrollment (TOTP)
 - ✅ Audit log (`audit_events` table, append-only via DB trigger)
+- ✅ 3-day trial on signup; Stripe checkout for Pro
 
 ## What is stubbed without external keys
 
@@ -67,6 +70,8 @@ Open `.env` — anything left empty falls back to a safe stub:
 | `GOOGLE_OAUTH_*` empty | "Sign in with Google" button hidden | Create OAuth app at https://console.cloud.google.com |
 | `GMAIL_OAUTH_*` empty | Gmail mailbox connect disabled | Same Google Cloud project + Gmail API enabled |
 | `MICROSOFT_OAUTH_*` empty | Microsoft 365 connect disabled | App registration at https://portal.azure.com |
+
+LLM provider is **Gemini-only** (OpenAI and Anthropic were intentionally removed to keep the stack on a free tier).
 
 ---
 
@@ -134,15 +139,12 @@ docker compose logs -f api          # follow api logs (useful for trial emails w
 # Database
 docker exec -it promptlab-postgres-1 psql -U promptlab -d promptlab
 
-# Inspect demo user's data
+# Inspect your data
 docker exec -i promptlab-postgres-1 psql -U promptlab -d promptlab <<'SQL'
 SELECT email FROM users;
 SELECT name, plan FROM workspaces;
 SELECT status, fields->>'supplier' FROM extracted_records LIMIT 10;
 SQL
-
-# Re-seed (idempotent — safe to re-run)
-docker compose up -d seed
 ```
 
 ---

@@ -5,7 +5,6 @@ import { GmailAdapter } from './adapters/gmail.adapter.js';
 import { MicrosoftGraphAdapter } from './adapters/microsoft-graph.adapter.js';
 import { ImapAdapter } from './adapters/imap.adapter.js';
 import { KmsAdapter } from './kms.adapter.js';
-import { DisconnectService } from './disconnect.service.js';
 
 describe('ConnectorService', () => {
   it('instantiates with mocked dependencies', async () => {
@@ -13,9 +12,6 @@ describe('ConnectorService', () => {
       findAccountById: jest.fn().mockResolvedValue(null),
       listAccountsForWorkspace: jest.fn().mockResolvedValue([]),
       countAccountsForWorkspace: jest.fn().mockResolvedValue(0),
-    };
-    const mockDisconnect: Partial<DisconnectService> = {
-      revoke: jest.fn().mockResolvedValue(undefined),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -26,7 +22,6 @@ describe('ConnectorService', () => {
         { provide: MicrosoftGraphAdapter, useValue: new MicrosoftGraphAdapter() },
         { provide: ImapAdapter, useValue: new ImapAdapter() },
         { provide: KmsAdapter, useValue: new KmsAdapter() },
-        { provide: DisconnectService, useValue: mockDisconnect },
       ],
     }).compile();
 

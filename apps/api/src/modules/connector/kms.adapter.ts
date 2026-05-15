@@ -1,80 +1,127 @@
 import { Injectable, Logger } from '@nestjs/common';
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  createHash,
+} from 'node:crypto';
 
 /**
  * KmsAdapter — envelope encryption helper for connector credentials.
  *
- * ENVELOPE ENCRYPTION PATTERN:
+ * **Implementation (this build):** real AES-256-GCM via `node:crypto`,
+ * with the master KEK derived from the `KMS_KEK` env variable. Each
+ * credential gets a fresh 256-bit DEK + 96-bit IV + 128-bit auth tag.
  *
- *   1. Generate per-record 256-bit data key (DEK) via AES-GCM.
- *   2. Encrypt secret payload (refresh token / IMAP password) with DEK.
- *   3. Encrypt DEK under the master CMK (KMS-managed).
- *   4. Persist `{ encrypted_dek, iv, tag, ciphertext, kmsKeyId }` together
- *      in `connector_credentials.data_encrypted` (CBOR or length-prefixed).
- *   5. On read: decrypt DEK via KMS, then decrypt payload locally.
+ * Envelope layout (per record):
+ *   - `kmsKeyId` — env-derived master key fingerprint (sha-256 of KEK
+ *     bytes, first 16 hex chars). Lets us trace which KEK rotated when.
+ *   - `encryptedDek` — DEK encrypted under the master KEK, also AES-GCM.
+ *     Stored as `[iv (12B)][authTag (16B)][ciphertext (32B)]` concatenated.
+ *   - `iv` — fresh IV for the payload AES-GCM.
+ *   - `authTag` — payload AES-GCM auth tag.
+ *   - `ciphertext` — AES-GCM-encrypted secret bytes.
  *
- * Benefits:
- *   - One KMS call per credential read (instead of one per bytes-decrypt).
- *   - Key rotation = re-wrap DEKs, no re-encrypt of all payloads.
- *   - Local audit trail of DEK use without leaking plaintext.
- *
- * The encrypt/decrypt calls below are STUBBED — they passthrough Buffers
- * and tag the envelope with `kmsKeyId="stub-master-key"`. TASK-060/061/062
- * swaps in the real KMS client (AWS KMS, Vault Transit, or GCP KMS).
+ * Upgrading to AWS KMS / Vault Transit later only changes how the DEK
+ * gets wrapped — the rest of the call sites stay identical.
  */
 
-const STUB_KMS_KEY_ID = 'stub-master-key-v1';
+const KEK_ENV_VAR = 'KMS_KEK';
+const AES_KEY_BYTES = 32; // 256-bit
+const GCM_IV_BYTES = 12; // 96-bit recommended for GCM
+const GCM_TAG_BYTES = 16; // 128-bit
 
-/** Bytes layout when persisted in connector_credentials.data_encrypted. */
+/** Bytes layout when persisted in `connector_credentials.data_encrypted`. */
 export interface CredentialEnvelope {
-  /** KMS master CMK id used to wrap the DEK. */
   kmsKeyId: string;
-  /** DEK wrapped (encrypted) by the KMS master CMK. */
   encryptedDek: Buffer;
-  /** IV used for the AES-GCM payload encryption. */
   iv: Buffer;
-  /** AES-GCM auth tag. */
   authTag: Buffer;
-  /** AES-GCM ciphertext of the plaintext secret. */
   ciphertext: Buffer;
 }
 
 @Injectable()
 export class KmsAdapter {
   private readonly logger = new Logger(KmsAdapter.name);
+  private readonly kek: Buffer;
+  private readonly keyId: string;
+
+  constructor() {
+    const raw = process.env[KEK_ENV_VAR] ?? '';
+    if (!raw || raw.length < 32) {
+      // Fail loudly at startup — the previous behaviour silently passed
+      // plaintext through. Better to refuse to boot than to lose secrets.
+      throw new Error(
+        `KmsAdapter: ${KEK_ENV_VAR} must be set to at least 32 characters in production`,
+      );
+    }
+    // Derive a deterministic 256-bit KEK from the user-supplied secret.
+    // Using sha-256(raw) lets us accept arbitrary-length input while
+    // producing a key the right size for AES-256-GCM.
+    this.kek = createHash('sha256').update(raw, 'utf8').digest();
+    // Short fingerprint for key-rotation auditing. We never log the KEK.
+    this.keyId = `kek-${createHash('sha256')
+      .update(this.kek)
+      .digest('hex')
+      .slice(0, 16)}`;
+  }
 
   /**
    * Encrypt a secret using envelope encryption.
    *
-   * Real implementation:
-   *   1. crypto.randomBytes(32) → DEK
-   *   2. crypto.createCipheriv('aes-256-gcm', DEK, iv) → ciphertext + tag
-   *   3. kms.encrypt({ KeyId: CMK, Plaintext: DEK }) → encryptedDek
-   *
-   * STUBBED: returns a passthrough envelope so downstream code paths exercise
-   * the serialization/deserialization but no real crypto runs.
+   *   1. randomBytes(32) → DEK
+   *   2. aes-256-gcm(DEK, payload) → ciphertext + authTag
+   *   3. aes-256-gcm(KEK, DEK) → wrapped DEK
    */
   async encrypt(plaintext: Buffer): Promise<CredentialEnvelope> {
-    // TODO(TASK-060/061/062): replace with real AES-GCM + kms.encrypt call.
-    this.logger.debug('KmsAdapter.encrypt (stub passthrough)');
+    const dek = randomBytes(AES_KEY_BYTES);
+    const iv = randomBytes(GCM_IV_BYTES);
+    const cipher = createCipheriv('aes-256-gcm', dek, iv);
+    const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    const authTag = cipher.getAuthTag();
+
+    // Wrap the DEK under the master KEK.
+    const dekIv = randomBytes(GCM_IV_BYTES);
+    const dekCipher = createCipheriv('aes-256-gcm', this.kek, dekIv);
+    const wrappedDek = Buffer.concat([
+      dekCipher.update(dek),
+      dekCipher.final(),
+    ]);
+    const dekTag = dekCipher.getAuthTag();
+
+    // Pack [iv (12) | tag (16) | wrapped (32)] into a single Buffer.
+    const encryptedDek = Buffer.concat([dekIv, dekTag, wrappedDek]);
+
     return {
-      kmsKeyId: STUB_KMS_KEY_ID,
-      encryptedDek: Buffer.from('stub-dek'),
-      iv: Buffer.alloc(12),
-      authTag: Buffer.alloc(16),
-      ciphertext: plaintext,
+      kmsKeyId: this.keyId,
+      encryptedDek,
+      iv,
+      authTag,
+      ciphertext,
     };
   }
 
   /** Decrypt a secret previously sealed with `encrypt`. */
   async decrypt(envelope: CredentialEnvelope): Promise<Buffer> {
-    // TODO(TASK-060/061/062): replace with kms.decrypt(DEK) + aes-gcm decrypt.
-    this.logger.debug('KmsAdapter.decrypt (stub passthrough)');
-    return envelope.ciphertext;
+    if (!envelope?.encryptedDek || envelope.encryptedDek.length < GCM_IV_BYTES + GCM_TAG_BYTES + AES_KEY_BYTES) {
+      throw new Error('KmsAdapter: encryptedDek malformed');
+    }
+    // Unpack [dekIv | dekTag | wrappedDek].
+    const dekIv = envelope.encryptedDek.subarray(0, GCM_IV_BYTES);
+    const dekTag = envelope.encryptedDek.subarray(GCM_IV_BYTES, GCM_IV_BYTES + GCM_TAG_BYTES);
+    const wrappedDek = envelope.encryptedDek.subarray(GCM_IV_BYTES + GCM_TAG_BYTES);
+
+    const dekDecipher = createDecipheriv('aes-256-gcm', this.kek, dekIv);
+    dekDecipher.setAuthTag(dekTag);
+    const dek = Buffer.concat([dekDecipher.update(wrappedDek), dekDecipher.final()]);
+
+    const decipher = createDecipheriv('aes-256-gcm', dek, envelope.iv);
+    decipher.setAuthTag(envelope.authTag);
+    return Buffer.concat([decipher.update(envelope.ciphertext), decipher.final()]);
   }
 
   /** Serialize an envelope to bytes (for Prisma Bytes column). */
   serialize(envelope: CredentialEnvelope): Buffer {
-    // TODO(TASK-060): use CBOR or fixed-length framing. For now, JSON UTF-8.
     const json = JSON.stringify({
       kmsKeyId: envelope.kmsKeyId,
       encryptedDek: envelope.encryptedDek.toString('base64'),
@@ -87,7 +134,6 @@ export class KmsAdapter {
 
   /** Deserialize bytes from Prisma back into an envelope. */
   deserialize(bytes: Buffer): CredentialEnvelope {
-    // TODO(TASK-060): match `serialize` framing once swapped to CBOR.
     const parsed = JSON.parse(bytes.toString('utf8')) as {
       kmsKeyId: string;
       encryptedDek: string;
@@ -106,6 +152,6 @@ export class KmsAdapter {
 
   /** Current master key id (for persistence + rotation tracking). */
   currentKeyId(): string {
-    return STUB_KMS_KEY_ID;
+    return this.keyId;
   }
 }

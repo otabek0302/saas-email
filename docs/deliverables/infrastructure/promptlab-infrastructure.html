@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infrastructure — PromptLab</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5pt; line-height: 1.55; color: #1F2937; background: #fff; }
+h1 { font-size: 22pt; font-weight: 700; color: #6D28D9; margin: 24px 0 14px 0; padding-bottom: 8px; border-bottom: 3px solid #6D28D9; page-break-before: always; }
+h1:first-of-type { page-break-before: auto; }
+h2 { font-size: 15pt; font-weight: 700; color: #5B21B6; margin: 22px 0 10px 0; }
+h3 { font-size: 12pt; font-weight: 700; color: #1F2937; margin: 16px 0 8px 0; }
+p { margin: 6px 0; }
+p.note { font-style: italic; color: #6B7280; font-size: 10pt; }
+p.lbl { font-weight: 700; color: #5B21B6; text-transform: uppercase; letter-spacing: 0.4px; font-size: 10.5pt; }
+ul, ol { margin: 6px 0 12px 0; padding-left: 22px; }
+ol.toc { list-style: none; padding: 0; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 10px 14px; margin: 8px 0; background: #F9FAFB; border-left: 4px solid #6D28D9; font-size: 11.5pt; font-weight: 500; }
+ol.toc li::before { content: counter(toc) ". "; font-weight: 700; color: #6D28D9; }
+code { font-family: 'Courier New', Consolas, monospace; font-size: 9.5pt; background: #F3F4F6; padding: 1px 5px; border-radius: 3px; color: #5B21B6; }
+.ph { display: inline-block; padding: 1px 6px; background: #F59E0B22; border: 1px dashed #F59E0B; color: #5B21B6; font-weight: 600; font-size: 9.5pt; border-radius: 3px; font-family: 'Courier New', monospace; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px 0; font-size: 9.5pt; }
+th { background: #6D28D9; color: #fff; font-weight: 700; text-align: left; padding: 8px 10px; border: 1px solid #6D28D9; }
+td { padding: 7px 10px; border: 1px solid #D1D5DB; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #F9FAFB; }
+.callout { background: #F9FAFB; border-left: 4px solid #6D28D9; padding: 14px 18px; margin: 12px 0 18px 0; }
+.callout-title { font-weight: 700; color: #5B21B6; text-transform: uppercase; font-size: 11pt; margin-bottom: 8px; letter-spacing: 0.4px; }
+.mermaid-host { border: 1px solid #6D28D933; padding: 18px; margin: 14px 0; border-radius: 6px; overflow-x: auto; text-align: center; }
+.mermaid-host .mermaid { display: inline-block; min-width: 100%; }
+section.cover { height: 100vh; width: 100%; background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%); color: #fff; display: flex; align-items: center; justify-content: center; page-break-after: always; }
+.cover-inner { text-align: center; padding: 60px; }
+.cover-brand { font-size: 56pt; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 8px; color: #fff; }
+.cover-sub { font-size: 22pt; font-weight: 300; margin-bottom: 18px; color: #F59E0B; }
+.cover-meta { font-size: 11pt; margin-top: 28px; color: rgba(255,255,255,0.65); }
+.toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; }
+.toolbar button { background: #6D28D9; color: #fff; border: none; padding: 12px 28px; border-radius: 999px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 11pt; box-shadow: 0 8px 20px rgba(109,40,217,0.35); }
+@media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-brand">INFRASTRUCTURE</div>
+    <div class="cover-sub">PromptLab</div>
+    <div class="cover-meta">Draft v1.1 &middot; 2026-05-11 &middot; Source: promptlab-database.html v1.1 + architecture v1.1 + sow v1.1</div>
+  </div>
+</section>
+
+<h1>Table of Contents</h1>
+<ol class="toc">
+  <li>Environments</li>
+  <li>Hosting &amp; Compute</li>
+  <li>Database, Storage &amp; Cache</li>
+  <li>Network &amp; Domains</li>
+  <li>External Services &amp; Integrations</li>
+  <li>Security &amp; Secrets</li>
+  <li>Backup &amp; Disaster Recovery</li>
+  <li>CI / CD Pipeline</li>
+  <li>Topology Diagram</li>
+</ol>
+
+<div class="callout">
+  <div class="callout-title">Architecture style</div>
+  <p>Hybrid &mdash; single VPS Docker Compose at MVP. All five containers (caddy + web + api + postgres + redis) plus a WAL-G sidecar run on the same box. Activation slots reserved at <code>infra/docker/kafka/</code> and <code>infra/gateway/</code> for future module extraction (likely candidates: S10 EXTRACTION-AI, S9 SYNC).</p>
+</div>
+
+<div class="callout">
+  <div class="callout-title">Open decisions (Week-1 commitments)</div>
+  <p>Three operational choices remain open and are flagged inline below as <span class="ph">TBD</span>. All are Week-1 decisions that don't block doc approval:</p>
+  <table>
+    <thead><tr><th>Decision</th><th>Shortlist</th><th>Owner</th><th>Deadline</th></tr></thead>
+    <tbody>
+      <tr><td>VPS host provider</td><td>Hetzner CCX13 / DigitalOcean Premium / Linode 8GB / OVH VPS Comfort</td><td>DevOps lead</td><td>End of Week 1</td></tr>
+      <tr><td>Transactional email provider</td><td>Resend (default) or Postmark (fallback)</td><td>Backend lead</td><td>End of Week 2 (Resend is the working assumption already wired into the diagrams)</td></tr>
+      <tr><td>Stripe Tax (auto VAT/sales tax)</td><td>On (recommended for EU launch) or Off (manual tax handling)</td><td>Finance / PM</td><td>End of Week 2</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h1>1. Environments</h1>
+<table>
+  <thead><tr><th>Environment</th><th>URL pattern</th><th>Stripe / OAuth apps</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><strong>local</strong></td><td><code>http://localhost:3000</code> (web), <code>:4000</code> (api)</td><td>Stripe test; localhost OAuth apps</td><td>Engineer dev via <code>docker compose -f infra/compose/development.yml up</code></td></tr>
+    <tr><td><strong>preview</strong></td><td><code>https://pr-&lt;num&gt;.preview.trypromptlab.com</code></td><td>Stripe test; shared preview OAuth apps</td><td>Per-PR ephemeral</td></tr>
+    <tr><td><strong>staging</strong></td><td><code>https://staging.trypromptlab.com</code></td><td>Stripe test; staging OAuth apps</td><td>Pre-prod mirror; E2E + load tests</td></tr>
+    <tr><td><strong>production</strong></td><td><code>https://app.trypromptlab.com</code> + apex marketing</td><td>Stripe live; production OAuth apps (Google + Microsoft Graph verified)</td><td>Customer-facing</td></tr>
+  </tbody>
+</table>
+
+<h1>2. Hosting &amp; Compute</h1>
+<table>
+  <thead><tr><th>Component</th><th>Provider / Location</th><th>Runtime</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>VPS host</td><td><span class="ph">{{TBD: Hetzner CCX13 / DigitalOcean Premium Droplet / Linode 8GB / OVH VPS Comfort}}</span></td><td>Ubuntu 24.04 LTS</td><td>4 vCPU / 8 GB / 80 GB SSD at launch</td></tr>
+    <tr><td>Orchestration</td><td>Docker Compose <code>infra/compose/production.yml</code></td><td>Docker 27 + compose v2</td><td>Rolling restart per service</td></tr>
+    <tr><td>Reverse proxy + TLS</td><td>Caddy (Docker)</td><td>Caddy 2.x</td><td>Auto Let's Encrypt + HTTP/3</td></tr>
+    <tr><td>Web Frontend</td><td>Docker container on VPS</td><td>Next.js 15 standalone, Node 20</td><td></td></tr>
+    <tr><td>Backend API</td><td>Docker container on VPS</td><td>NestJS / Node 20</td><td>PM2 cluster (web + queue workers)</td></tr>
+    <tr><td>BullMQ workers</td><td>Same api container (PM2)</td><td>BullMQ on Redis</td><td>Concurrency tuned: sync (4), ai-parse (8), export (2)</td></tr>
+  </tbody>
+</table>
+
+<p class="lbl">Docker Compose stack</p>
+<table>
+  <thead><tr><th>Container</th><th>Image</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>caddy</code></td><td><code>caddy:2-alpine</code></td><td>Ports 80/443; Caddyfile mounts</td></tr>
+    <tr><td><code>web</code></td><td>built from <code>apps/web/Dockerfile</code></td><td>Internal 3000</td></tr>
+    <tr><td><code>api</code></td><td>built from <code>apps/api/Dockerfile</code></td><td>Internal 4000; PM2 cluster</td></tr>
+    <tr><td><code>postgres</code></td><td><code>postgres:16-alpine</code></td><td>Volume-backed; not published</td></tr>
+    <tr><td><code>redis</code></td><td><code>redis:7-alpine</code></td><td>AOF on; not published</td></tr>
+    <tr><td><code>walg</code> (sidecar)</td><td>custom or <code>wal-g/wal-g</code></td><td>Ships WAL to Backblaze B2</td></tr>
+  </tbody>
+</table>
+
+<p class="lbl">Container sizing</p>
+<ul>
+  <li><strong>VPS:</strong> 4 vCPU / 8 GB / 80 GB SSD</li>
+  <li><strong>api:</strong> 2 vCPU / 3 GB. PM2 cluster: 2 web workers + queue workers</li>
+  <li><strong>web:</strong> 1 vCPU / 1 GB</li>
+  <li><strong>postgres:</strong> 1 vCPU / 2 GB; <code>shared_buffers=512MB</code>, <code>effective_cache_size=2GB</code></li>
+  <li><strong>redis:</strong> 0.5 vCPU / 512 MB; <code>maxmemory-policy=allkeys-lru</code></li>
+  <li>Upgrade path: vertical-scale VPS in-place; split Postgres to its own VPS at ~€5K MRR; extract S10 to <code>services/extraction-ai/</code> when LLM throughput exceeds single box</li>
+</ul>
+
+<h1>3. Database, Storage &amp; Cache</h1>
+<table>
+  <thead><tr><th>Layer</th><th>Engine</th><th>Hosting</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Primary DB</td><td>PostgreSQL 16</td><td>Docker container on VPS; data on named volume</td><td>WAL-G PITR to B2; nightly pg_dump</td></tr>
+    <tr><td>Cache + queue</td><td>Redis 7</td><td>Docker container on VPS</td><td>AOF + RDB snapshots</td></tr>
+    <tr><td>Object storage</td><td>Cloudinary</td><td>External SaaS</td><td>Attachments + export files; signed URLs</td></tr>
+    <tr><td>Secret vault</td><td>AWS KMS</td><td>External (AWS)</td><td>Envelope encryption for tokens + email bodies</td></tr>
+    <tr><td>Search</td><td>Postgres tsvector + GIN</td><td>Same Postgres container</td><td>Sub-500ms target at MVP</td></tr>
+    <tr><td>Logs</td><td>Pino JSON to stdout</td><td>Docker → logrotate on host</td><td>14d local + archive to B2</td></tr>
+  </tbody>
+</table>
+
+<h1>4. Network &amp; Domains</h1>
+<table>
+  <tbody>
+    <tr><td><strong>Apex</strong></td><td><code>trypromptlab.com</code></td></tr>
+    <tr><td><strong>Marketing</strong></td><td><code>https://trypromptlab.com</code> (apex + www)</td></tr>
+    <tr><td><strong>Product app</strong></td><td><code>https://app.trypromptlab.com</code></td></tr>
+    <tr><td><strong>API</strong></td><td><code>https://api.trypromptlab.com</code></td></tr>
+    <tr><td><strong>Admin</strong></td><td><code>https://admin.trypromptlab.com</code> (IP allowlist optional)</td></tr>
+    <tr><td><strong>Status</strong></td><td><code>https://status.trypromptlab.com</code> (Better Stack)</td></tr>
+    <tr><td><strong>Sales / Custom CTA</strong></td><td><code>mailto:sales@trypromptlab.com</code> (worker open-question default)</td></tr>
+    <tr><td><strong>DNS / CDN / WAF / DDoS</strong></td><td>Cloudflare (free tier)</td></tr>
+    <tr><td><strong>SSL/TLS</strong></td><td>TLS 1.3. Cloudflare edge cert; Caddy origin cert (Cloudflare Origin CA, full-strict mode)</td></tr>
+    <tr><td><strong>Origin protection</strong></td><td>VPS <code>ufw</code> allows 443 only from Cloudflare IP ranges; SSH via Tailscale</td></tr>
+    <tr><td><strong>Rate limiting</strong></td><td>In-app Redis bucket + Cloudflare rate-limit rules</td></tr>
+    <tr><td><strong>Email sending</strong></td><td><code>mail.trypromptlab.com</code> &mdash; DKIM + SPF + DMARC</td></tr>
+    <tr><td><strong>Reverse proxy</strong></td><td>Caddy routes subdomains to web:3000 / api:4000 (admin → web:3000/admin)</td></tr>
+  </tbody>
+</table>
+
+<h1>5. External Services &amp; Integrations</h1>
+<table>
+  <thead><tr><th>Category</th><th>Provider</th><th>Auth method</th><th>Used by</th></tr></thead>
+  <tbody>
+    <tr><td>Payments</td><td>Stripe (Checkout + per-seat subscriptions)</td><td>API key + webhook signing secret</td><td>S6</td></tr>
+    <tr><td>OAuth signin</td><td>Google Identity</td><td>OAuth 2.0</td><td>S1</td></tr>
+    <tr><td>Mailbox: Gmail</td><td>Gmail API</td><td>OAuth 2.0 readonly</td><td>S8</td></tr>
+    <tr><td>Mailbox: Microsoft 365</td><td>Microsoft Graph (Mail.Read)</td><td>OAuth 2.0 + offline_access</td><td>S8</td></tr>
+    <tr><td>Mailbox: IMAP</td><td>Generic IMAP</td><td>App password / password</td><td>S8</td></tr>
+    <tr><td><strong>LLM provider</strong></td><td><strong>OpenAI <code>gpt-4o-mini</code></strong> (default)</td><td>API key</td><td>S10</td></tr>
+    <tr><td>LLM alternative</td><td>Anthropic Claude Haiku 4.5</td><td>API key</td><td>S10 (feature-flagged)</td></tr>
+    <tr><td>Transactional email</td><td><span class="ph">{{TBD: Resend OR Postmark}}</span></td><td>Server token</td><td>S2</td></tr>
+    <tr><td>Object storage</td><td>Cloudinary</td><td>API key + signed URLs</td><td>S12</td></tr>
+    <tr><td>Secret vault</td><td>AWS KMS</td><td>IAM access key (Docker secret)</td><td>S8, S1, S9</td></tr>
+    <tr><td>Error tracking</td><td>Sentry</td><td>DSN per env</td><td>All</td></tr>
+    <tr><td>Edge</td><td>Cloudflare</td><td>API token</td><td>All</td></tr>
+    <tr><td>Status page</td><td>Better Stack</td><td>API key</td><td>Comms</td></tr>
+    <tr><td>Stripe Tax</td><td>Stripe add-on</td><td>(API key)</td><td><span class="ph">{{TBD: on / off}}</span></td></tr>
+  </tbody>
+</table>
+
+<h1>6. Security &amp; Secrets</h1>
+<table>
+  <tbody>
+    <tr><td>Secret manager</td><td>Cloud-platform native secret store (Docker secrets at runtime) + GitHub Actions Secrets in CI</td></tr>
+    <tr><td>KMS</td><td>AWS KMS &mdash; one CMK with annual auto-rotation; data keys per-record</td></tr>
+    <tr><td>Encryption at rest</td><td>Postgres TDE (Docker volume on encrypted disk if VPS supports) + KMS envelope on OAuth refresh / IMAP creds / 2FA secrets / email body text+html</td></tr>
+    <tr><td>Encryption in transit</td><td>TLS 1.3 only</td></tr>
+    <tr><td>Rotation policy</td><td>Stripe webhook secret: quarterly. KMS CMK: annual. LLM API keys: yearly or on suspicion. DB creds: 90 days.</td></tr>
+    <tr><td>IAM</td><td>Least-privilege IAM role for KMS (encrypt/decrypt only). LLM API keys workspace-scoped (Phase 2).</td></tr>
+    <tr><td>Database roles</td><td><code>app_runtime</code> (INSERT+SELECT+UPDATE+DELETE on app tables; INSERT+SELECT only on audit_events). <code>app_migrate</code> (DDL). <code>app_readonly</code> (SELECT only for analytics materialized views).</td></tr>
+    <tr><td>Vulnerability scanning</td><td>Dependabot + <code>pnpm audit</code> in CI; Trivy on Docker images</td></tr>
+    <tr><td>Pentest</td><td>One independent pentest in weeks 15-16 pre-launch</td></tr>
+    <tr><td>Read-only mailbox enforcement</td><td>Provider wrappers expose only read methods; integration tests mock-assert no write methods called</td></tr>
+    <tr><td>LLM input sanitization</td><td>Prompt-injection defense: clear delimiters between system instruction and email content; structured JSON output enforced</td></tr>
+  </tbody>
+</table>
+
+<h1>7. Backup &amp; Disaster Recovery</h1>
+<table>
+  <tbody>
+    <tr><td><strong>PITR</strong></td><td>WAL-G sidecar ships WAL to Backblaze B2 every 60s. 30-day window.</td></tr>
+    <tr><td><strong>Logical backup</strong></td><td>Nightly <code>pg_dump --format=custom</code> → age-encrypt → B2. 7d rolling; 1st-of-month 1y.</td></tr>
+    <tr><td><strong>Backup verification</strong></td><td>Weekly auto: spin sandbox container, restore latest dump, integrity check (row counts + audit tail). Quarterly: full restore drill including WAL replay.</td></tr>
+    <tr><td><strong>Off-VPS destination</strong></td><td>Backblaze B2 (S3-compatible, ~$6/TB/mo)</td></tr>
+    <tr><td><strong>Redis durability</strong></td><td>AOF <code>everysec</code> + 6h RDB; critical job state checkpointed to Postgres</td></tr>
+    <tr><td><strong>VPS snapshot</strong></td><td>Provider weekly snapshot retained 4 weeks</td></tr>
+    <tr><td><strong>Object storage</strong></td><td>Cloudinary versioning 30 days</td></tr>
+    <tr><td><strong>RPO target</strong></td><td>1 hour</td></tr>
+    <tr><td><strong>RTO target</strong></td><td>4 hours</td></tr>
+    <tr><td><strong>Incident response</strong></td><td>On-call rotation; P0 (data loss / breach) → immediate page; P1 (outage) → 15min; P2 → next business day</td></tr>
+    <tr><td><strong>Status page</strong></td><td>Better Stack + RSS subscription; auto incident creation on P0 Sentry alert</td></tr>
+  </tbody>
+</table>
+
+<h1>8. CI / CD Pipeline</h1>
+<p class="lbl">Pipeline</p>
+<table>
+  <thead><tr><th>Event</th><th>Steps</th></tr></thead>
+  <tbody>
+    <tr><td>PR opened/updated</td><td>install → typecheck → lint → unit → integration (Testcontainers Postgres) → build → preview deploy</td></tr>
+    <tr><td>Merge to main</td><td>+ E2E (Playwright on preview) → deploy to staging → smoke test</td></tr>
+    <tr><td>Tagged release</td><td>Deploy to production after manual approval gate</td></tr>
+    <tr><td>Nightly</td><td>Dependency scan, license audit, Trivy on latest image</td></tr>
+  </tbody>
+</table>
+
+<p class="lbl">Branch protection on <code>main</code></p>
+<ul>
+  <li>PR required + 1 reviewer</li>
+  <li>All status checks pass</li>
+  <li>Squash merge; linear history</li>
+  <li>No force pushes</li>
+</ul>
+
+<p class="lbl">Migration policy</p>
+<ul>
+  <li>Migrations run as pre-deploy step</li>
+  <li>Staging: <code>prisma migrate diff --shadow</code> first</li>
+  <li>Destructive ops require explicit on-call approval comment</li>
+  <li>Forward-only in production; rollback via compensating migration</li>
+</ul>
+
+<h1>9. Topology Diagram</h1>
+<p class="note">Cloudflare → Caddy on VPS → Docker Compose stack (web + api + workers + postgres + redis + wal-g) → external (Cloudinary, KMS, Stripe, Gmail, Graph, OpenAI, Resend, Sentry, Backblaze B2). Kafka + gateway dashed (future on extraction).</p>
+
+<div class="mermaid-host">
+  <div class="mermaid">
+flowchart TB
+  subgraph Client["CLIENT"]
+    user["&nbsp;User browser&nbsp;"]
+  end
+  subgraph Edge["EDGE / CDN"]
+    cf["&nbsp;Cloudflare CDN+WAF+DNS&nbsp;"]
+  end
+  subgraph VPS["VPS · Ubuntu 24.04 · Docker Compose"]
+    direction TB
+    caddy["&nbsp;caddy · TLS + reverse proxy&nbsp;"]
+    web["&nbsp;web · Next.js 15&nbsp;"]
+    api["&nbsp;api · NestJS&nbsp;"]
+    workers["&nbsp;workers · PM2 + BullMQ&nbsp;<br/>(in api container)"]
+    pg[("&nbsp;postgres:16-alpine&nbsp;")]
+    redis[("&nbsp;redis:7-alpine&nbsp;")]
+    walg["&nbsp;wal-g sidecar&nbsp;"]
+  end
+  subgraph DataExt["EXTERNAL STORAGE / VAULT"]
+    direction LR
+    cloud[("&nbsp;Cloudinary · attachments + exports&nbsp;")]
+    kms[("&nbsp;AWS KMS · token vault&nbsp;")]
+    b2[("&nbsp;Backblaze B2 · backups + WAL&nbsp;")]
+  end
+  subgraph External["EXTERNAL SERVICES"]
+    direction LR
+    stripe(["&nbsp;Stripe Checkout + per-seat&nbsp;"])
+    gmail(["&nbsp;Gmail API · readonly&nbsp;"])
+    msgraph(["&nbsp;Microsoft Graph · Mail.Read&nbsp;"])
+    imap(["&nbsp;Generic IMAP&nbsp;"])
+    openai(["&nbsp;OpenAI gpt-4o-mini&nbsp;"])
+    google(["&nbsp;Google OAuth · signin&nbsp;"])
+    resend(["&nbsp;Resend · transactional&nbsp;"])
+    sentry(["&nbsp;Sentry&nbsp;"])
+  end
+  subgraph Future["FUTURE (on extraction)"]
+    direction LR
+    kafka(["&nbsp;Kafka&nbsp;"]):::future
+    gateway(["&nbsp;API gateway&nbsp;"]):::future
+    services(["&nbsp;services/extraction-ai&nbsp;"]):::future
+  end
+
+  user --> cf
+  cf --> caddy
+  caddy --> web
+  caddy --> api
+  web --> api
+  api --> pg
+  api --> redis
+  workers --> pg
+  workers --> redis
+  pg --> walg
+  api --> cloud
+  api --> kms
+  workers --> cloud
+  workers --> kms
+  walg --> b2
+  api -->|REST| stripe
+  api -->|OAuth| google
+  workers -->|OAuth readonly| gmail
+  workers -->|Graph Mail.Read| msgraph
+  workers -->|IMAP| imap
+  workers -->|REST| openai
+  api -->|HTTPS| resend
+  api --> sentry
+  web --> sentry
+
+  stripe -.->|webhook signed| caddy
+  resend -.->|webhook events| caddy
+  api -.->|future gRPC| services
+  services -.->|future events| kafka
+  api -.->|future routing| gateway
+
+  classDef client fill:#DBEAFE,stroke:#6D28D9,color:#4C1D95,font-weight:600
+  classDef edge fill:#FEF3C7,stroke:#F59E0B,color:#92400E,font-weight:600
+  classDef compute fill:#EDE9FE,stroke:#6D28D9,color:#4C1D95,font-weight:600
+  classDef data fill:#DCFCE7,stroke:#16A34A,color:#14532D,font-weight:600
+  classDef external fill:#FCE7F3,stroke:#DB2777,color:#831843,font-weight:600
+  classDef future fill:#F9FAFB,stroke:#9CA3AF,color:#6B7280,stroke-dasharray:6 4
+
+  class user client
+  class cf edge
+  class caddy,web,api,workers compute
+  class pg,redis,walg data
+  class cloud,kms,b2,stripe,gmail,msgraph,imap,openai,google,resend,sentry external
+
+  %% Dashed event/future edges at 0-based indices 24-28
+  linkStyle 24,25,26,27,28 stroke:#F59E0B,stroke-width:1.5px,stroke-dasharray:6 4
+  </div>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EDE9FE',
+      primaryTextColor: '#5B21B6',
+      primaryBorderColor: '#6D28D9',
+      lineColor: '#6D28D9',
+      fontFamily: 'Inter, -apple-system, Segoe UI, Arial, sans-serif',
+      fontSize: '13px'
+    }
+  });
+</script>
+
+</body>
+</html>

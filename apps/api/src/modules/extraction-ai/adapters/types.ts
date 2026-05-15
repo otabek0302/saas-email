@@ -3,10 +3,9 @@ import type { UserPromptInput } from '../prompts/user-prompt.js';
 /**
  * S10 EXTRACTION-AI — LLM adapter contract.
  *
- * Every provider adapter (Gemini today; OpenAI / Anthropic / Ollama
- * in the future) implements this interface. Decoupled from any one
- * SDK so the rest of the pipeline (confidence, cost-cap, DB writes,
- * analytics sinks) treats all providers identically.
+ * The GeminiAdapter implements this interface. Decoupled from the SDK
+ * so the rest of the pipeline (confidence, cost-cap, DB writes) treats
+ * the provider as a black box.
  */
 
 export interface LlmCallResult {
@@ -22,4 +21,5 @@ export interface LlmCallResult {
 
 export interface LlmClient {
   parse(input: UserPromptInput): Promise<LlmCallResult>;
+  meta(): { provider: string; promptVersion: string; userPromptVersion: string };
 }

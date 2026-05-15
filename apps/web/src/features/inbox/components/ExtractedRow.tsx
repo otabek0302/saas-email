@@ -99,7 +99,7 @@ export function ExtractedRow({
       <PaymentTermsCell terms={record.payment_terms} />
       <PaymentMethodCell method={record.payment_method} />
       <AttachmentsCell
-        count={record.attachments.length}
+        count={record.attachments?.length ?? 0}
         onExpand={() => onOpen(record.id)}
       />
       <ConfidenceCell confidence={record.confidence} />

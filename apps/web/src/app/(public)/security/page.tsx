@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { SecuritySection } from '@/features/marketing/components/SecuritySection';
 import { ComplianceBadges } from '@/features/marketing/components/ComplianceBadges';
 import { Footer } from '@/features/marketing/components/Footer';
@@ -39,7 +40,8 @@ const ORG_JSONLD = {
   },
 };
 
-export default function SecurityPage() {
+export default async function SecurityPage() {
+  const t = await getTranslations('marketing');
   return (
     <>
       <script
@@ -52,15 +54,13 @@ export default function SecurityPage() {
             /security
           </p>
           <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-            Read-only by contract. Encrypted by default.
+            {t('security_title')}
           </h1>
           <p className="mx-auto max-w-3xl text-balance text-sm text-muted-foreground sm:text-base">
-            PromptLab is built to never write to your mailbox. The most
-            common email-AI failure mode (an agent that "helpfully" sends
-            a reply) is structurally impossible here — we don't even
-            request the OAuth scopes that would allow it.
+            {t('security_subtitle')}
           </p>
         </header>
+        {/* TODO(i18n): SecuritySection body + Responsible disclosure section still English. */}
 
         <ComplianceBadges />
 

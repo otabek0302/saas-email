@@ -8,11 +8,12 @@
  *   BACKFILL_WINDOW picker (30/90/180) → READY
  *
  * Since the provider is normally chosen on the previous screen (Provider
- * grid card → /settings/integrations/connect?provider=X), this component
+ * grid card → /integrations/connect?provider=X), this component
  * accepts the provider as a prop and starts at the "configure" step.
  */
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ type Step = 'review' | 'backfill' | 'submit' | 'done';
 
 export function ConnectFlow({ provider }: ConnectFlowProps) {
   const router = useRouter();
+  const qc = useQueryClient();
   const [step, setStep] = React.useState<Step>('review');
   const [backfill, setBackfill] = React.useState<BackfillWindow>(90);
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -47,7 +49,36 @@ export function ConnectFlow({ provider }: ConnectFlowProps) {
     if (provider !== 'gmail' && provider !== 'microsoft365') return;
     setServerError(null);
     try {
-      await oauth.mutateAsync({ provider, backfill_window: backfill });
+      const authorizeUrl = await oauth.mutateAsync({
+        provider,
+        backfill_window: backfill,
+      });
+      // Mock-mode authorize URLs are same-origin (e.g.
+      // `/integrations?mock_oauth=gmail`). Real provider URLs
+      // (https://accounts.google…) are handled by `redirectToAuthorize`
+      // inside the hook — the page is gone before we reach here.
+      if (typeof authorizeUrl === 'string' && authorizeUrl.startsWith('/')) {
+        await qc.invalidateQueries({ queryKey: ['accounts'] });
+        // Read the newly-appended account from the mock store so we can
+        // route the user to its detail page. The mock OAuth helper
+        // appends one account on every call.
+        const { listAccounts } = await import('../api/client');
+        const all = await listAccounts();
+        const justAdded = all
+          .filter((a) => a.provider === provider)
+          .sort(
+            (a, b) =>
+              Date.parse(b.created_at) - Date.parse(a.created_at),
+          )[0];
+        setStep('done');
+        setTimeout(
+          () =>
+            router.push(
+              justAdded ? `/integrations/${justAdded.id}` : '/integrations',
+            ),
+          1200,
+        );
+      }
     } catch (e) {
       setServerError((e as Error).message ?? 'OAuth launch failed');
     }
@@ -59,7 +90,7 @@ export function ConnectFlow({ provider }: ConnectFlowProps) {
       const account = await imap.mutateAsync(input);
       setStep('done');
       // After the backfill kick-off, route to the new account detail page.
-      setTimeout(() => router.push(`/settings/integrations/${account.id}`), 800);
+      setTimeout(() => router.push(`/integrations/${account.id}`), 800);
     } catch (e) {
       setServerError((e as Error).message ?? 'Could not connect mailbox');
     }
@@ -83,7 +114,7 @@ export function ConnectFlow({ provider }: ConnectFlowProps) {
           </h1>
         </div>
         <Button asChild variant="ghost" size="sm">
-          <a href="/settings/integrations">
+          <a href="/integrations">
             <ArrowLeft className="h-4 w-4" /> Cancel
           </a>
         </Button>

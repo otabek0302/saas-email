@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Database Diagram — PromptLab</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font-size: 10.5pt; line-height: 1.55; color: #1F2937; background: #fff; }
+h1 { font-size: 22pt; font-weight: 700; color: #6D28D9;
+  margin: 24px 0 14px 0; padding-bottom: 8px; border-bottom: 3px solid #6D28D9;
+  page-break-after: avoid; page-break-before: always; }
+h1:first-of-type { page-break-before: auto; }
+h2 { font-size: 15pt; font-weight: 700; color: #5B21B6; margin: 22px 0 10px 0; page-break-after: avoid; }
+h3 { font-size: 12pt; font-weight: 700; color: #1F2937; margin: 16px 0 8px 0; }
+p { margin: 6px 0; }
+p.note { font-style: italic; color: #6B7280; font-size: 10pt; margin: 6px 0 12px 0; }
+p.lbl { font-weight: 700; color: #5B21B6; font-size: 10.5pt; margin: 12px 0 4px 0; text-transform: uppercase; letter-spacing: 0.4px; }
+ul, ol { margin: 6px 0 12px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+ol.toc { list-style: none; padding: 0; margin: 16px 0; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 10px 14px; margin: 8px 0; background: #F9FAFB; border-left: 4px solid #6D28D9; font-size: 11.5pt; font-weight: 500; }
+ol.toc li::before { content: counter(toc) ". "; font-weight: 700; color: #6D28D9; }
+strong { font-weight: 700; color: #1F2937; }
+code { font-family: 'Courier New', Consolas, monospace; font-size: 9.5pt; background: #F3F4F6; padding: 1px 5px; border-radius: 3px; color: #5B21B6; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px 0; font-size: 9.5pt; }
+th { background: #6D28D9; color: #fff; font-weight: 700; text-align: left; padding: 8px 10px; border: 1px solid #6D28D9; font-size: 9.5pt; }
+td { padding: 7px 10px; border: 1px solid #D1D5DB; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #F9FAFB; }
+.entity { margin: 14px 0; border: 1px solid #6D28D9; border-radius: 4px; page-break-inside: avoid; overflow: hidden; }
+.entity-header { background: #6D28D9; color: #fff; padding: 8px 14px; font-weight: 700; font-size: 11pt; font-family: 'Courier New', monospace; }
+.entity-table { margin: 0; border: none; }
+.entity-table th { background: #5B21B6; font-size: 9pt; padding: 6px 10px; }
+.entity-table td { font-size: 9pt; padding: 5px 10px; }
+.entity-table code { background: transparent; color: #5B21B6; font-weight: 600; padding: 0; }
+.callout { background: #F9FAFB; border-left: 4px solid #6D28D9; padding: 14px 18px; margin: 12px 0 18px 0; border-radius: 0 4px 4px 0; }
+.callout-title { font-weight: 700; color: #5B21B6; font-size: 11pt; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+.mermaid-host { border: 1px solid #6D28D933; background: #fff; padding: 18px; margin: 14px 0; border-radius: 6px; overflow-x: auto; text-align: center; }
+.mermaid-host .mermaid { display: inline-block; min-width: 100%; }
+.mermaid-host svg { max-width: 100%; height: auto; }
+section.cover { height: 100vh; width: 100%; background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%); color: #fff; display: flex; align-items: center; justify-content: center; page-break-after: always; }
+.cover-inner { text-align: center; padding: 60px; }
+.cover-brand { font-size: 56pt; font-weight: 800; letter-spacing: -1.5px; margin-bottom: 8px; color: #fff; }
+.cover-sub { font-size: 22pt; font-weight: 300; margin-bottom: 18px; color: #F59E0B; }
+.cover-meta { font-size: 11pt; font-weight: 400; margin-top: 28px; color: rgba(255,255,255,0.65); }
+.toolbar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; }
+.toolbar button { background: #6D28D9; color: #fff; border: none; padding: 12px 28px; border-radius: 999px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 11pt; box-shadow: 0 8px 20px rgba(109,40,217,0.35); }
+.toolbar button:hover { background: #5B21B6; }
+@media print { .toolbar { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+
+<section class="cover">
+  <div class="cover-inner">
+    <div class="cover-brand">DATABASE DIAGRAM</div>
+    <div class="cover-sub">PromptLab</div>
+    <div class="cover-meta">PromptLab &middot; trypromptlab.com &middot; Draft v1.1 &middot; 2026-05-11 &middot; Source: promptlab-sow.html v1.1 + promptlab-architecture.html v1.1</div>
+  </div>
+</section>
+
+<h1>Table of Contents</h1>
+<ol class="toc">
+  <li>Schema Overview</li>
+  <li>Entity Definitions</li>
+  <li>Relationships</li>
+  <li>Indexes Strategy</li>
+  <li>Migration &amp; Versioning</li>
+  <li>ERD &mdash; Visual Diagram</li>
+</ol>
+
+<div class="callout">
+  <div class="callout-title">Hybrid contract</div>
+  <p>Single Postgres instance, modular ownership. Within-module FKs enforced; cross-module references are plain <code>uuid</code> columns annotated <code>ref &rarr;</code>. Workspace tenancy threads through every domain table via <code>workspace_id</code>.</p>
+</div>
+
+<h1>1. Schema Overview</h1>
+<table>
+  <thead><tr><th>#</th><th>Entity</th><th>Service</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>users</code></td><td>S1</td><td>Identity</td></tr>
+    <tr><td>2</td><td><code>sessions</code></td><td>S1</td><td>Refresh tokens</td></tr>
+    <tr><td>3</td><td><code>two_factor_settings</code></td><td>S1</td><td>TOTP + backup codes</td></tr>
+    <tr><td>4</td><td><code>password_resets</code></td><td>S1</td><td>Reset tokens</td></tr>
+    <tr><td>5</td><td><code>notifications</code></td><td>S2</td><td>Transactional + in-app</td></tr>
+    <tr><td>6</td><td><code>audit_events</code></td><td>S4</td><td>Immutable log (workspace-scoped)</td></tr>
+    <tr><td>7</td><td><code>subscriptions</code></td><td>S6</td><td>Per-workspace; trial state; seat count</td></tr>
+    <tr><td>8</td><td><code>invoices</code></td><td>S6</td><td>Stripe mirror</td></tr>
+    <tr><td>9</td><td><code>workspaces</code></td><td>S7</td><td>Tenancy container</td></tr>
+    <tr><td>10</td><td><code>workspace_members</code></td><td>S7</td><td>User-role-workspace tuples</td></tr>
+    <tr><td>11</td><td><code>seat_invites</code></td><td>S7</td><td>Pending invites with token</td></tr>
+    <tr><td>12</td><td><code>email_accounts</code></td><td>S8</td><td>Connected mailboxes</td></tr>
+    <tr><td>13</td><td><code>connector_credentials</code></td><td>S8</td><td>KMS-envelope tokens</td></tr>
+    <tr><td>14</td><td><code>provider_consents</code></td><td>S8</td><td>Immutable consent log</td></tr>
+    <tr><td>15</td><td><code>sync_jobs</code></td><td>S9</td><td>Backfill + incremental jobs</td></tr>
+    <tr><td>16</td><td><code>raw_emails</code></td><td>S9</td><td>Synced emails (body KMS-encrypted)</td></tr>
+    <tr><td>17</td><td><code>extraction_runs</code></td><td>S10</td><td>LLM call log with cost + latency</td></tr>
+    <tr><td>18</td><td><code>extracted_records</code></td><td>S11</td><td>Procurement-schema rows with confidence</td></tr>
+    <tr><td>19</td><td><code>record_field_edits</code></td><td>S11</td><td>Edit history</td></tr>
+    <tr><td>20</td><td><code>exports</code></td><td>S12</td><td>Export jobs + signed URLs</td></tr>
+    <tr><td>21</td><td><code>feature_flags</code></td><td>S13</td><td>Flag catalog</td></tr>
+    <tr><td>22</td><td><code>feature_flag_assignments</code></td><td>S13</td><td>Per-user/workspace/global overrides</td></tr>
+  </tbody>
+</table>
+
+<h1>2. Entity Definitions (key tables)</h1>
+
+<h2>S7 WORKSPACE-SERVICE</h2>
+
+<div class="entity"><div class="entity-header">workspaces</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>name</code></td><td>varchar(120)</td><td></td></tr>
+  <tr><td><code>slug</code></td><td>varchar(64)</td><td>UNIQUE</td></tr>
+  <tr><td><code>owner_user_id</code></td><td>uuid</td><td>ref users (no FK; cross-module)</td></tr>
+  <tr><td><code>plan</code></td><td>varchar(16)</td><td>free / pro / enterprise / custom (synced from subscriptions)</td></tr>
+  <tr><td><code>auto_confirm_threshold</code></td><td>numeric(3,2)</td><td>default 0.90 (range 0.00&ndash;1.00)</td></tr>
+  <tr><td><code>llm_provider</code></td><td>varchar(32)</td><td>openai-gpt4o-mini (default) | claude-haiku-4.5</td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>deleted_at</code></td><td>timestamptz</td><td>soft</td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">workspace_members</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>PK (composite); FK &rarr; workspaces.id (same module)</td></tr>
+  <tr><td><code>user_id</code></td><td>uuid</td><td>PK (composite); ref users (no FK)</td></tr>
+  <tr><td><code>role</code></td><td>varchar(32)</td><td>workspace_owner / admin / reviewer / member</td></tr>
+  <tr><td><code>joined_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>removed_at</code></td><td>timestamptz</td><td>soft</td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">seat_invites</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid FK</td><td>same module</td></tr>
+  <tr><td><code>email</code></td><td>citext</td><td>invitee email</td></tr>
+  <tr><td><code>role</code></td><td>varchar(32)</td><td>admin/reviewer/member</td></tr>
+  <tr><td><code>token_hash</code></td><td>text UK</td><td>SHA-256</td></tr>
+  <tr><td><code>invited_by_user_id</code></td><td>uuid</td><td>ref users</td></tr>
+  <tr><td><code>expires_at</code></td><td>timestamptz</td><td>+7d</td></tr>
+  <tr><td><code>accepted_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S6 PAYMENT-SERVICE (workspace-scoped)</h2>
+<div class="entity"><div class="entity-header">subscriptions</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid UK</td><td>ref workspaces (no FK; cross-module)</td></tr>
+  <tr><td><code>stripe_customer_id</code></td><td>varchar(64)</td><td></td></tr>
+  <tr><td><code>stripe_subscription_id</code></td><td>varchar(64)</td><td>NULL during trial / Free</td></tr>
+  <tr><td><code>plan</code></td><td>varchar(16)</td><td>trial / free / pro / enterprise / custom</td></tr>
+  <tr><td><code>billing_cycle</code></td><td>varchar(8)</td><td>monthly / yearly / null</td></tr>
+  <tr><td><code>seat_count</code></td><td>integer</td><td>for per-seat Enterprise (synced from workspace_members count of paid roles)</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>trialing / active / past_due / canceled</td></tr>
+  <tr><td><code>trial_ends_at</code></td><td>timestamptz</td><td>signup+72h or +7d after extension</td></tr>
+  <tr><td><code>trial_extension_used</code></td><td>boolean</td><td>default false; flips true on first mailbox connect</td></tr>
+  <tr><td><code>current_period_end</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S8 CONNECTOR (workspace-scoped)</h2>
+<p class="note">Three mailbox connectors at MVP: <strong>Gmail</strong> (OAuth 2.0 readonly), <strong>Microsoft 365</strong> (Graph API <code>Mail.Read</code> + <code>offline_access</code>), and <strong>Generic IMAP</strong> (KMS-encrypted credentials).</p>
+<div class="entity"><div class="entity-header">email_accounts</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>provider</code></td><td>varchar(16)</td><td>gmail / microsoft365 / imap</td></tr>
+  <tr><td><code>email</code></td><td>varchar(254)</td><td></td></tr>
+  <tr><td><code>backfill_window_days</code></td><td>integer</td><td>30 / 90 / 180</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>connecting / active / paused / error / revoked / deleted</td></tr>
+  <tr><td><code>last_sync_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>last_sync_cursor</code></td><td>text</td><td></td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+<p><strong>Unique:</strong> <code>UNIQUE(workspace_id, provider, email)</code></p>
+
+<h2>S9 SYNC</h2>
+<div class="entity"><div class="entity-header">raw_emails</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>account_id</code></td><td>uuid</td><td>ref email_accounts (no FK; cross-module)</td></tr>
+  <tr><td><code>provider_message_id</code></td><td>text</td><td>Gmail message id / Graph id / IMAP UID</td></tr>
+  <tr><td><code>subject</code></td><td>text</td><td></td></tr>
+  <tr><td><code>from_email</code></td><td>citext</td><td></td></tr>
+  <tr><td><code>to_emails</code></td><td>citext[]</td><td></td></tr>
+  <tr><td><code>received_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>body_text_encrypted</code></td><td>bytea</td><td>KMS envelope; nullable</td></tr>
+  <tr><td><code>body_html_encrypted</code></td><td>bytea</td><td>KMS envelope; nullable</td></tr>
+  <tr><td><code>attachments</code></td><td>jsonb</td><td>array of {filename, mime, size, cloudinary_url}</td></tr>
+  <tr><td><code>ai_parse_status</code></td><td>varchar(16)</td><td>pending / parsing / parsed / failed / skipped</td></tr>
+  <tr><td><code>retain_until</code></td><td>timestamptz</td><td>plan retention</td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S10 EXTRACTION-AI</h2>
+<div class="entity"><div class="entity-header">extraction_runs</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>raw_email_id</code></td><td>uuid</td><td>ref raw_emails (no FK; cross-module S10&rarr;S9)</td></tr>
+  <tr><td><code>provider</code></td><td>varchar(32)</td><td>openai-gpt4o-mini / claude-haiku-4.5</td></tr>
+  <tr><td><code>model_version</code></td><td>varchar(64)</td><td>e.g. gpt-4o-mini-2024-07-18</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>queued / running / completed / failed</td></tr>
+  <tr><td><code>cost_cents</code></td><td>integer</td><td>LLM API cost in cents</td></tr>
+  <tr><td><code>tokens_in</code></td><td>integer</td><td></td></tr>
+  <tr><td><code>tokens_out</code></td><td>integer</td><td></td></tr>
+  <tr><td><code>latency_ms</code></td><td>integer</td><td></td></tr>
+  <tr><td><code>error_text</code></td><td>text</td><td>NULL unless status=failed</td></tr>
+  <tr><td><code>started_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>completed_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h2>S11 DATA — the procurement schema</h2>
+<div class="entity"><div class="entity-header">extracted_records</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>workspace_id</code></td><td>uuid</td><td>ref workspaces</td></tr>
+  <tr><td><code>raw_email_id</code></td><td>uuid</td><td>ref raw_emails (cross-module)</td></tr>
+  <tr><td><code>extraction_run_id</code></td><td>uuid</td><td>ref extraction_runs (cross-module)</td></tr>
+  <tr><td><code>status</code></td><td>varchar(16)</td><td>needs-review / confirmed / rejected</td></tr>
+  <tr><td><code>fields</code></td><td>jsonb</td><td>Procurement schema: <code>supplier</code>, <code>product_or_sku</code> (Product / SKU), <code>quantity</code>, <code>unit_price</code> (Unit price), <code>total</code>, <code>currency</code>, <code>delivery_type</code> (Incoterm: <strong>FOB / CIF / EXW / DDP / DAP</strong>), <code>lead_time</code>, <code>payment_terms</code> (e.g. "30% advance, 70% on BL"), <code>payment_method</code> (T/T, SWIFT, LC), <code>date_received</code>, <code>attachments[]</code></td></tr>
+  <tr><td><code>confidence</code></td><td>jsonb</td><td>Per-field 0.0-1.0 + overall</td></tr>
+  <tr><td><code>search_tsv</code></td><td>tsvector</td><td>maintained by trigger over fields + supplier + raw_email subject</td></tr>
+  <tr><td><code>confirmed_by_user_id</code></td><td>uuid</td><td>NULL until confirmed</td></tr>
+  <tr><td><code>confirmed_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>rejected_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>created_at</code></td><td>timestamptz</td><td></td></tr>
+  <tr><td><code>deleted_at</code></td><td>timestamptz</td><td>soft</td></tr>
+</tbody></table></div>
+
+<div class="entity"><div class="entity-header">record_field_edits</div><table class="entity-table">
+<thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+  <tr><td><code>id</code></td><td>uuid PK</td><td></td></tr>
+  <tr><td><code>record_id</code></td><td>uuid FK</td><td>same module</td></tr>
+  <tr><td><code>field_name</code></td><td>varchar(64)</td><td></td></tr>
+  <tr><td><code>old_value</code></td><td>jsonb</td><td></td></tr>
+  <tr><td><code>new_value</code></td><td>jsonb</td><td></td></tr>
+  <tr><td><code>actor_user_id</code></td><td>uuid</td><td>ref users</td></tr>
+  <tr><td><code>edited_at</code></td><td>timestamptz</td><td></td></tr>
+</tbody></table></div>
+
+<h1>3. Relationships</h1>
+<h2>Within-module FKs</h2>
+<table>
+  <thead><tr><th>From</th><th>To</th><th>Cardinality</th><th>On delete</th></tr></thead>
+  <tbody>
+    <tr><td>sessions</td><td>users</td><td>N:1</td><td>CASCADE</td></tr>
+    <tr><td>workspace_members</td><td>workspaces</td><td>N:1</td><td>CASCADE</td></tr>
+    <tr><td>seat_invites</td><td>workspaces</td><td>N:1</td><td>CASCADE</td></tr>
+    <tr><td>connector_credentials</td><td>email_accounts</td><td>1:1</td><td>CASCADE</td></tr>
+    <tr><td>provider_consents</td><td>email_accounts</td><td>N:1</td><td>RESTRICT</td></tr>
+    <tr><td>record_field_edits</td><td>extracted_records</td><td>N:1</td><td>CASCADE</td></tr>
+    <tr><td>feature_flag_assignments</td><td>feature_flags</td><td>N:1</td><td>CASCADE</td></tr>
+  </tbody>
+</table>
+
+<h2>Cross-module refs (uuid only, no FK)</h2>
+<table>
+  <thead><tr><th>From</th><th>To</th><th>Module pair</th></tr></thead>
+  <tbody>
+    <tr><td>workspaces.owner_user_id</td><td>users.id</td><td>S7 &rarr; S1</td></tr>
+    <tr><td>workspace_members.user_id</td><td>users.id</td><td>S7 &rarr; S1</td></tr>
+    <tr><td>seat_invites.invited_by_user_id</td><td>users.id</td><td>S7 &rarr; S1</td></tr>
+    <tr><td>subscriptions.workspace_id</td><td>workspaces.id</td><td>S6 &rarr; S7</td></tr>
+    <tr><td>email_accounts.workspace_id</td><td>workspaces.id</td><td>S8 &rarr; S7</td></tr>
+    <tr><td>raw_emails.workspace_id</td><td>workspaces.id</td><td>S9 &rarr; S7</td></tr>
+    <tr><td>raw_emails.account_id</td><td>email_accounts.id</td><td>S9 &rarr; S8</td></tr>
+    <tr><td>extraction_runs.workspace_id</td><td>workspaces.id</td><td>S10 &rarr; S7</td></tr>
+    <tr><td>extraction_runs.raw_email_id</td><td>raw_emails.id</td><td>S10 &rarr; S9</td></tr>
+    <tr><td>extracted_records.workspace_id</td><td>workspaces.id</td><td>S11 &rarr; S7</td></tr>
+    <tr><td>extracted_records.raw_email_id</td><td>raw_emails.id</td><td>S11 &rarr; S9</td></tr>
+    <tr><td>extracted_records.extraction_run_id</td><td>extraction_runs.id</td><td>S11 &rarr; S10</td></tr>
+    <tr><td>extracted_records.confirmed_by_user_id</td><td>users.id</td><td>S11 &rarr; S1</td></tr>
+    <tr><td>record_field_edits.actor_user_id</td><td>users.id</td><td>S11 &rarr; S1</td></tr>
+    <tr><td>exports.workspace_id</td><td>workspaces.id</td><td>S12 &rarr; S7</td></tr>
+    <tr><td>exports.created_by_user_id</td><td>users.id</td><td>S12 &rarr; S1</td></tr>
+    <tr><td>audit_events.workspace_id</td><td>workspaces.id</td><td>S4 &rarr; S7</td></tr>
+    <tr><td>audit_events.actor_id</td><td>users.id</td><td>S4 &rarr; S1</td></tr>
+    <tr><td>notifications.user_id</td><td>users.id</td><td>S2 &rarr; S1</td></tr>
+    <tr><td>notifications.workspace_id</td><td>workspaces.id</td><td>S2 &rarr; S7</td></tr>
+  </tbody>
+</table>
+
+<h1>4. Indexes Strategy</h1>
+<table>
+  <thead><tr><th>Entity</th><th>Index</th><th>Justification</th></tr></thead>
+  <tbody>
+    <tr><td>users</td><td><code>UNIQUE(email)</code></td><td>signin lookup</td></tr>
+    <tr><td>workspaces</td><td><code>UNIQUE(slug)</code></td><td>route lookup</td></tr>
+    <tr><td>workspaces</td><td><code>INDEX(owner_user_id)</code></td><td>list user's owned workspaces</td></tr>
+    <tr><td>workspace_members</td><td><code>PRIMARY KEY (workspace_id, user_id)</code></td><td></td></tr>
+    <tr><td>workspace_members</td><td><code>INDEX(user_id, role)</code></td><td>list workspaces for a user with role filter</td></tr>
+    <tr><td>seat_invites</td><td><code>UNIQUE(token_hash)</code></td><td>accept invite</td></tr>
+    <tr><td>seat_invites</td><td><code>INDEX(workspace_id, accepted_at)</code></td><td>pending invites view</td></tr>
+    <tr><td>subscriptions</td><td><code>UNIQUE(workspace_id)</code></td><td>1:1</td></tr>
+    <tr><td>subscriptions</td><td><code>INDEX(status, trial_ends_at)</code></td><td>trial-expiry sweeper</td></tr>
+    <tr><td>email_accounts</td><td><code>UNIQUE(workspace_id, provider, email)</code></td><td>no dup connects</td></tr>
+    <tr><td>email_accounts</td><td><code>INDEX(workspace_id, status)</code></td><td>list per workspace with filter</td></tr>
+    <tr><td>raw_emails</td><td><code>INDEX(workspace_id, received_at DESC)</code></td><td>workspace inbox feed</td></tr>
+    <tr><td>raw_emails</td><td><code>INDEX(account_id, provider_message_id)</code></td><td>dedup on sync</td></tr>
+    <tr><td>raw_emails</td><td><code>INDEX(ai_parse_status, created_at)</code> WHERE status='pending'</td><td>parse queue scan</td></tr>
+    <tr><td>extraction_runs</td><td><code>INDEX(workspace_id, started_at DESC)</code></td><td>workspace cost reporting</td></tr>
+    <tr><td>extraction_runs</td><td><code>INDEX(raw_email_id, started_at DESC)</code></td><td>re-parse history</td></tr>
+    <tr><td>extracted_records</td><td><code>INDEX(workspace_id, status, created_at DESC)</code></td><td>main table view filtered by status</td></tr>
+    <tr><td>extracted_records</td><td><code>INDEX(workspace_id, (fields-&gt;&gt;'supplier'))</code></td><td>filter by supplier</td></tr>
+    <tr><td>extracted_records</td><td><code>GIN(search_tsv)</code></td><td>full-text search</td></tr>
+    <tr><td>extracted_records</td><td><code>GIN(fields jsonb_path_ops)</code></td><td>jsonb containment filters</td></tr>
+    <tr><td>extracted_records</td><td><code>INDEX(workspace_id, raw_email_id)</code></td><td>open from side panel</td></tr>
+    <tr><td>extracted_records</td><td><code>INDEX(deleted_at)</code> WHERE NOT NULL</td><td>hard-delete sweeper</td></tr>
+    <tr><td>exports</td><td><code>INDEX(workspace_id, created_at DESC)</code></td><td>list page</td></tr>
+    <tr><td>audit_events</td><td><code>INDEX(workspace_id, created_at DESC)</code></td><td>workspace audit page</td></tr>
+    <tr><td>audit_events</td><td><code>INDEX(actor_id, created_at DESC)</code></td><td>per-user audit</td></tr>
+    <tr><td>audit_events</td><td><code>INDEX(action, created_at DESC)</code></td><td>action filters</td></tr>
+  </tbody>
+</table>
+
+<h1>5. Migration &amp; Versioning</h1>
+<table>
+  <tbody>
+    <tr><td>Tool</td><td>Prisma Migrate</td></tr>
+    <tr><td>Schema</td><td><code>apps/api/prisma/schema.prisma</code> grouped by module comments</td></tr>
+    <tr><td>Migration naming</td><td><code>YYYYMMDDHHMMSS_short_kebab</code></td></tr>
+    <tr><td>Phases</td><td>Expand → deploy → backfill → contract</td></tr>
+    <tr><td>Audit immutability</td><td>BEFORE UPDATE/DELETE trigger on <code>audit_events</code> raises exception; <code>app_runtime</code> role has INSERT+SELECT only</td></tr>
+    <tr><td>tsvector trigger</td><td>On <code>extracted_records</code> INSERT/UPDATE of <code>fields</code> + linked <code>raw_emails.subject</code></td></tr>
+    <tr><td>Seat-count trigger</td><td>On <code>workspace_members</code> INSERT/UPDATE: re-compute <code>subscriptions.seat_count</code> for the workspace (Enterprise tier only)</td></tr>
+    <tr><td>Rollback</td><td>Forward-only; compensating migration prepared per destructive change</td></tr>
+    <tr><td>Backup</td><td>WAL-G to Backblaze B2 (PITR 30d) + nightly pg_dump (7d rolling, 1st-of-month 1y)</td></tr>
+  </tbody>
+</table>
+
+<h1>6. ERD — Visual Diagram</h1>
+<p class="note">Within-module FKs as Mermaid relationship lines; cross-module refs documented as inline comments inside entity bodies.</p>
+
+<div class="mermaid-host">
+  <div class="mermaid">
+erDiagram
+  workspaces ||--o{ workspace_members : "has members"
+  workspaces ||--o{ seat_invites : "pending invites"
+  email_accounts ||--|| connector_credentials : "secured by"
+  email_accounts ||--o{ provider_consents : "consents"
+  extracted_records ||--o{ record_field_edits : "edited"
+  feature_flags ||--o{ feature_flag_assignments : "assigned"
+
+  workspaces {
+    uuid id PK
+    varchar name
+    varchar slug UK
+    uuid owner_user_id "ref users"
+    varchar plan
+    numeric auto_confirm_threshold
+    varchar llm_provider
+    timestamptz created_at
+    timestamptz deleted_at
+  }
+  workspace_members {
+    uuid workspace_id PK
+    uuid user_id PK
+    varchar role
+    timestamptz joined_at
+    timestamptz removed_at
+  }
+  seat_invites {
+    uuid id PK
+    uuid workspace_id FK
+    citext email
+    varchar role
+    text token_hash UK
+    uuid invited_by_user_id
+    timestamptz expires_at
+    timestamptz accepted_at
+  }
+  subscriptions {
+    uuid id PK
+    uuid workspace_id UK
+    varchar stripe_customer_id
+    varchar stripe_subscription_id
+    varchar plan
+    varchar billing_cycle
+    integer seat_count
+    varchar status
+    timestamptz trial_ends_at
+    boolean trial_extension_used
+    timestamptz current_period_end
+  }
+  email_accounts {
+    uuid id PK
+    uuid workspace_id
+    varchar provider
+    varchar email
+    integer backfill_window_days
+    varchar status
+    timestamptz last_sync_at
+    text last_sync_cursor
+  }
+  connector_credentials {
+    uuid account_id PK
+    varchar credential_type
+    bytea data_encrypted
+    varchar kms_key_id
+    timestamptz updated_at
+  }
+  provider_consents {
+    uuid id PK
+    uuid account_id FK
+    text scopes "PG text[] (granted OAuth scopes)"
+    inet ip
+    text user_agent
+    timestamptz granted_at
+  }
+  raw_emails {
+    uuid id PK
+    uuid workspace_id
+    uuid account_id
+    text provider_message_id
+    text subject
+    citext from_email
+    timestamptz received_at
+    bytea body_text_encrypted
+    bytea body_html_encrypted
+    jsonb attachments
+    varchar ai_parse_status
+    timestamptz retain_until
+  }
+  extraction_runs {
+    uuid id PK
+    uuid workspace_id
+    uuid raw_email_id
+    varchar provider
+    varchar model_version
+    varchar status
+    integer cost_cents
+    integer tokens_in
+    integer tokens_out
+    integer latency_ms
+    text error_text
+  }
+  extracted_records {
+    uuid id PK
+    uuid workspace_id
+    uuid raw_email_id
+    uuid extraction_run_id
+    varchar status
+    jsonb fields
+    jsonb confidence
+    tsvector search_tsv
+    uuid confirmed_by_user_id
+    timestamptz confirmed_at
+    timestamptz rejected_at
+    timestamptz deleted_at
+  }
+  record_field_edits {
+    uuid id PK
+    uuid record_id FK
+    varchar field_name
+    jsonb old_value
+    jsonb new_value
+    uuid actor_user_id
+    timestamptz edited_at
+  }
+  exports {
+    uuid id PK
+    uuid workspace_id
+    uuid created_by_user_id
+    varchar format
+    jsonb filter_snapshot
+    varchar status
+    integer record_count
+    text file_url
+    timestamptz expires_at
+  }
+  audit_events {
+    uuid id PK
+    uuid workspace_id
+    varchar actor_type
+    uuid actor_id
+    varchar action
+    varchar target_type
+    uuid target_id
+    inet ip
+    jsonb payload
+    timestamptz retain_until
+    timestamptz created_at
+  }
+  feature_flags {
+    varchar key PK
+    boolean default_enabled
+    text description
+  }
+  feature_flag_assignments {
+    varchar flag_key PK
+    varchar scope_type PK
+    varchar scope_value PK
+    boolean enabled
+  }
+  </div>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EDE9FE',
+      primaryTextColor: '#5B21B6',
+      primaryBorderColor: '#6D28D9',
+      lineColor: '#6D28D9',
+      fontFamily: 'Inter, -apple-system, Segoe UI, Arial, sans-serif',
+      fontSize: '13px'
+    }
+  });
+</script>
+
+</body>
+</html>

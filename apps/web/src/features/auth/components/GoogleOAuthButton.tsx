@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
 interface Props {
-  /** Where to redirect after a successful sign-in. Wired when OAuth is configured. */
+  /** Where to redirect after a successful sign-in. */
   next?: string;
   label?: string;
   className?: string;
@@ -34,23 +34,33 @@ function GoogleIcon() {
   );
 }
 
-export function GoogleOAuthButton({ label = 'Continue with Google', className }: Props) {
-  // Google OAuth is not yet configured (no client id/secret in this env).
-  // Render the button disabled with a "soon" badge so users aren't sent
-  // to a broken endpoint.
+/**
+ * Click → API `GET /api/auth/oauth/google?next=...` → Google consent →
+ * `GET /api/auth/oauth/google/callback` → `/oauth-success#access_token=...`
+ *
+ * Top-level navigation must reach the API directly. On the dev :3000 port
+ * we route to :4000 explicitly; via Caddy :80 the relative /api/* works.
+ */
+export function GoogleOAuthButton({ next, label = 'Continue with Google', className }: Props) {
+  const handleClick = React.useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const isDirectDevWeb = window.location.port === '3000';
+    const base = isDirectDevWeb
+      ? `${window.location.protocol}//${window.location.hostname}:4000`
+      : '';
+    const qs = next ? `?next=${encodeURIComponent(next)}` : '';
+    window.location.href = `${base}/api/auth/oauth/google${qs}`;
+  }, [next]);
+
   return (
     <Button
       type="button"
       variant="outline"
-      disabled
-      title="Google sign-in coming soon"
-      className={cn('w-full cursor-not-allowed justify-center gap-3 font-medium', className)}
+      onClick={handleClick}
+      className={cn('w-full justify-center gap-3 font-medium', className)}
     >
       <GoogleIcon />
       <span>{label}</span>
-      <span className="ml-auto rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-        soon
-      </span>
     </Button>
   );
 }

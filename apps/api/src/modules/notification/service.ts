@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Resend } from 'resend';
 import type {
   NotificationPort,
   NotificationSend,
@@ -39,8 +40,16 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 @Injectable()
 export class NotificationService implements NotificationPort {
   private readonly logger = new Logger(NotificationService.name);
+  private resend: Resend | null = null;
 
   constructor(private readonly repo: NotificationRepository) {}
+
+  private getResend(): Resend | null {
+    const key = process.env['RESEND_API_KEY'];
+    if (!key) return null;
+    if (!this.resend) this.resend = new Resend(key);
+    return this.resend;
+  }
 
   // ─── NotificationPort surface (consumed by S6, S7, S11, S12, S13) ──
   async send(input: NotificationSend): Promise<{ id: string }> {
@@ -156,13 +165,157 @@ export class NotificationService implements NotificationPort {
 
   private async dispatchEmail(id: string, input: NotificationSend): Promise<void> {
     try {
-      // TODO(TASK-041 / TASK-042): render MJML/Handlebars template + call Resend SDK.
-      // Resend returns { id } — persist as providerMessageId.
-      const providerMessageId = `resend_stub_${id}`;
+      const resend = this.getResend();
+      if (!resend) {
+        // Dev-mode stub: no API key configured. Resolve the row so the
+        // pipeline doesn't dangle in `pending` — this is not a failure.
+        this.logger.warn(
+          `RESEND_API_KEY not set — skipping send for notification ${id} (template=${input.templateId}). Set RESEND_API_KEY to enable real email delivery.`,
+        );
+        await this.repo.markSent(id, `resend_skipped_${id}`);
+        return;
+      }
+
+      const to = String(input.payload['email'] ?? '');
+      if (!to) {
+        this.logger.error(
+          `Cannot dispatch email ${id}: payload.email is missing for template ${input.templateId}`,
+        );
+        await this.repo.markFailed(id);
+        return;
+      }
+
+      const from = process.env['EMAIL_FROM'] || 'hello@trypromptlab.com';
+      const rendered = renderEmail(input.templateId, input.payload);
+
+      const { data, error } = await resend.emails.send({
+        from,
+        to,
+        subject: rendered.subject,
+        html: rendered.html,
+      });
+
+      if (error) {
+        this.logger.error(
+          `Resend dispatch failed for ${id} (template=${input.templateId}): ${JSON.stringify(error)}`,
+        );
+        await this.repo.markFailed(id);
+        return;
+      }
+
+      const providerMessageId = data?.id ?? `resend_unknown_${id}`;
+      this.logger.log(
+        `Resend dispatched ${id} (template=${input.templateId}) → providerId=${providerMessageId}`,
+      );
       await this.repo.markSent(id, providerMessageId);
     } catch (err) {
-      this.logger.error(`Failed to dispatch email ${id}: ${(err as Error).message}`);
+      this.logger.error(
+        `Failed to dispatch email ${id}: ${(err as Error).message}`,
+      );
       await this.repo.markFailed(id);
+    }
+  }
+}
+
+// ─── Inline email templates ───────────────────────────────────────
+// Minimal branded HTML for the two auth-critical transactional emails.
+// Kept inline (no MJML) to avoid an extra build step; can be promoted
+// to a proper templating layer later (TASK-041 / TASK-042).
+interface RenderedEmail {
+  subject: string;
+  html: string;
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function shellHtml(opts: {
+  heading: string;
+  intro: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  fallbackLabel: string;
+}): string {
+  const safeUrl = escapeHtml(opts.ctaUrl);
+  return `<!doctype html>
+<html>
+  <body style="margin:0;padding:0;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#1a1a1a;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f6f7f9;padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="560" style="background:#ffffff;border-radius:12px;padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+            <tr><td style="font-size:20px;font-weight:600;color:#111;padding-bottom:8px;">PromptLab</td></tr>
+            <tr><td style="font-size:24px;font-weight:600;line-height:1.3;padding:16px 0 12px;">${escapeHtml(opts.heading)}</td></tr>
+            <tr><td style="font-size:15px;line-height:1.55;color:#444;padding-bottom:24px;">${escapeHtml(opts.intro)}</td></tr>
+            <tr>
+              <td style="padding:8px 0 24px;">
+                <a href="${safeUrl}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 28px;border-radius:8px;">${escapeHtml(opts.ctaLabel)}</a>
+              </td>
+            </tr>
+            <tr><td style="font-size:13px;color:#666;line-height:1.5;padding-bottom:8px;">${escapeHtml(opts.fallbackLabel)}</td></tr>
+            <tr><td style="font-size:13px;color:#666;word-break:break-all;padding-bottom:24px;"><a href="${safeUrl}" style="color:#2563eb;">${safeUrl}</a></td></tr>
+            <tr><td style="font-size:12px;color:#999;border-top:1px solid #eee;padding-top:20px;">If you didn't request this, you can safely ignore this email.</td></tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+function renderEmail(
+  templateId: string,
+  payload: Record<string, unknown>,
+): RenderedEmail {
+  const firstName = String(payload['firstName'] ?? '').trim();
+  const greeting = firstName ? `Hi ${firstName},` : 'Hi there,';
+
+  switch (templateId) {
+    case TEMPLATE_IDS.EMAIL_VERIFY: {
+      const verifyLink = String(payload['verifyLink'] ?? '');
+      return {
+        subject: 'Verify your PromptLab email',
+        html: shellHtml({
+          heading: 'Confirm your email',
+          intro: `${greeting} please confirm your email address to activate your PromptLab account. This link is valid for 24 hours.`,
+          ctaLabel: 'Verify email',
+          ctaUrl: verifyLink,
+          fallbackLabel: 'Or paste this link into your browser:',
+        }),
+      };
+    }
+    case TEMPLATE_IDS.PASSWORD_RESET: {
+      const resetLink = String(payload['resetLink'] ?? '');
+      return {
+        subject: 'Reset your PromptLab password',
+        html: shellHtml({
+          heading: 'Reset your password',
+          intro: `${greeting} we received a request to reset your password. This link is valid for 30 minutes.`,
+          ctaLabel: 'Reset password',
+          ctaUrl: resetLink,
+          fallbackLabel: 'Or paste this link into your browser:',
+        }),
+      };
+    }
+    default: {
+      // Generic fallback so unknown templates still produce a sendable email.
+      const link = String(payload['link'] ?? payload['url'] ?? '');
+      return {
+        subject: 'A notification from PromptLab',
+        html: shellHtml({
+          heading: 'PromptLab notification',
+          intro: `${greeting} you have a new notification from PromptLab.`,
+          ctaLabel: 'Open PromptLab',
+          ctaUrl: link || (process.env['APP_URL'] || 'http://localhost:3000'),
+          fallbackLabel: 'Or paste this link into your browser:',
+        }),
+      };
     }
   }
 }

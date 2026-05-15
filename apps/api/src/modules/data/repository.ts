@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, ExtractedRecord, RecordFieldEdit, RecordStatus as PrismaRecordStatus } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import type { ExtractedRecord, RecordFieldEdit, RecordStatus as PrismaRecordStatus } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
 
 /**
@@ -40,16 +41,36 @@ export class DataRepository {
     limit: number;
     offset: number;
   }): Promise<ExtractedRecord[]> {
-    return this.prisma.extractedRecord.findMany({
-      where: {
-        workspaceId: input.workspaceId,
-        deletedAt: null,
-        ...(input.status ? { status: input.status } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: input.limit,
-      skip: input.offset,
-    });
+    // Sort by the source email's received-at (stored in fields.date_received
+    // as ISO string), falling back to createdAt when the AI didn't populate
+    // it. Users expect "newest email first", not "newest parse first".
+    const statusFilter = input.status
+      ? Prisma.sql`AND status = ${input.status}::"RecordStatus"`
+      : Prisma.empty;
+    return this.prisma.$queryRaw<ExtractedRecord[]>`
+      SELECT
+        id,
+        workspace_id        AS "workspaceId",
+        raw_email_id        AS "rawEmailId",
+        extraction_run_id   AS "extractionRunId",
+        status,
+        fields,
+        confidence,
+        confirmed_by_user_id AS "confirmedByUserId",
+        confirmed_at        AS "confirmedAt",
+        rejected_at         AS "rejectedAt",
+        created_at          AS "createdAt",
+        deleted_at          AS "deletedAt"
+      FROM extracted_records
+      WHERE workspace_id = ${input.workspaceId}::uuid
+        AND deleted_at IS NULL
+        ${statusFilter}
+      ORDER BY
+        NULLIF(fields->>'date_received', '')::timestamptz DESC NULLS LAST,
+        created_at DESC
+      LIMIT ${input.limit}
+      OFFSET ${input.offset}
+    `;
   }
 
   countByWorkspace(input: {

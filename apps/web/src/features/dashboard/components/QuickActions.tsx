@@ -2,13 +2,14 @@
  * QuickActions — 3 primary CTAs on the dashboard.
  *
  * Worker spec §6: "Connect mailbox · Create export · View needs-review".
- * Renders as a horizontal card group; uses Link so the buttons remain
- * server-component-friendly (no need to bump everything to client).
+ * Each action uses the unified dashboard card shell so it aligns with
+ * SummaryCard / TrialStateCard in the dashboard grid.
  */
 import Link from 'next/link';
 import { ArrowRight, Download, MailPlus, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { DASHBOARD_CARD_CLASS } from './SummaryCard';
 
 interface Action {
   label: string;
@@ -18,11 +19,11 @@ interface Action {
   variant: 'primary' | 'default';
 }
 
-const ACTIONS: Action[] = [
+const ACTIONS: readonly Action[] = [
   {
     label: 'Connect mailbox',
     description: 'Gmail · Microsoft 365 · IMAP',
-    href: '/settings/integrations',
+    href: '/integrations',
     icon: MailPlus,
     variant: 'primary',
   },
@@ -44,41 +45,56 @@ const ACTIONS: Action[] = [
 
 export function QuickActions() {
   return (
-    <section
-      aria-label="Quick actions"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-    >
+    <>
       {ACTIONS.map((action) => (
         <Link
           key={action.label}
           href={action.href}
           className={cn(
-            'group flex items-center justify-between gap-3 rounded-lg border p-4 transition-colors',
+            'group block rounded-xl',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            action.variant === 'primary'
-              ? 'border-primary/30 bg-primary/5 hover:bg-primary/10'
-              : 'border-border bg-card hover:bg-muted/40',
           )}
         >
-          <div className="flex items-center gap-3">
-            <action.icon
+          <article
+            className={cn(
+              DASHBOARD_CARD_CLASS,
+              'transition-colors',
+              action.variant === 'primary'
+                ? 'border-primary/30 bg-primary/5 hover:bg-primary/10'
+                : 'hover:border-primary/40 hover:bg-muted/30',
+            )}
+          >
+            <header className="flex items-center justify-between">
+              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Quick action
+              </span>
+              <action.icon
+                className={cn(
+                  'h-4 w-4',
+                  action.variant === 'primary' ? 'text-primary' : 'text-muted-foreground',
+                )}
+                aria-hidden
+              />
+            </header>
+            <div className="flex-1">
+              <p className="text-base font-semibold text-foreground">{action.label}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{action.description}</p>
+            </div>
+            <footer
               className={cn(
-                'h-5 w-5',
+                'flex items-center gap-1 text-xs font-medium',
                 action.variant === 'primary' ? 'text-primary' : 'text-muted-foreground',
               )}
-              aria-hidden
-            />
-            <div>
-              <p className="text-sm font-medium text-foreground">{action.label}</p>
-              <p className="text-xs text-muted-foreground">{action.description}</p>
-            </div>
-          </div>
-          <ArrowRight
-            className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-            aria-hidden
-          />
+            >
+              Open
+              <ArrowRight
+                className="h-3 w-3 transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </footer>
+          </article>
         </Link>
       ))}
-    </section>
+    </>
   );
 }

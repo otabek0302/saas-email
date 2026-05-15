@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Compact role selector used in MembersTable + InviteForm (TASK-023 / TASK-024).
+ * Compact role selector used in MembersTable + InviteForm.
  *
  * Owners can't be re-assigned through this component — there's exactly one
  * owner per workspace, transferred separately. We surface that as a

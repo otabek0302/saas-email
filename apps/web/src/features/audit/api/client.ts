@@ -88,7 +88,17 @@ export interface AuditFilters {
   pageSize?: number;
 }
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+function resolveApiBase(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (fromEnv) {
+    // Strip trailing `/api` so callers can keep their explicit `/api/...` paths.
+    return fromEnv.replace(/\/api\/?$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location.port === '3000') {
+    return `${window.location.protocol}//${window.location.hostname}:4000`;
+  }
+  return '';
+}
 
 const buildQuery = (filters: AuditFilters): string => {
   const params = new URLSearchParams();
@@ -101,21 +111,59 @@ const buildQuery = (filters: AuditFilters): string => {
   return qs ? `?${qs}` : '';
 };
 
+const readWorkspaceCookie = (): string | null => {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(
+    /(?:^|;\s*)promptlab_workspace_id=([^;]+)/,
+  );
+  const value = match?.[1];
+  return value ? decodeURIComponent(value) : null;
+};
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data?: T;
+  error?: { code?: string; message?: string };
+}
+
 const safeFetch = async <T>(url: string, init?: RequestInit): Promise<T | null> => {
   try {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...((init?.headers as Record<string, string>) ?? {}),
+    };
+    if (typeof window !== 'undefined') {
+      try {
+        const token = window.localStorage.getItem('promptlab_access_token');
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      } catch {
+        // localStorage unavailable — fall through unauthenticated
+      }
+      const ws = readWorkspaceCookie();
+      if (ws) headers['X-Workspace-Id'] = ws;
+    }
     const res = await fetch(url, {
       ...init,
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        ...(init?.headers ?? {}),
-      },
+      headers,
       credentials: 'include',
     });
     if (!res.ok) {
       return null;
     }
-    return (await res.json()) as T;
+    const json = (await res.json()) as ApiEnvelope<T> | T;
+    // Unwrap `{ success, data }` envelope when present so consumers always
+    // receive the inner payload.
+    if (
+      json !== null &&
+      typeof json === 'object' &&
+      'success' in (json as Record<string, unknown>)
+    ) {
+      const env = json as ApiEnvelope<T>;
+      if (env.success && env.data !== undefined) return env.data;
+      return null;
+    }
+    return json as T;
   } catch {
     return null;
   }
@@ -129,21 +177,92 @@ export interface AuditClient {
   exportSelf(filters: AuditFilters): Promise<{ jobId: string }>;
 }
 
+/**
+ * Adapt the backend audit row (camelCase, no hash chain field yet) to the
+ * UI's `AuditEntry`. Missing fields fall back to sensible neutral values
+ * so the table renders without `undefined` leaks.
+ *
+ * TODO(API): once the hash-chain columns are surfaced (TASK-050 follow-up)
+ * remove the `null`/`''` defaults.
+ */
+interface BackendAuditRow {
+  id: string;
+  ts?: string;
+  createdAt?: string;
+  actorType?: AuditActorKind;
+  actorKind?: AuditActorKind;
+  actorId?: string | null;
+  actorLabel?: string;
+  workspaceId?: string | null;
+  action: AuditActionType;
+  targetType?: AuditTargetType | null;
+  targetId?: string | null;
+  targetLabel?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  payload?: Record<string, unknown> | null;
+  prevHash?: string | null;
+  hash?: string | null;
+}
+
+const adaptAuditRow = (row: BackendAuditRow): AuditEntry => ({
+  id: row.id,
+  ts: row.ts ?? row.createdAt ?? new Date(0).toISOString(),
+  actorKind: row.actorKind ?? row.actorType ?? 'user',
+  actorId: row.actorId ?? '',
+  actorLabel: row.actorLabel ?? row.actorId ?? '',
+  workspaceId: row.workspaceId ?? null,
+  action: row.action,
+  targetType: row.targetType ?? null,
+  targetId: row.targetId ?? null,
+  targetLabel: row.targetLabel ?? null,
+  ip: row.ip ?? null,
+  userAgent: row.userAgent ?? null,
+  payload: row.payload ?? {},
+  prevHash: row.prevHash ?? null,
+  hash: row.hash ?? '',
+});
+
+const wrapAsPage = (
+  rows: BackendAuditRow[],
+  filters: AuditFilters,
+): AuditPage => {
+  const page = filters.page ?? 0;
+  const pageSize = filters.pageSize ?? 50;
+  const entries = rows.map(adaptAuditRow);
+  return {
+    entries,
+    total: entries.length,
+    page,
+    pageSize,
+    nextCursor: entries.length >= pageSize ? String(page + 1) : null,
+  };
+};
+
 export const auditClient: AuditClient = {
   async list(scope, filters) {
-    const url = `${BASE}/api/audit/${scope}${buildQuery(filters)}`;
-    const result = await safeFetch<AuditPage>(url);
-    if (result) return result;
+    const url = `${resolveApiBase()}/api/audit/${scope}${buildQuery(filters)}`;
+    // Backend currently returns a flat `BackendAuditRow[]` (handlers.ts);
+    // wrap as a paginated envelope client-side until the API exposes the
+    // full `AuditPage` shape with total/nextCursor.
+    const result = await safeFetch<BackendAuditRow[] | AuditPage>(url);
+    if (Array.isArray(result)) return wrapAsPage(result, filters);
+    if (result && typeof result === 'object' && 'entries' in result) {
+      return result as AuditPage;
+    }
     return buildStubPage(scope, filters);
   },
   async get(id) {
-    const url = `${BASE}/api/audit/${id}`;
-    const result = await safeFetch<AuditEntry>(url);
-    if (result) return result;
+    const url = `${resolveApiBase()}/api/audit/${id}`;
+    const result = await safeFetch<BackendAuditRow | AuditEntry>(url);
+    if (result) {
+      if ('actorLabel' in result && 'hash' in result) return result as AuditEntry;
+      return adaptAuditRow(result as BackendAuditRow);
+    }
     return STUB_ENTRIES.find((e) => e.id === id) ?? null;
   },
   async exportSelf(filters) {
-    const url = `${BASE}/api/audit/self/export`;
+    const url = `${resolveApiBase()}/api/audit/self/export`;
     const result = await safeFetch<{ jobId: string }>(url, {
       method: 'POST',
       body: JSON.stringify(filters),
@@ -164,7 +283,11 @@ const STUB_ACTIONS: AuditActionType[] = [
   'admin.user.suspended',
 ];
 
-const STUB_ENTRIES: AuditEntry[] = Array.from({ length: 1247 }, (_, idx) => {
+// Audit log starts EMPTY for new accounts. Previously this synthesized
+// 1247 fake entries, which made `/profile/logs` look like other users'
+// activity was leaking in. Real entries only appear when the backend
+// audit handler (TASK-051) is live and the user performs actions.
+const STUB_ENTRIES: AuditEntry[] = Array.from({ length: 0 }, (_, idx) => {
   const action = STUB_ACTIONS[idx % STUB_ACTIONS.length] as AuditActionType;
   const ts = new Date(Date.now() - idx * 3600_000).toISOString();
   return {

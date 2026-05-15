@@ -1,10 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { DataPort } from '@promptlab/ports/data.js';
+import type { Readable } from 'node:stream';
+import type { DataPort, ExtractedRecordRef } from '@promptlab/ports/data.js';
 import type { ExportFormat } from '@promptlab/types';
 import { ExportRepository } from './repository.js';
 import { CsvWriter } from './writers/csv.writer.js';
 import { XlsxWriter } from './writers/xlsx.writer.js';
+import { JsonWriter } from './writers/json.writer.js';
+import { ZipWriter } from './writers/zip.writer.js';
 import { CloudinaryUploader } from './cloudinary.uploader.js';
 import { EXPORT_EVENTS, type ExportReadyPayload } from './events.js';
 import { DATA_PORT } from '../data/adapters/local.js';
@@ -38,6 +41,8 @@ export class ExportProcessor {
     private readonly repo: ExportRepository,
     private readonly csv: CsvWriter,
     private readonly xlsx: XlsxWriter,
+    private readonly json: JsonWriter,
+    private readonly zip: ZipWriter,
     private readonly uploader: CloudinaryUploader,
     private readonly events: EventEmitter2,
     @Inject(DATA_PORT) private readonly data: DataPort,
@@ -82,13 +87,11 @@ export class ExportProcessor {
         }
       })();
 
-      const writer = exp.format === 'xlsx' ? this.xlsx : this.csv;
+      const format = exp.format as ExportFormat;
+      const writer = this.pickWriter(format);
       const stream = writer.stream(counted);
-      const contentType =
-        exp.format === 'xlsx'
-          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-          : 'text/csv';
-      const filename = `promptlab-export-${exp.id}.${exp.format === 'xlsx' ? 'xlsx' : 'csv'}`;
+      const contentType = contentTypeFor(format);
+      const filename = `promptlab-export-${exp.id}.${extensionFor(format)}`;
 
       const upload = await this.uploader.upload({
         workspaceId: exp.workspaceId,
@@ -121,5 +124,49 @@ export class ExportProcessor {
       this.logger.error(`export ${exp.id} failed: ${message}`);
       throw err;
     }
+  }
+
+  private pickWriter(format: ExportFormat): {
+    stream: (source: AsyncIterable<ExtractedRecordRef>) => Readable;
+  } {
+    switch (format) {
+      case 'xlsx':
+        return this.xlsx;
+      case 'json':
+        return this.json;
+      case 'zip':
+        return this.zip;
+      case 'csv':
+      default:
+        return this.csv;
+    }
+  }
+}
+
+function contentTypeFor(format: ExportFormat): string {
+  switch (format) {
+    case 'xlsx':
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case 'json':
+      return 'application/json';
+    case 'zip':
+      return 'application/zip';
+    case 'csv':
+    default:
+      return 'text/csv';
+  }
+}
+
+function extensionFor(format: ExportFormat): string {
+  switch (format) {
+    case 'xlsx':
+      return 'xlsx';
+    case 'json':
+      return 'json';
+    case 'zip':
+      return 'zip';
+    case 'csv':
+    default:
+      return 'csv';
   }
 }

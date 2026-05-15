@@ -94,8 +94,23 @@ export function AuditFilterBar({
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium text-foreground">Filters</h3>
+        {hasActiveFilters && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clear}
+            className="h-7 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear all
+          </Button>
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="space-y-1.5 lg:col-span-2">
           <Label htmlFor="audit-q" className="text-xs">
             Search
           </Label>
@@ -177,58 +192,41 @@ export function AuditFilterBar({
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="audit-from" className="text-xs">
-              From
-            </Label>
-            <Input
-              id="audit-from"
-              type="date"
-              value={value.from?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                update({
-                  from: e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : undefined,
-                })
-              }
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="audit-to" className="text-xs">
-              To
-            </Label>
-            <Input
-              id="audit-to"
-              type="date"
-              value={value.to?.slice(0, 10) ?? ''}
-              onChange={(e) =>
-                update({
-                  to: e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : undefined,
-                })
-              }
-            />
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="audit-from" className="text-xs">
+            From
+          </Label>
+          <Input
+            id="audit-from"
+            type="date"
+            value={value.from?.slice(0, 10) ?? ''}
+            onChange={(e) =>
+              update({
+                from: e.target.value
+                  ? new Date(e.target.value).toISOString()
+                  : undefined,
+              })
+            }
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="audit-to" className="text-xs">
+            To
+          </Label>
+          <Input
+            id="audit-to"
+            type="date"
+            value={value.to?.slice(0, 10) ?? ''}
+            onChange={(e) =>
+              update({
+                to: e.target.value
+                  ? new Date(e.target.value).toISOString()
+                  : undefined,
+              })
+            }
+          />
         </div>
       </div>
-
-      {hasActiveFilters && (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={clear}
-            className="text-xs"
-          >
-            <X className="h-3.5 w-3.5" />
-            Clear filters
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

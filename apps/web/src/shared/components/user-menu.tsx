@@ -39,8 +39,8 @@ export function UserMenu({
   email,
   avatarUrl,
   onSignOut,
-  settingsHref = '/app/settings',
-  profileHref = '/app/settings/profile',
+  settingsHref = '/settings',
+  profileHref = '/profile/view',
 }: UserMenuProps) {
   return (
     <DropdownMenu>

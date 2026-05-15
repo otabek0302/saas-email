@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 /**
- * Global 404 page (TASK-000A).
+ * Global 404 page.
  * Rendered by Next.js App Router when no route matches.
  */
 export default function NotFound() {

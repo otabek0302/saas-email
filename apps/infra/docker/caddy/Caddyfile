@@ -1,0 +1,47 @@
+# Caddy reverse proxy + automatic TLS (Let's Encrypt)
+# Single-VPS topology — routes subdomains to web + api containers.
+
+{
+	# Set ACME email at deploy time via env: CADDY_ACME_EMAIL
+	email {$CADDY_ACME_EMAIL:dev@localhost}
+}
+
+# === Production ===
+
+app.trypromptlab.com {
+	encode zstd gzip
+	reverse_proxy web:3000
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}
+
+api.trypromptlab.com {
+	encode zstd gzip
+	reverse_proxy api:4000
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+}
+
+trypromptlab.com, www.trypromptlab.com {
+	encode zstd gzip
+	# Marketing pages live in the same Next.js app (public route group)
+	reverse_proxy web:3000
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+	}
+}
+
+# === Local dev fallback ===
+:80 {
+	encode zstd gzip
+	@api path /api/* /webhooks/* /ws/* /health
+	reverse_proxy @api api:4000
+	reverse_proxy web:3000
+}

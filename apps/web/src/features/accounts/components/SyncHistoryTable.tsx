@@ -45,37 +45,68 @@ export function SyncHistoryTable({ events }: SyncHistoryTableProps) {
         </thead>
         <tbody className="divide-y bg-card">
           {events.map((evt) => {
+            // API field-name mismatch shim — the backend currently returns
+            // SyncJobSnapshot ({status, processed, total}) instead of the
+            // legacy SyncEvent shape ({started_at, messages_fetched, ...}).
+            // Read both and default safely so the table renders either way.
+            const raw = evt as unknown as Record<string, unknown>;
+            const startedAtIso =
+              (raw['started_at'] as string | undefined) ??
+              (raw['startedAt'] as string | undefined) ??
+              null;
+            const fetched =
+              (raw['messages_fetched'] as number | undefined) ??
+              (raw['processed'] as number | undefined) ??
+              (raw['total'] as number | undefined) ??
+              0;
+            const parsed =
+              (raw['messages_parsed'] as number | undefined) ??
+              (raw['processed'] as number | undefined) ??
+              0;
+            const statusRaw =
+              (raw['status'] as string | undefined) ?? 'pending';
+            const status =
+              statusRaw === 'completed'
+                ? 'success'
+                : statusRaw === 'failed'
+                  ? 'failed'
+                  : statusRaw;
+            const errorMessage =
+              (raw['error_message'] as string | undefined) ??
+              (raw['last_error'] as string | undefined) ??
+              null;
+
             const tone =
-              evt.status === 'success'
+              status === 'success'
                 ? 'text-success'
-                : evt.status === 'failed'
+                : status === 'failed'
                   ? 'text-destructive'
                   : 'text-muted-foreground';
             const Icon =
-              evt.status === 'success'
+              status === 'success'
                 ? CheckCircle2
-                : evt.status === 'failed'
+                : status === 'failed'
                   ? AlertCircle
                   : Clock;
             return (
               <tr key={evt.id}>
                 <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-foreground">
-                  {format(parseISO(evt.started_at), 'yyyy-MM-dd HH:mm')}
+                  {startedAtIso ? format(parseISO(startedAtIso), 'yyyy-MM-dd HH:mm') : '—'}
                 </td>
                 <td className="px-4 py-3 text-foreground">
-                  {evt.messages_fetched.toLocaleString()}
+                  {fetched.toLocaleString()}
                 </td>
                 <td className="px-4 py-3 text-foreground">
-                  {evt.messages_parsed.toLocaleString()}
+                  {parsed.toLocaleString()}
                 </td>
                 <td className="px-4 py-3">
                   <span className={cn('inline-flex items-center gap-1.5', tone)}>
                     <Icon className="h-4 w-4" aria-hidden />
-                    <span className="capitalize">{evt.status}</span>
+                    <span className="capitalize">{status}</span>
                   </span>
-                  {evt.error_message ? (
+                  {errorMessage ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {evt.error_message}
+                      {errorMessage}
                     </p>
                   ) : null}
                 </td>

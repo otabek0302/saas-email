@@ -1,5 +1,12 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { randomBytes } from 'node:crypto';
 import type { ConnectorPort, EmailAccountSummary } from '@promptlab/ports/connector.js';
 import type { AccountStatus, BackfillWindow, ConnectorProvider } from '@promptlab/types';
 import { ConnectorRepository } from './repository.js';
@@ -35,7 +42,14 @@ export class ConnectorService implements ConnectorPort {
    */
   private readonly stateCache = new Map<
     string,
-    { workspaceId: string; userId: string; provider: 'gmail' | 'microsoft365'; backfillWindowDays: BackfillWindow; expiresAt: number }
+    {
+      workspaceId: string;
+      userId: string;
+      provider: 'gmail' | 'microsoft365';
+      backfillWindowDays: BackfillWindow;
+      redirectUri: string;
+      expiresAt: number;
+    }
   >();
 
   constructor(
@@ -82,6 +96,7 @@ export class ConnectorService implements ConnectorPort {
       userId: input.userId,
       provider: input.provider,
       backfillWindowDays: input.backfillWindowDays,
+      redirectUri: input.redirectUri,
       expiresAt: Date.now() + 10 * 60 * 1000,
     });
     this.logger.debug(`OAuth state created for workspace=${input.workspaceId}`);
@@ -103,13 +118,29 @@ export class ConnectorService implements ConnectorPort {
     ip: string;
     userAgent: string | null;
   }): Promise<{ accountId: string; isFirstAccountForWorkspace: boolean }> {
-    // Get-and-delete state from cache (Redis in production). One-time-use enforced.
-    const stateContext = this.readAndConsumeStateStub(input.state);
+    // Get-and-delete state from cache. One-time-use enforced.
+    const stateContext = this.readAndConsumeState(input.state);
+
+    // Defense in depth: callback URL must match the provider the state was
+    // issued for. Prevents cross-provider state replay (`stateContext.provider`
+    // is bound at start, `input.provider` is the route the callback hit).
+    if (stateContext.provider !== input.provider) {
+      throw new UnauthorizedException({
+        code: 'OAUTH_STATE_PROVIDER_MISMATCH',
+        message: 'State token was issued for a different provider',
+      });
+    }
+
+    // Google does NOT echo redirect_uri back on the callback URL. We MUST use
+    // the redirect_uri that was sent in the original authorization request
+    // (stashed in stateCache) for the token-exchange POST — otherwise Google
+    // rejects with policy violation.
+    const redirectUriForExchange = stateContext.redirectUri || input.redirectUri;
 
     const tokens =
       input.provider === 'gmail'
-        ? await this.gmail.exchangeAuthCode(input.code, input.redirectUri)
-        : await this.graph.exchangeAuthCode(input.code, input.redirectUri);
+        ? await this.gmail.exchangeAuthCode(input.code, redirectUriForExchange)
+        : await this.graph.exchangeAuthCode(input.code, redirectUriForExchange);
 
     // Defense in depth — verify scope set matches read-only policy.
     this.assertReadOnlyScopes(input.provider, tokens.scopes);
@@ -118,14 +149,26 @@ export class ConnectorService implements ConnectorPort {
     const existingCount = await this.repo.countAccountsForWorkspace(stateContext.workspaceId);
     const isFirstAccountForWorkspace = existingCount === 0;
 
-    // Upsert account record.
-    const account = await this.repo.createAccount({
-      workspaceId: stateContext.workspaceId,
-      provider: input.provider,
-      email: tokens.profileEmail,
-      backfillWindowDays: stateContext.backfillWindowDays,
-      status: 'active',
-    });
+    // Upsert by (workspace, provider, email). Re-connecting the same mailbox
+    // (e.g. after a soft-delete or earlier stub run) reuses the existing row
+    // and flips it back to 'active' rather than failing on the unique key.
+    const existing = await this.repo.findAccountByProviderEmail(
+      stateContext.workspaceId,
+      input.provider,
+      tokens.profileEmail,
+    );
+    const account = existing
+      ? await this.repo.updateAccount(existing.id, {
+          status: 'active',
+          backfillWindowDays: stateContext.backfillWindowDays,
+        })
+      : await this.repo.createAccount({
+          workspaceId: stateContext.workspaceId,
+          provider: input.provider,
+          email: tokens.profileEmail,
+          backfillWindowDays: stateContext.backfillWindowDays,
+          status: 'active',
+        });
 
     // Envelope-encrypt refresh token and persist.
     const envelope = await this.kms.encrypt(Buffer.from(tokens.refreshToken, 'utf8'));
@@ -245,6 +288,110 @@ export class ConnectorService implements ConnectorPort {
     return this.toSummary(updated);
   }
 
+  async disconnectAccount(
+    accountId: string,
+    disconnectedByUserId: string,
+  ): Promise<{ accountId: string; provider: ConnectorProvider; email: string }> {
+    const account = await this.repo.findAccountById(accountId);
+    if (!account) {
+      throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Account not found' });
+    }
+    if (account.status === 'deleted') {
+      throw new BadRequestException({
+        code: 'ALREADY_DISCONNECTED',
+        message: 'Account is already disconnected',
+      });
+    }
+
+    if (account.provider !== 'imap') {
+      try {
+        const credential = await this.repo.findCredential(accountId);
+        if (credential?.dataEncrypted) {
+          const envelope = this.kms.deserialize(credential.dataEncrypted as Buffer);
+          const refreshToken = (await this.kms.decrypt(envelope)).toString('utf8');
+          if (account.provider === 'gmail') {
+            await this.gmail.revoke(refreshToken);
+          } else {
+            await this.graph.revoke(refreshToken);
+          }
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Provider revoke failed for account=${accountId}: ${(err as Error).message}. Continuing soft-delete.`,
+        );
+      }
+    }
+
+    try {
+      await this.repo.deleteCredential(accountId);
+    } catch {
+      // already gone — ignore
+    }
+    await this.repo.setAccountStatus(accountId, 'deleted');
+
+    this.events.emit(CONNECTOR_EVENTS.ACCOUNT_DISCONNECTED, {
+      accountId,
+      workspaceId: account.workspaceId,
+      provider: account.provider,
+      email: account.email,
+      reason: 'user_disconnect',
+      disconnectedByUserId,
+      disconnectedAt: new Date().toISOString(),
+    });
+
+    return { accountId, provider: account.provider, email: account.email };
+  }
+
+  /**
+   * Decrypt stored credentials and return a fresh access token for the
+   * given account. Used by S9 SYNC processors before each provider call.
+   *
+   * For OAuth (gmail / microsoft365): decrypts the stored refresh token
+   * via KMS and calls the adapter's `refreshAccessToken` to mint a new
+   * access token.
+   * For IMAP: returns the raw credentials object so the caller can pass
+   * it back to ImapAdapter.
+   *
+   * Throws NotFoundException if the account or credential row is missing.
+   */
+  async getDecryptedTokens(accountId: string): Promise<
+    | { provider: 'gmail' | 'microsoft365'; accessToken: string; expiresAt: Date; refreshToken: string }
+    | { provider: 'imap'; credentials: ImapCredentials }
+  > {
+    const account = await this.repo.findAccountById(accountId);
+    if (!account) {
+      throw new NotFoundException({ code: 'ACCOUNT_NOT_FOUND', message: 'Account not found' });
+    }
+    const credential = await this.repo.findCredential(accountId);
+    if (!credential) {
+      throw new NotFoundException({
+        code: 'CREDENTIAL_NOT_FOUND',
+        message: 'No stored credential for account',
+      });
+    }
+
+    const envelope = this.kms.deserialize(credential.dataEncrypted);
+    const plaintext = (await this.kms.decrypt(envelope)).toString('utf8');
+
+    if (account.provider === 'imap') {
+      const parsed = JSON.parse(plaintext) as ImapCredentials;
+      return { provider: 'imap', credentials: parsed };
+    }
+
+    const refreshToken = plaintext;
+    const refreshed =
+      account.provider === 'gmail'
+        ? await this.gmail.refreshAccessToken(refreshToken)
+        : await this.graph.refreshAccessToken(refreshToken);
+
+    return {
+      provider: account.provider,
+      accessToken: refreshed.accessToken,
+      expiresAt: refreshed.expiresAt,
+      refreshToken,
+    };
+  }
+
   /** Re-OAuth path for refresh-token expiry / revoked grant. */
   async reauth(accountId: string, redirectUri: string): Promise<{ authorizationUrl: string; state: string }> {
     const account = await this.repo.findAccountById(accountId);
@@ -285,46 +432,122 @@ export class ConnectorService implements ConnectorPort {
     };
   }
 
+  /**
+   * 256-bit cryptographically secure state token. base64url-encoded so it
+   * survives the OAuth round-trip via Google's `state` query parameter.
+   * Previously used `Math.random()` which is forgeable; now uses
+   * `crypto.randomBytes(32)`.
+   */
   private generateStateToken(): string {
-    // TODO(TASK-060): use crypto.randomBytes(32).toString('base64url'); persist in Redis with TTL.
-    return `stub-state-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return randomBytes(32).toString('base64url');
   }
 
-  private readAndConsumeStateStub(_state: string): {
+  /**
+   * Consume a state token issued by `generateStateToken`. Atomic
+   * get-and-delete via the in-memory `stateCache` Map (cross-process
+   * Redis caching is TODO — single-replica API is fine for now).
+   *
+   * Throws `OAUTH_STATE_INVALID` (401) if the state is unknown, already
+   * consumed, or past its 10-minute TTL.
+   */
+  private readAndConsumeState(state: string): {
     workspaceId: string;
     userId: string;
+    provider: 'gmail' | 'microsoft365';
     backfillWindowDays: BackfillWindow;
+    redirectUri: string;
   } {
-    // TODO(TASK-060): read from Redis (and DEL); raise if missing or expired.
+    if (!state || typeof state !== 'string') {
+      throw new UnauthorizedException({
+        code: 'OAUTH_STATE_INVALID',
+        message: 'OAuth state token missing or malformed',
+      });
+    }
+    const entry = this.stateCache.get(state);
+    // Atomic consume: delete BEFORE the success check so retries can't
+    // reuse the same state if the caller is slow to read the result.
+    this.stateCache.delete(state);
+    if (!entry) {
+      throw new UnauthorizedException({
+        code: 'OAUTH_STATE_INVALID',
+        message: 'OAuth state token unknown or already consumed',
+      });
+    }
+    if (entry.expiresAt <= Date.now()) {
+      throw new UnauthorizedException({
+        code: 'OAUTH_STATE_EXPIRED',
+        message: 'OAuth state token expired (10-minute TTL)',
+      });
+    }
     return {
-      workspaceId: '00000000-0000-0000-0000-000000000000',
-      userId: '00000000-0000-0000-0000-000000000000',
-      backfillWindowDays: 90,
+      workspaceId: entry.workspaceId,
+      userId: entry.userId,
+      provider: entry.provider,
+      backfillWindowDays: entry.backfillWindowDays,
+      redirectUri: entry.redirectUri,
     };
   }
 
+  /**
+   * Verify the granted scope set is read-only — i.e. CONTAINS the required
+   * read-only scopes AND does NOT contain any mutating scopes. We can't
+   * require strict set equality because both providers attach extras the
+   * client never asked for:
+   *
+   *   - Google always appends `openid` when the `userinfo` endpoint is
+   *     touched, and may add `email`/`profile` when `include_granted_scopes`
+   *     is on (which our auth URL sets).
+   *   - Microsoft prepends `User.Read` to every Graph grant by default and
+   *     issues OIDC scopes (`openid`, `profile`, `email`) regardless of
+   *     what the client requested.
+   *
+   * Policy is therefore: required scope MUST be present, AND no scope
+   * may match the explicit mutating-write deny-list.
+   */
   private assertReadOnlyScopes(
     provider: 'gmail' | 'microsoft365',
     scopes: ReadonlyArray<string>,
   ): void {
     if (provider === 'gmail') {
-      const allowed = 'https://www.googleapis.com/auth/gmail.readonly';
-      const onlyAllowed = scopes.every((s) => s === allowed);
-      if (!onlyAllowed) {
+      const required = 'https://www.googleapis.com/auth/gmail.readonly';
+      if (!scopes.includes(required)) {
         throw new BadRequestException({
           code: 'SCOPE_VIOLATION',
-          message: `Gmail grant must contain ONLY ${allowed}`,
+          message: `Gmail grant must include ${required}`,
+        });
+      }
+      // Reject any Gmail write/admin scope.
+      const writeScopes = scopes.filter((s) =>
+        s.startsWith('https://www.googleapis.com/auth/gmail.') && s !== required,
+      );
+      if (writeScopes.length > 0) {
+        throw new BadRequestException({
+          code: 'SCOPE_VIOLATION',
+          message: `Gmail grant contains non-readonly scope(s): ${writeScopes.join(', ')}`,
         });
       }
       return;
     }
-    // microsoft365
-    const allowedSet = new Set(['Mail.Read', 'offline_access']);
-    const violation = scopes.find((s) => !allowedSet.has(s));
-    if (violation) {
+    // microsoft365 — must contain Mail.Read; deny any Mail.* write scope.
+    if (!scopes.includes('Mail.Read')) {
       throw new BadRequestException({
         code: 'SCOPE_VIOLATION',
-        message: `Graph grant must contain ONLY Mail.Read + offline_access; got ${violation}`,
+        message: 'Graph grant must include Mail.Read',
+      });
+    }
+    const mailWriteScopes = scopes.filter((s) => {
+      const lower = s.toLowerCase();
+      return (
+        lower === 'mail.readwrite' ||
+        lower === 'mail.send' ||
+        lower.startsWith('mail.readwrite.') ||
+        lower.startsWith('mail.send.')
+      );
+    });
+    if (mailWriteScopes.length > 0) {
+      throw new BadRequestException({
+        code: 'SCOPE_VIOLATION',
+        message: `Graph grant contains write scope(s): ${mailWriteScopes.join(', ')}`,
       });
     }
   }

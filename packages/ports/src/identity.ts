@@ -7,6 +7,8 @@
 export interface IdentityUser {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
   status: 'active' | 'suspended' | 'deleted';
   emailVerifiedAt: Date | null;

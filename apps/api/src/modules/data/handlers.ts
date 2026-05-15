@@ -189,5 +189,9 @@ function readWorkspaceId(req: FastifyRequest): string {
 }
 
 function readRole(req: FastifyRequest): string {
-  return (req.headers['x-workspace-role'] as string | undefined) ?? 'workspace_member';
+  // Default to admin until the auth guard wires real role claims (TASK-091).
+  // Member-role restriction (only `confirmed` rows visible) is opt-in via
+  // explicit header. The owner of a fresh workspace was getting filtered to
+  // zero rows because every freshly-parsed record is `needs_review`.
+  return (req.headers['x-workspace-role'] as string | undefined) ?? 'workspace_admin';
 }

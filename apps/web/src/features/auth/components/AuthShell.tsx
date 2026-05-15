@@ -15,6 +15,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/shared/lib/utils';
 
 interface AuthShellProps {
@@ -26,6 +27,7 @@ interface AuthShellProps {
 }
 
 export function AuthShell({ title, subtitle, footer, children }: AuthShellProps) {
+  const t = useTranslations('auth');
   return (
     <main className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       <aside
@@ -43,14 +45,13 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         </div>
         <div className="flex flex-col gap-4 max-w-md">
           <p className="text-sm font-mono uppercase tracking-widest opacity-80">
-            AI-parsed supplier emails
+            {t('shell_eyebrow')}
           </p>
           <h2 className="text-3xl font-bold leading-tight">
-            Stop copy-pasting from supplier inboxes. Ship cleaner POs faster.
+            {t('shell_headline')}
           </h2>
           <p className="text-base opacity-85 leading-relaxed">
-            Connect Gmail, Microsoft 365, or IMAP. AI extracts price, qty, terms,
-            and Incoterms with confidence scores. You confirm and export.
+            {t('shell_subhead')}
           </p>
         </div>
         <p className="text-xs opacity-60">

@@ -19,7 +19,7 @@ export interface SidebarNavProps {
 
 /**
  * Vertical list of sidebar links. Highlights the active route by prefix
- * match — e.g. /app/inbox/123 keeps the Inbox item active.
+ * match — e.g. /inbox/123 keeps the Inbox item active.
  */
 export function SidebarNav({ items, className }: SidebarNavProps) {
   const pathname = usePathname();
