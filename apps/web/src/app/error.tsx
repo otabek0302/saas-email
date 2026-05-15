@@ -19,15 +19,16 @@ export default function GlobalError({
  console.error('[promptlab/web] uncaught error', error);
  }, [error]);
 
+ // Linear-style: small, centered card. No huge headings. One small button.
  return (
- <main className="container mx-auto flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-24 text-center">
- <p className="font-mono text-xs uppercase tracking-widest text-destructive">
+ <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 py-12 text-center">
+ <p className="text-[11px] font-medium uppercase tracking-wider text-destructive">
  Something went wrong
  </p>
- <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+ <h1 className="text-2xl font-semibold tracking-tight text-foreground">
  We hit an unexpected error
  </h1>
- <p className="max-w-md text-base text-muted-foreground">
+ <p className="max-w-md text-sm text-muted-foreground">
  The error has been logged. You can try the action again, or come back later.
  </p>
  {error.digest ? (
@@ -38,7 +39,7 @@ export default function GlobalError({
  <button
  type="button"
  onClick={reset}
- className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+ className="mt-2 inline-flex h-9 items-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Try again
  </button>

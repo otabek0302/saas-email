@@ -5,20 +5,21 @@ import Link from 'next/link';
  * Rendered by Next.js App Router when no route matches.
  */
 export default function NotFound() {
+ // Linear-style: minimal, centered, small heading, one small button.
  return (
- <main className="container mx-auto flex min-h-screen flex-col items-center justify-center gap-6 px-6 py-24 text-center">
- <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
- 404 · not found
+ <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 py-12 text-center">
+ <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+ 404 · Not found
  </p>
- <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+ <h1 className="text-2xl font-semibold tracking-tight text-foreground">
  This page doesn&apos;t exist
  </h1>
- <p className="max-w-md text-base text-muted-foreground">
- You might have followed a stale link, or this route was moved. Head back home and try again.
+ <p className="max-w-md text-sm text-muted-foreground">
+ You might have followed a stale link, or this route was moved.
  </p>
  <Link
  href="/"
- className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+ className="mt-2 inline-flex h-9 items-center rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
  >
  Back to PromptLab
  </Link>

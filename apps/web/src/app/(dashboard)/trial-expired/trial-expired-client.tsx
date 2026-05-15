@@ -138,18 +138,18 @@ function ExpiredHero({ trialEndedAt }: { trialEndedAt: string | null }) {
   })();
 
   return (
-    <header className="flex flex-col items-center gap-4 text-center">
+    <header className="flex flex-col items-center gap-3 text-center">
       <div
-        className="inline-flex items-center gap-2 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive"
+        className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-destructive"
         role="status"
       >
-        <AlertOctagon className="h-3.5 w-3.5" aria-hidden />
+        <AlertOctagon className="h-3 w-3" aria-hidden />
         Trial ended
       </div>
-      <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
         Your trial has ended
       </h1>
-      <p className="max-w-2xl text-base text-muted-foreground">
+      <p className="max-w-2xl text-sm text-muted-foreground">
         Your data is safe — pick a plan to keep parsing.
       </p>
       {endedLabel ? (
@@ -166,11 +166,11 @@ export function TrialExpiredClient() {
   const trialEndedAt = summary.data?.trial?.trial_ends_at ?? null;
 
   return (
-    <main className="container mx-auto flex flex-col gap-10 px-4 py-12">
+    <main className="container mx-auto flex flex-col gap-8 px-4 py-8">
       <ExpiredHero trialEndedAt={trialEndedAt} />
 
       <section
-        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         aria-label="Plan tiers"
       >
         <PlanCard
