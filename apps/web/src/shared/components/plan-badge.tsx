@@ -57,14 +57,16 @@ export function PlanBadge({ className }: { className?: string }) {
     return `${days} day${days === 1 ? '' : 's'} left`;
   })();
 
+  // Linear-style: outline-only badge, no fill. Urgent state switches
+  // border + text to destructive but stays flat (no shadow / fill).
   return (
     <Link
       href="/pricing"
       className={cn(
-        'group inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+        'group inline-flex items-center gap-1.5 rounded-md border bg-transparent px-2 py-1 text-xs font-medium transition-colors',
         isUrgent || isEnded
-          ? 'border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15'
-          : 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15',
+          ? 'border-destructive/40 text-destructive hover:bg-destructive/5'
+          : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
         className,
       )}
       aria-label="View pricing plans"

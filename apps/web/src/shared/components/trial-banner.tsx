@@ -130,39 +130,36 @@ export function TrialBanner({
     return `Trial ends in ${days} ${days === 1 ? 'day' : 'days'} — choose a plan`;
   })();
 
+  // Linear-style trial banner: thin row, flat tones, no pulse / gradient.
+  // Default = muted, Warning = primary accent, Urgent = destructive — no fills,
+  // a single hairline border-bottom.
   return (
     <div
       role={isUrgent || isWarning ? 'alert' : 'status'}
       aria-live={isUrgent ? 'assertive' : 'polite'}
       data-tone={isUrgent ? 'urgent' : isWarning ? 'warning' : 'default'}
       className={cn(
-        'flex w-full items-center justify-between gap-4 border-b px-4 py-2 text-sm',
-        // Default (>24h) tone
-        !isWarning && !isUrgent &&
-          'border-accent/30 bg-accent/10 text-foreground',
-        // Warning (≤24h) tone — destructive but not pulsing
-        isWarning &&
-          'border-destructive/50 bg-destructive/10 text-destructive-foreground',
-        // Urgent (≤2h) tone — red bg + pulsing border
-        isUrgent &&
-          'animate-pulse border-destructive bg-destructive text-destructive-foreground',
+        'flex w-full items-center justify-between gap-4 border-b bg-card px-4 py-1.5 text-xs',
+        !isWarning && !isUrgent && 'text-muted-foreground',
+        isWarning && 'text-primary',
+        isUrgent && 'text-destructive',
         className,
       )}
       {...props}
     >
       <span className="flex items-center gap-2 font-medium">
         {isUrgent || isWarning ? (
-          <AlertTriangle className="h-4 w-4" aria-hidden />
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
         ) : (
-          <Sparkles className="h-4 w-4 text-accent" aria-hidden />
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
         )}
         {label}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <Button
           asChild
           size="sm"
-          variant={isUrgent ? 'secondary' : isWarning ? 'destructive' : 'accent'}
+          variant={isUrgent ? 'destructive' : isWarning ? 'default' : 'outline'}
         >
           <Link href={pricingHref}>Choose a plan</Link>
         </Button>
@@ -172,14 +169,9 @@ export function TrialBanner({
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss trial banner"
-            className={cn(
-              'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              isWarning
-                ? 'text-destructive-foreground/80 hover:bg-destructive/20'
-                : 'text-muted-foreground hover:bg-accent/20 hover:text-foreground',
-            )}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-4 w-4" aria-hidden />
+            <X className="h-3.5 w-3.5" aria-hidden />
           </button>
         ) : null}
       </div>

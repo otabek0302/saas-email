@@ -4,18 +4,20 @@ import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
+// Linear-style badges: flatter — single ring color per variant, transparent
+// fill. Default is the most-used "outline" style; legacy filled variants
+// kept but desaturated for back-compat with existing call sites.
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary: 'border-transparent bg-muted text-foreground hover:bg-muted/80',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        success: 'border-transparent bg-success text-white',
-        warning: 'border-transparent bg-warning text-accent-foreground',
-        outline: 'text-foreground',
+        default: 'border-border bg-transparent text-foreground',
+        secondary: 'border-border bg-muted text-muted-foreground',
+        destructive: 'border-destructive/30 bg-transparent text-destructive',
+        success: 'border-success/30 bg-transparent text-success',
+        warning: 'border-primary/30 bg-transparent text-primary',
+        outline: 'border-border bg-transparent text-foreground',
       },
     },
     defaultVariants: { variant: 'default' },

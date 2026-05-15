@@ -25,7 +25,7 @@ export function SidebarNav({ items, className }: SidebarNavProps) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Primary" className={cn('flex flex-col gap-1', className)}>
+    <nav aria-label="Primary" className={cn('flex flex-col gap-0.5', className)}>
       {items.map(({ label, href, icon: Icon }) => {
         const isActive = pathname === href || pathname?.startsWith(`${href}/`);
         return (
@@ -34,10 +34,12 @@ export function SidebarNav({ items, className }: SidebarNavProps) {
             href={href}
             aria-current={isActive ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+              // Linear sidebar items: small text, no fill except a subtle
+              // bg-muted on the active row. No accent fill ever.
+              'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors',
               'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
               isActive
-                ? 'bg-primary/10 text-primary'
+                ? 'bg-muted text-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
