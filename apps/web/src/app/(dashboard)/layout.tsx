@@ -28,12 +28,13 @@ import { WorkspaceSwitcher } from '@/features/workspace/components/WorkspaceSwit
 import type { SessionUser } from '@/features/auth/api/client';
 import { cn } from '@/shared/lib/utils';
 
+// Linear-style: outline-only plan chips, single hairline border, no fill.
 const PLAN_TONE: Record<string, string> = {
-  trial: 'border-amber-400/40 bg-amber-400/10 text-amber-600 dark:text-amber-400',
-  free: 'border-muted bg-muted/30 text-muted-foreground',
-  pro: 'border-primary/40 bg-primary/10 text-primary',
-  enterprise: 'border-violet-500/40 bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  custom: 'border-violet-500/40 bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  trial: 'border-border text-muted-foreground',
+  free: 'border-border text-muted-foreground',
+  pro: 'border-primary/40 text-primary',
+  enterprise: 'border-primary/40 text-primary',
+  custom: 'border-primary/40 text-primary',
 };
 
 // User-facing sidebar — matches the client spec
@@ -154,21 +155,21 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen overflow-hidden bg-background">
       <aside
         aria-label="App navigation"
-        className="hidden h-full w-64 shrink-0 flex-col border-r border-border/60 bg-card/50 md:flex"
+        className="hidden h-full w-60 shrink-0 flex-col border-r bg-card md:flex"
       >
         {/* Top: workspace switcher (replaces the static brand wordmark) */}
         <WorkspaceSwitcher />
 
-        {/* Middle: primary navigation */}
-        <div className="flex-1 overflow-y-auto p-3">
+        {/* Middle: primary navigation — tighter padding for Linear density. */}
+        <div className="flex-1 overflow-y-auto px-2 py-2">
           <SidebarNav items={NAV} />
         </div>
 
         {/* Bottom: profile + sign-out */}
-        <div className="flex flex-col gap-1 border-t border-border/60 p-3">
+        <div className="flex flex-col gap-0.5 border-t p-2">
           {isLoading ? (
             <div className="flex items-center gap-3 px-2 py-2">
-              <Skeleton className="h-9 w-9 rounded-full" />
+              <Skeleton className="h-7 w-7 rounded-full" />
               <div className="flex flex-1 flex-col gap-1">
                 <Skeleton className="h-3 w-24" />
                 <Skeleton className="h-3 w-32" />
@@ -178,13 +179,13 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/profile/view"
               className={cn(
-                'flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors',
+                'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
                 'hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               )}
               aria-label="View profile"
             >
-              <Avatar className="h-9 w-9">
-                <AvatarFallback>{initials}</AvatarFallback>
+              <Avatar className="h-7 w-7">
+                <AvatarFallback className="text-[11px]">{initials}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -194,7 +195,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                   {livePlan ? (
                     <span
                       className={cn(
-                        'shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide',
+                        'shrink-0 rounded-md border bg-transparent px-1.5 py-0 text-[10px] font-medium uppercase tracking-wide',
                         PLAN_TONE[livePlan] ?? PLAN_TONE['free'],
                       )}
                       aria-label={`Current plan: ${livePlan}`}
@@ -211,7 +212,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="justify-start gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive"
+            className="h-8 justify-start gap-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             onClick={handleSignOut}
             disabled={signout.isPending}
             aria-label="Sign out"
@@ -224,7 +225,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex h-full flex-1 flex-col overflow-hidden">
         <TrialBanner plan={plan} trialEndsAt={trialEndsAt} />
-        <header className="flex h-12 shrink-0 items-center justify-end gap-2 border-b border-border/60 bg-background/80 px-4 backdrop-blur">
+        <header className="flex h-11 shrink-0 items-center justify-end gap-2 border-b bg-card px-4">
           <PlanBadge />
           <ThemeToggle />
         </header>

@@ -67,19 +67,19 @@ export function WorkspaceSwitcher() {
 
   if (workspaces.isLoading) {
     return (
-      <div className="flex h-12 items-center gap-2 border-b border-border/60 px-4 py-3">
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">Loading workspaces…</span>
+      <div className="flex h-11 items-center gap-2 border-b px-3">
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">Loading…</span>
       </div>
     );
   }
 
   if (!active) {
     return (
-      <div className="border-b border-border/60 px-4 py-3">
+      <div className="border-b px-3 py-2.5">
         <Link
           href="/onboarding/workspace"
-          className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          className="flex items-center gap-2 text-sm font-medium text-foreground hover:underline"
         >
           <Plus className="h-4 w-4" />
           Create your first workspace
@@ -88,27 +88,29 @@ export function WorkspaceSwitcher() {
     );
   }
 
+  // Linear-style switcher: tiny muted "Workspace" label, name in normal weight,
+  // small chevron — no big visual block. Whole thing fits a 44px header row.
   return (
-    <div className="border-b border-border/60 px-2 py-3">
+    <div className="border-b px-2 py-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
-            className="h-auto w-full justify-between gap-2 px-2 py-2 text-left"
+            className="h-auto w-full justify-between gap-2 px-2 py-1.5 text-left"
             aria-label="Switch workspace"
           >
-            <span className="flex min-w-0 flex-col items-start">
+            <span className="flex min-w-0 flex-col items-start leading-tight">
               <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 Workspace
               </span>
-              <span className="truncate text-sm font-semibold text-foreground">{active.name}</span>
+              <span className="truncate text-sm font-medium text-foreground">{active.name}</span>
             </span>
-            <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-60">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Your workspaces</DropdownMenuLabel>
+        <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuLabel className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Your workspaces</DropdownMenuLabel>
           {(workspaces.data ?? []).map((w) => {
             const isActive = w.id === active.id;
             return (
