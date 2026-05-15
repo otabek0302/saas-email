@@ -18,30 +18,29 @@ export function Microsoft365ProviderCard({
  isConnected = false,
 }: Microsoft365ProviderCardProps) {
  return (
- <article className="flex flex-col gap-4 rounded-xl border bg-card p-5 transition">
+ <article className="flex flex-col gap-3 rounded-lg border bg-card p-4">
  <header className="flex items-start justify-between gap-3">
  <span
  aria-hidden
- className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0078D4]/10 text-[#0078D4]"
+ className="flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground"
  >
- <Building className="h-5 w-5" />
+ <Building className="h-4 w-4" />
  </span>
  {isConnected ? (
- <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">
- Connected
+ <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+ <span className="h-1.5 w-1.5 rounded-full bg-success" /> Connected
  </span>
  ) : null}
  </header>
 
- <div className="flex flex-col gap-1">
- <h3 className="text-base font-semibold text-foreground">Microsoft 365</h3>
- <p className="text-sm text-muted-foreground">
- Outlook, Exchange Online, and Office 365 mailboxes. Microsoft Graph
- API with Mail.Read scope.
+ <div className="flex flex-col gap-0.5">
+ <h3 className="text-sm font-semibold text-foreground">Microsoft 365</h3>
+ <p className="text-xs text-muted-foreground">
+ Outlook, Exchange Online, Office 365. Microsoft Graph Mail.Read.
  </p>
  </div>
 
- <Button asChild variant={isConnected ? 'outline' : 'default'} className="w-full">
+ <Button asChild variant={isConnected ? 'outline' : 'default'} size="sm" className="w-full">
  <Link href="/integrations/connect?provider=microsoft365">
  {isConnected ? 'Add another Microsoft 365' : 'Connect Microsoft 365'}
  </Link>

@@ -16,30 +16,29 @@ interface ImapProviderCardProps {
 
 export function ImapProviderCard({ isConnected = false }: ImapProviderCardProps) {
  return (
- <article className="flex flex-col gap-4 rounded-xl border bg-card p-5 transition">
+ <article className="flex flex-col gap-3 rounded-lg border bg-card p-4">
  <header className="flex items-start justify-between gap-3">
  <span
  aria-hidden
- className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-foreground"
+ className="flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground"
  >
- <Server className="h-5 w-5" />
+ <Server className="h-4 w-4" />
  </span>
  {isConnected ? (
- <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success">
- Connected
+ <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+ <span className="h-1.5 w-1.5 rounded-full bg-success" /> Connected
  </span>
  ) : null}
  </header>
 
- <div className="flex flex-col gap-1">
- <h3 className="text-base font-semibold text-foreground">Generic IMAP</h3>
- <p className="text-sm text-muted-foreground">
- Any IMAP-capable mailbox (Fastmail, Zoho, on-prem Exchange,
- self-hosted). Username + password or app-specific token.
+ <div className="flex flex-col gap-0.5">
+ <h3 className="text-sm font-semibold text-foreground">Generic IMAP</h3>
+ <p className="text-xs text-muted-foreground">
+ Any IMAP mailbox (Fastmail, Zoho, on-prem). Username + password.
  </p>
  </div>
 
- <Button asChild variant={isConnected ? 'outline' : 'default'} className="w-full">
+ <Button asChild variant={isConnected ? 'outline' : 'default'} size="sm" className="w-full">
  <Link href="/integrations/connect?provider=imap">
  {isConnected ? 'Add another IMAP' : 'Connect IMAP'}
  </Link>

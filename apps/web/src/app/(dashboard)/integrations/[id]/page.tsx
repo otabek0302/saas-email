@@ -76,15 +76,15 @@ export default function AccountDetailPage() {
   const showReauth = account.reauth_required || account.status === 'revoked';
 
   return (
-    <main className="flex w-full max-w-6xl flex-col gap-8 px-6 py-6 lg:px-10">
-      <header className="flex flex-col gap-3">
-        <Button asChild variant="ghost" size="sm" className="self-start">
+    <main className="flex w-full max-w-5xl flex-col gap-6 px-6 py-5 lg:px-8">
+      <header className="flex flex-col gap-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
           <Link href="/integrations">
             <ArrowLeft className="h-4 w-4" /> Integrations
           </Link>
         </Button>
 
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold text-foreground">
               {account.email}
@@ -140,11 +140,14 @@ export default function AccountDetailPage() {
         </section>
       ) : progress?.status === 'completed' && progress.messages_fetched > 0 ? (
         <section
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/30 bg-success/5 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/30 p-4"
           aria-label="Sync complete"
         >
           <div className="flex flex-col gap-0.5 text-sm">
-            <span className="font-medium text-success">Sync complete</span>
+            <span className="font-medium text-success">
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-success align-middle" />
+              Sync complete
+            </span>
             <span className="text-xs text-muted-foreground">
               {progress.messages_fetched.toLocaleString()} emails fetched ·{' '}
               {progress.messages_parsed.toLocaleString()} parsed
@@ -243,8 +246,8 @@ export default function AccountDetailPage() {
         />
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-foreground">Sync history</h2>
+      <section className="flex flex-col gap-2.5">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Sync history</h2>
         {eventsLoading ? (
           <div className="flex items-center justify-center rounded-lg border border-dashed p-8">
             <Loader2

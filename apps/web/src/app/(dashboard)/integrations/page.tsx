@@ -18,42 +18,38 @@ export default function IntegrationsPage() {
   const { data, isLoading, isError, error, refetch } = useAccounts();
 
   return (
-    <main className="flex w-full max-w-6xl flex-col gap-10 px-6 py-6 lg:px-10">
-      <header className="flex flex-col gap-3">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          /integrations
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Mailbox integrations
+    <main className="flex w-full max-w-5xl flex-col gap-8 px-6 py-5 lg:px-8">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Integrations
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Connect Gmail, Microsoft 365, or any IMAP mailbox. We pull mail
-          read-only, parse the procurement-relevant emails, and surface them
-          in your inbox. Add as many mailboxes as your plan allows.
+          read-only and parse procurement emails.
         </p>
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-foreground">
-          Add a new mailbox
+      <section className="flex flex-col gap-2.5">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          Add a mailbox
         </h2>
         <ProviderGrid accounts={data ?? []} />
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-foreground">
+      <section className="flex flex-col gap-2.5">
+        <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
           Connected mailboxes
         </h2>
 
         {isLoading ? (
-          <div className="flex items-center justify-center rounded-lg border border-dashed p-12">
+          <div className="flex items-center justify-center rounded-lg border border-dashed p-10">
             <Loader2
-              className="h-5 w-5 animate-spin text-muted-foreground"
+              className="h-4 w-4 animate-spin text-muted-foreground"
               aria-label="Loading"
             />
           </div>
         ) : isError ? (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
             <p className="text-sm text-destructive">
               {(error as Error | undefined)?.message ??
                 'Could not load connected mailboxes.'}
@@ -63,7 +59,7 @@ export default function IntegrationsPage() {
             </Button>
           </div>
         ) : !data || data.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
             No mailboxes connected yet. Pick a provider above to get started.
           </p>
         ) : (
