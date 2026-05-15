@@ -5,7 +5,6 @@ import {
 } from './handlers.js';
 import { NotificationRepository } from './repository.js';
 import { NotificationService } from './service.js';
-import { NotificationsGateway } from './gateway.js';
 import { NOTIFICATION_PORT, localNotificationAdapter } from './adapters/local.js';
 
 /**
@@ -22,7 +21,6 @@ import { NOTIFICATION_PORT, localNotificationAdapter } from './adapters/local.js
   providers: [
     NotificationRepository,
     NotificationService,
-    NotificationsGateway,
     {
       provide: NOTIFICATION_PORT,
       useFactory: (svc: NotificationService) => localNotificationAdapter(svc),
