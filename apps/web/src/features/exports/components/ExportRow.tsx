@@ -40,12 +40,12 @@ export function ExportRow({ record, className }: ExportRowProps) {
   return (
     <tr
       className={cn(
-        'group divide-y border-b transition-colors hover:bg-muted/30',
+        'h-10 border-b transition-colors hover:bg-muted/40 last:border-b-0',
         className,
       )}
     >
-      <td className="px-4 py-3 align-middle">
-        <div className="flex flex-col gap-0.5">
+      <td className="px-3 align-middle">
+        <div className="flex flex-col leading-tight">
           <span className="font-mono text-xs font-medium uppercase text-foreground">
             {record.format}
           </span>
@@ -54,7 +54,7 @@ export function ExportRow({ record, className }: ExportRowProps) {
           </span>
         </div>
       </td>
-      <td className="px-4 py-3 align-middle text-sm text-foreground">
+      <td className="px-3 align-middle text-sm text-foreground">
         {formatSize(record.file_size_bytes)}
         {record.record_count != null ? (
           <span className="ml-1 text-xs text-muted-foreground">
@@ -62,18 +62,18 @@ export function ExportRow({ record, className }: ExportRowProps) {
           </span>
         ) : null}
       </td>
-      <td className="px-4 py-3 align-middle">
+      <td className="px-3 align-middle">
         <ExportStatusBadge status={expired ? 'expired' : record.status} />
         {record.error_message ? (
           <p className="mt-1 text-xs text-destructive">{record.error_message}</p>
         ) : null}
       </td>
-      <td className="px-4 py-3 align-middle text-sm text-muted-foreground">
+      <td className="px-3 align-middle text-sm text-muted-foreground">
         {record.expires_at
           ? formatDate(parseISO(record.expires_at), 'yyyy-MM-dd')
           : '—'}
       </td>
-      <td className="px-4 py-3 align-middle text-right">
+      <td className="px-3 align-middle text-right">
         {downloadable ? (
           <Button asChild size="sm" variant="outline">
             <a

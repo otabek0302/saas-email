@@ -18,21 +18,17 @@ export default function ExportsPage() {
   const { data, isLoading, isError, error, refetch } = useExports();
 
   return (
-    <main className="container mx-auto flex flex-col gap-6 px-4 py-10">
+    <main className="container mx-auto flex flex-col gap-5 px-4 py-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            /exports
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Exports
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Download CSV or XLSX snapshots of your extracted records. Files
-            are signed for 7 days, then expire automatically.
+            CSV / XLSX snapshots of your extracted records. Signed for 7 days, then expire.
           </p>
         </div>
-        <Button asChild>
+        <Button asChild size="sm">
           <Link href="/exports/new">
             <Plus className="h-4 w-4" /> New export
           </Link>
@@ -42,11 +38,11 @@ export default function ExportsPage() {
       <ExportProgress records={data ?? []} />
 
       {isLoading ? (
-        <div className="flex items-center justify-center rounded-lg border border-dashed p-12">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading" />
+        <div className="flex items-center justify-center rounded-lg border border-dashed p-10">
+          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Loading" />
         </div>
       ) : isError ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 p-4">
           <p className="text-sm text-destructive">
             {(error as Error | undefined)?.message ?? 'Could not load exports.'}
           </p>
@@ -55,32 +51,32 @@ export default function ExportsPage() {
           </Button>
         </div>
       ) : !data || data.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           No exports yet. Start by creating one from the inbox or here.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="border-b text-[11px] uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-2 text-left font-medium">
+                <th scope="col" className="h-9 px-3 text-left font-medium">
                   Format
                 </th>
-                <th scope="col" className="px-4 py-2 text-left font-medium">
+                <th scope="col" className="h-9 px-3 text-left font-medium">
                   Size
                 </th>
-                <th scope="col" className="px-4 py-2 text-left font-medium">
+                <th scope="col" className="h-9 px-3 text-left font-medium">
                   Status
                 </th>
-                <th scope="col" className="px-4 py-2 text-left font-medium">
+                <th scope="col" className="h-9 px-3 text-left font-medium">
                   Expires
                 </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col" className="h-9 px-3 text-right font-medium">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-card">
+            <tbody>
               {data.map((record) => (
                 <ExportRow key={record.id} record={record} />
               ))}

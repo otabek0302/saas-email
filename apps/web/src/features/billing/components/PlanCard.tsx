@@ -56,43 +56,45 @@ export function PlanCard({
  isFeatured = false,
  className,
 }: PlanCardProps) {
+ // Linear-style: rounded-lg, single hairline border. Active plan keeps a
+ // single thin accent ring (no fill). Featured plan = no decoration; rely
+ // on a tiny inline label above the title.
  return (
  <article
  className={cn(
- 'relative flex flex-col rounded-xl border bg-card p-6',
- isFeatured && !isCurrent && 'border-primary/50',
- isCurrent && 'border-primary ring-1 ring-primary',
+ 'relative flex flex-col rounded-lg border bg-card p-5',
+ isCurrent && 'ring-1 ring-primary',
  className,
  )}
  data-current={isCurrent || undefined}
  data-featured={isFeatured || undefined}
  >
  {isCurrent ? (
- <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
+ <span className="absolute -top-2.5 left-5 rounded-md border bg-card px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary">
  Current plan
  </span>
  ) : isFeatured ? (
- <span className="absolute -top-3 left-6 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+ <span className="absolute -top-2.5 left-5 rounded-md border bg-card px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
  Most popular
  </span>
  ) : null}
 
- <header className="flex items-center gap-3">
+ <header className="flex items-center gap-2.5">
  <span
  aria-hidden
- className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-primary [&_svg]:size-5"
+ className="flex h-8 w-8 items-center justify-center rounded-md border text-muted-foreground [&_svg]:size-4"
  >
  {icon}
  </span>
- <h2 className="text-lg font-semibold text-foreground">{name}</h2>
+ <h2 className="text-base font-semibold text-foreground">{name}</h2>
  </header>
 
- <p className="mt-3 min-h-[2.5rem] text-sm text-muted-foreground">
+ <p className="mt-2 min-h-[2.5rem] text-sm text-muted-foreground">
  {description}
  </p>
 
- <div className="mt-6">
- <div className="text-3xl font-bold tracking-tight text-foreground">
+ <div className="mt-4">
+ <div className="text-2xl font-semibold tracking-tight text-foreground">
  {price}
  </div>
  {priceSubLabel ? (
@@ -100,14 +102,14 @@ export function PlanCard({
  ) : null}
  </div>
 
- <div className="mt-6">{cta}</div>
+ <div className="mt-4">{cta}</div>
 
- <ul className="mt-6 flex flex-col gap-2.5 text-sm">
+ <ul className="mt-5 flex flex-col gap-2 text-sm">
  {features.map((feature) => (
  <li key={feature} className="flex items-start gap-2 text-foreground">
  <Check
  aria-hidden
- className="mt-0.5 h-4 w-4 shrink-0 text-success"
+ className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
  />
  <span>{feature}</span>
  </li>

@@ -65,12 +65,9 @@ export default function BillingPage() {
   const showManageBilling = plan.plan !== 'free' && plan.plan !== 'custom';
 
   return (
-    <main className="container mx-auto flex flex-col gap-8 px-4 py-10">
-      <header className="flex flex-col gap-3">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-          /billing
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+    <main className="container mx-auto flex flex-col gap-6 px-4 py-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Plans &amp; billing
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
@@ -87,6 +84,7 @@ export default function BillingPage() {
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={() => portal.mutate()}
             disabled={portal.isPending}
           >
@@ -107,7 +105,7 @@ export default function BillingPage() {
           tablet  (640–1023px): 2×2 grid
           desktop (≥1024px): 4 in a row */}
       <section
-        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         aria-label="Available plans"
       >
         <FreePlanCard
