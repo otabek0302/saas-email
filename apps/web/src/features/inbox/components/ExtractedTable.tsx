@@ -22,12 +22,10 @@ import { ExtractedRow } from './ExtractedRow';
 interface ExtractedTableProps {
   records: ExtractedRecord[];
   selectedIds: Set<string>;
-  flashIds: Set<string>;
   isLoading: boolean;
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: () => void;
   onOpenRow: (id: string) => void;
-  onClearFlash: (id: string) => void;
 }
 
 const HEADER_BASE =
@@ -36,12 +34,10 @@ const HEADER_BASE =
 export function ExtractedTable({
   records,
   selectedIds,
-  flashIds,
   isLoading,
   onToggleSelect,
   onToggleSelectAll,
   onOpenRow,
-  onClearFlash,
 }: ExtractedTableProps) {
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
 
@@ -118,11 +114,9 @@ export function ExtractedTable({
               key={record.id}
               record={record}
               selected={selectedIds.has(record.id)}
-              flashing={flashIds.has(record.id)}
               rowIndex={idx}
               onToggleSelect={onToggleSelect}
               onOpen={onOpenRow}
-              onClearFlash={onClearFlash}
             />
           ))}
           {isLoading && records.length === 0 && (

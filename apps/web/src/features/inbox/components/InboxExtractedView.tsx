@@ -153,12 +153,10 @@ export function InboxExtractedView({
           <ExtractedTable
             records={records}
             selectedIds={selectedIds}
-            flashIds={new Set()}
             isLoading={isLoading}
             onToggleSelect={toggleSelect}
             onToggleSelectAll={toggleSelectAll}
             onOpenRow={openPanel}
-            onClearFlash={() => undefined}
           />
           {total > limit ? (
             <nav

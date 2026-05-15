@@ -5,10 +5,8 @@
  *
  * Composes the 14 column cells in fixed canonical order
  * (worker spec §4 hard contract). Click opens the side panel;
- * checkbox toggles bulk selection. Animates a brief flash when
- * the row is newly arrived via WebSocket.
+ * checkbox toggles bulk selection.
  */
-import { useEffect } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/shared/lib/utils';
 import type { ExtractedRecord } from '../types';
@@ -30,29 +28,18 @@ import { ConfidenceCell } from './ConfidenceCell';
 interface ExtractedRowProps {
   record: ExtractedRecord;
   selected: boolean;
-  flashing: boolean;
   rowIndex: number;
   onToggleSelect: (id: string) => void;
   onOpen: (id: string) => void;
-  onClearFlash: (id: string) => void;
 }
 
 export function ExtractedRow({
   record,
   selected,
-  flashing,
   rowIndex,
   onToggleSelect,
   onOpen,
-  onClearFlash,
 }: ExtractedRowProps) {
-  // Auto-clear flash after the animation completes.
-  useEffect(() => {
-    if (!flashing) return;
-    const t = setTimeout(() => onClearFlash(record.id), 2500);
-    return () => clearTimeout(t);
-  }, [flashing, record.id, onClearFlash]);
-
   function handleKeyDown(e: React.KeyboardEvent<HTMLTableRowElement>) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -72,7 +59,6 @@ export function ExtractedRow({
         'cursor-pointer border-b border-border outline-none transition-colors',
         'hover:bg-muted/40 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring',
         selected && 'bg-primary/5',
-        flashing && 'animate-pulse bg-accent/10',
       )}
     >
       <td
