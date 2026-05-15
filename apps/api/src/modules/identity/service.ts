@@ -14,13 +14,7 @@ import type { PlatformRole } from '@promptlab/types';
 import { EVENT_NAMES } from '@promptlab/events';
 import { IdentityRepository } from './repository.js';
 import { hashPassword, verifyPassword } from './argon2.util.js';
-import {
-  signAccessToken,
-  signChallengeToken,
-  verifyChallengeToken,
-  jwtConfigFromEnv,
-  type JwtConfig,
-} from './jwt.util.js';
+import { signAccessToken, jwtConfigFromEnv, type JwtConfig } from './jwt.util.js';
 import { generateTokenPair, hashToken } from './token-hash.util.js';
 import { NotificationService } from '../notification/service.js';
 import { TEMPLATE_IDS } from '../notification/events.js';
@@ -122,11 +116,9 @@ export class IdentityService implements IdentityPort {
   }
 
   async signin(input: { email: string; password: string }): Promise<{
-    tokens?: { accessToken: string; refreshToken: string };
+    tokens: { accessToken: string; refreshToken: string };
     /** Snapshot of the signed-in user. Lets the web app skip an /me roundtrip on login. */
-    user?: IdentityUser;
-    twoFactorRequired?: boolean;
-    challengeToken?: string;
+    user: IdentityUser;
   }> {
     const email = normalizeEmail(input.email);
     const user = await this.repo.findUserByEmail(email);
@@ -140,55 +132,8 @@ export class IdentityService implements IdentityPort {
     if (user.status !== 'active') {
       throw new UnauthorizedException({ code: 'ACCOUNT_SUSPENDED', message: 'Account is not active' });
     }
-    if (user.twoFactorEnabled) {
-      // Password OK but TOTP required — issue a short-lived (5min) signed
-      // challenge token. The client passes it to /auth/2fa/challenge along
-      // with the 6-digit code; userId is in the JWT, never exposed to the
-      // browser as a separate field.
-      const challengeToken = signChallengeToken(user.id, this.jwtCfg);
-      return { twoFactorRequired: true, challengeToken };
-    }
     const tokens = await this.issueTokens(user);
     return { tokens, user: this.toPortUser(user) };
-  }
-
-  /**
-   * Complete the 2FA sign-in step. Accepts the challenge JWT from /signin
-   * + the 6-digit TOTP code (or a backup code). On success returns full
-   * session tokens.
-   */
-  async completeTotpChallenge(
-    challengeToken: string,
-    code: string,
-    verifyTotp: (userId: string, code: string) => Promise<unknown>,
-  ): Promise<{ tokens: { accessToken: string; refreshToken: string } }> {
-    if (!challengeToken) {
-      throw new UnauthorizedException({ code: 'CHALLENGE_REQUIRED', message: 'Challenge token missing' });
-    }
-    let claims;
-    try {
-      claims = verifyChallengeToken(challengeToken, this.jwtCfg);
-    } catch (err) {
-      throw new UnauthorizedException({
-        code: 'CHALLENGE_INVALID',
-        message: (err as Error).message || 'Challenge token invalid or expired',
-      });
-    }
-    const user = await this.repo.findUserById(claims.sub);
-    if (!user || user.status !== 'active') {
-      throw new UnauthorizedException({ code: 'USER_INACTIVE', message: 'User no longer active' });
-    }
-    if (!user.twoFactorEnabled) {
-      // 2FA disabled between password-step and now — short-circuit to a
-      // direct sign-in rather than failing the user out.
-      const tokens = await this.issueTokens(user);
-      return { tokens };
-    }
-    // TotpService.verify throws on wrong code; injected as a callback to
-    // avoid a circular dependency between IdentityService ↔ TotpService.
-    await verifyTotp(user.id, code);
-    const tokens = await this.issueTokens(user);
-    return { tokens };
   }
 
   /**
@@ -539,33 +484,6 @@ export class IdentityService implements IdentityPort {
     const newHash = await hashPassword(newPassword);
     await this.repo.updateUser(userId, { passwordHash: newHash });
     await this.repo.revokeAllSessionsForUser(userId);
-  }
-
-  // ─── 2FA — full implementation lives in totp.service.ts ─────────
-  async enrollTwoFactor(_userId: string): Promise<{ otpauthUri: string; backupCodes: string[] }> {
-    // External dependency: TotpService is the canonical entry. Controllers
-    // should call TotpService directly rather than IdentityService. This
-    // throw is intentional — keeping the IdentityPort surface honest.
-    throw new BadRequestException({
-      code: 'TOTP_ROUTE_MOVED',
-      message: 'Use TotpService.enroll via POST /api/auth/2fa/enroll',
-    });
-  }
-
-  async verifyTwoFactor(_userId: string, _code: string): Promise<{
-    tokens: { accessToken: string; refreshToken: string };
-  }> {
-    throw new BadRequestException({
-      code: 'TOTP_ROUTE_MOVED',
-      message: 'Use TotpService.verify via POST /api/auth/2fa/verify',
-    });
-  }
-
-  async regenerateBackupCodes(_userId: string): Promise<{ backupCodes: string[] }> {
-    throw new BadRequestException({
-      code: 'TOTP_ROUTE_MOVED',
-      message: 'Use TotpService.regenerateBackupCodes',
-    });
   }
 
   // ─── Profile ───────────────────────────────────────────────────

@@ -20,8 +20,9 @@ import { verifyAccessToken, jwtConfigFromEnv } from '../identity/jwt.util.js';
  *
  * Route prefix `/api` added globally by main.ts.
  *
- * NOTE: WebSocket route `/ws/sync/:accountId` lives in sync.gateway.ts
- * (TODO TASK-072 — wire @WebSocketGateway adapter).
+ * Manual-only contract: `POST :id/sync/trigger` is the single entry point
+ * for starting a sync. No WebSocket live updates, no incremental cron —
+ * progress is polled via `GET :id/sync` from the web side.
  *
  * TODO(prod): AuthGuard + workspace membership guard.
  */
@@ -60,25 +61,20 @@ export class SyncController {
   async trigger(
     @Param('id') accountId: string,
     @Req() req: FastifyRequest,
-    @Body() body?: { periodDays?: number },
+    @Body() body: { periodDays?: number } = {},
   ) {
     // Auth required — exception thrown if missing.
     readUserId(req);
-    const periodRaw = body?.periodDays;
-    const periodDays =
-      periodRaw === 30 || periodRaw === 90 || periodRaw === 180
-        ? (periodRaw as 30 | 90 | 180)
-        : undefined;
-    if (periodRaw !== undefined && periodDays === undefined) {
+    const periodRaw = body.periodDays;
+    if (periodRaw !== 30 && periodRaw !== 90 && periodRaw !== 180) {
       throw new BadRequestException({
         code: 'INVALID_PERIOD',
-        message: 'periodDays must be 30, 90 or 180',
+        message: 'periodDays is required and must be 30, 90 or 180',
       });
     }
-    const result = await this.sync.triggerManualSync(
-      accountId,
-      periodDays ? { periodDays } : {},
-    );
+    const result = await this.sync.triggerManualSync(accountId, {
+      periodDays: periodRaw as 30 | 90 | 180,
+    });
     return ok(result);
   }
 }

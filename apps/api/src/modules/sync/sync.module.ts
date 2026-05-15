@@ -6,8 +6,6 @@ import { RawEmailRepository } from './raw-email.repository.js';
 import { AttachmentUploader } from './attachment.uploader.js';
 import { SyncService } from './service.js';
 import { BackfillProcessor, SYNC_BACKFILL_QUEUE } from './backfill.processor.js';
-import { IncrementalProcessor, SYNC_INCREMENTAL_QUEUE } from './incremental.processor.js';
-import { SyncGateway } from './sync.gateway.js';
 import { SYNC_PORT, localSyncAdapter } from './adapters/local.js';
 import { ConnectorModule } from '../connector/connector.module.js';
 
@@ -17,13 +15,13 @@ import { ConnectorModule } from '../connector/connector.module.js';
  * Exports:
  *   - SyncService: bound directly (within-module use)
  *   - SYNC_PORT: bound via local adapter for sibling modules
- *     (S10 EXTRACTION-AI, S13 ADMIN) that depend on SyncPort.
+ *     (S10 EXTRACTION-AI) that depend on SyncPort.
  *
- * Queue wiring (TASK-070):
- *   - `sync.backfill`    — initial mailbox backfill on ACCOUNT_CONNECTED.
- *   - `sync.incremental` — periodic delta fetch (registered for parity;
- *                          the cron schedule is not wired yet — see
- *                          incremental.processor.ts).
+ * Queue wiring:
+ *   - `sync.backfill` — runs ONLY when the user clicks "Sync now" on the
+ *     integration detail page. No auto-enqueue, no cron, no incremental
+ *     delta sync, no WebSocket live updates. All deliberate — keeps the
+ *     surface tiny and predictable for the trial demo.
  *
  * Worker concurrency stays at BullMQ defaults (1). Per the rate-limit
  * spec (Gmail 250 quota/sec/user, Graph 10k/10min/app) we throttle inside
@@ -36,10 +34,7 @@ import { ConnectorModule } from '../connector/connector.module.js';
 @Module({
   imports: [
     ConnectorModule,
-    BullModule.registerQueue(
-      { name: SYNC_BACKFILL_QUEUE },
-      { name: SYNC_INCREMENTAL_QUEUE },
-    ),
+    BullModule.registerQueue({ name: SYNC_BACKFILL_QUEUE }),
   ],
   controllers: [SyncController],
   providers: [
@@ -48,14 +43,12 @@ import { ConnectorModule } from '../connector/connector.module.js';
     AttachmentUploader,
     SyncService,
     BackfillProcessor,
-    IncrementalProcessor,
-    SyncGateway,
     {
       provide: SYNC_PORT,
       useFactory: (svc: SyncService) => localSyncAdapter(svc),
       inject: [SyncService],
     },
   ],
-  exports: [SyncService, SYNC_PORT, SyncGateway],
+  exports: [SyncService, SYNC_PORT],
 })
 export class SyncModule {}

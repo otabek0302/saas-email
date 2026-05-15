@@ -17,15 +17,15 @@ import type { AccountConnectedPayload } from '../connector/events.js';
  * Bound in compose-root via adapters/local.ts.
  *
  * Responsibilities:
- *   - Listen for ACCOUNT_CONNECTED and auto-enqueue a backfill job.
- *   - Enqueue backfill jobs on first connect / window change (sync port).
+ *   - Acknowledge ACCOUNT_CONNECTED (no auto-sync — user clicks Sync now)
+ *   - Enqueue backfill jobs on manual trigger only
  *   - Pause / resume an account's queued + running jobs
- *   - Expose job snapshots + history to UI + admin
+ *   - Expose job snapshots + history to UI
  *   - Surface raw-email refs to S10 EXTRACTION-AI consumers
  *
- * The actual message-pulling work happens in BackfillProcessor /
- * IncrementalProcessor (BullMQ workers). This service is the control
- * plane.
+ * The actual message-pulling work happens in BackfillProcessor (BullMQ
+ * worker). This service is the control plane. No incremental / cron /
+ * WebSocket sync — only manual backfill on user request.
  */
 @Injectable()
 export class SyncService implements SyncPort {
@@ -182,15 +182,16 @@ export class SyncService implements SyncPort {
   /**
    * Manual sync trigger — user-initiated from the integration detail page.
    *
-   * If `periodDays` is provided, enqueues a FRESH backfill covering that
-   * window. Otherwise, creates an incremental job from the last cursor.
+   * Always runs a FRESH backfill for the given period. No incremental /
+   * delta-fetch path (deliberately removed — the trial demo only needs
+   * "click Sync now → fetch last N days").
    *
    * Throws SYNC_ALREADY_RUNNING when there's an in-flight job; the UI
    * should surface this as a toast.
    */
   async triggerManualSync(
     accountId: string,
-    options: { periodDays?: 30 | 90 | 180 } = {},
+    options: { periodDays: 30 | 90 | 180 },
   ): Promise<{ jobId: string }> {
     const latest = await this.repo.findLatestForAccount(accountId);
     if (latest && (latest.status === 'pending' || latest.status === 'running')) {
@@ -200,35 +201,13 @@ export class SyncService implements SyncPort {
       });
     }
 
-    // Explicit period → run a fresh backfill via the connector port. This
-    // uses the same code path as ACCOUNT_CONNECTED, so the BullMQ worker
-    // picks it up immediately.
-    if (options.periodDays) {
-      const account = await this.findAccount(accountId);
-      return this.enqueueBackfillFull({
-        accountId,
-        workspaceId: account.workspaceId,
-        provider: account.provider,
-        backfillWindowDays: options.periodDays,
-      });
-    }
-
-    if (!latest) {
-      throw new NotFoundException({
-        code: 'NO_BACKFILL_FOUND',
-        message: 'Trigger a backfill first (account just connected?)',
-      });
-    }
-
-    const job = await this.repo.createJob({
+    const account = await this.findAccount(accountId);
+    return this.enqueueBackfillFull({
       accountId,
-      type: 'incremental',
-      status: 'pending',
-      cursor: latest.cursor,
+      workspaceId: account.workspaceId,
+      provider: account.provider,
+      backfillWindowDays: options.periodDays,
     });
-    // TODO(prod): also push to `sync.incremental` queue once the
-    // adapter-level delta calls are wired (Agent A in flight).
-    return { jobId: job.id };
   }
 
   private async findAccount(accountId: string): Promise<{
