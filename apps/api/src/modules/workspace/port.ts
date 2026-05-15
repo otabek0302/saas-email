@@ -19,7 +19,7 @@ export class WorkspacePortImpl implements WorkspacePort {
   }
 
   async getBySlug(_slug: string): Promise<WorkspaceSummary | null> {
-    // TODO(prod):€” add WorkspaceService.getBySlug() once route handlers need it.
+    // TODO(prod): add WorkspaceService.getBySlug() once route handlers need it.
     return null;
   }
 

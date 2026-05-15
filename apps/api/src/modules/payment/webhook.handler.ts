@@ -40,11 +40,11 @@ export class StripeWebhookController {
     const event = this.stripe.verifyWebhookSignature(JSON.stringify(body), signature);
     this.logger.debug(`[stub] webhook received type=${event.type}`);
 
-    // TODO(prod):€” implement idempotency check before processing:
+    // TODO(prod): implement idempotency check before processing:
     //   const dupe = await this.repo.findProcessedWebhook(event.id);
     //   if (dupe) return { received: true };
 
-    // TODO(prod):€” route by event.type:
+    // TODO(prod): route by event.type:
     //   customer.subscription.created/updated/deleted â†’ upsert subscription
     //   invoice.paid / invoice.payment_failed â†’ upsert invoice + dunning trigger
     //   checkout.session.completed â†’ activate subscription

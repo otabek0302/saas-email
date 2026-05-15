@@ -21,8 +21,8 @@ import { paymentLocalProvider, PAYMENT_PORT } from './adapters/local.js';
  *   subscription.trial.started / extended / expiring / expired
  *   subscription.upgraded / canceled
  *
- * TODO(prod):�� register BullMQ Processor for trial-sweep cron
- * and dunning cron when @nestjs/bull integration lands.
+ * TODO(prod): register BullMQ Processor for trial-sweep cron
+ * when @nestjs/bull integration lands.
  */
 @Module({
   controllers: [BillingController, StripeWebhookController],

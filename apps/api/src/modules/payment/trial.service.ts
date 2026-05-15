@@ -136,7 +136,7 @@ export class TrialService {
    * state transitions in dev.
    */
   async sweepExpiringTrials(now: Date = new Date()): Promise<number> {
-    // TODO(prod):�� register as BullMQ cron (every 15 minutes).
+    // TODO(prod): register as BullMQ cron (every 15 minutes).
     const cutoff = new Date(now.getTime() + EXPIRING_NOTICE_HOURS * 60 * 60 * 1000);
     const candidates = await this.repo.findExpiringTrials(cutoff);
     let emitted = 0;
@@ -195,7 +195,7 @@ export class TrialService {
   // ─── Cron: T+0 flip to free + emit expired ────────────────────
 
   async sweepExpiredTrials(now: Date = new Date()): Promise<number> {
-    // TODO(prod):�� register as BullMQ cron (every 15 minutes).
+    // TODO(prod): register as BullMQ cron (every 15 minutes).
     const expired = await this.repo.findExpiredTrials(now);
 
     for (const sub of expired) {
