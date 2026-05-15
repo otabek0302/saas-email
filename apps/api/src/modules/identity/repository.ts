@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, User, Session, TwoFactorSettings, PasswordReset } from '@prisma/client';
+import type { Prisma, User, Session, PasswordReset } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service.js';
 
 /**
@@ -41,12 +41,6 @@ export class IdentityRepository {
     return this.prisma.session.create({ data });
   }
 
-  findActiveSession(id: string): Promise<Session | null> {
-    return this.prisma.session.findFirst({
-      where: { id, revokedAt: null, expiresAt: { gt: new Date() } },
-    });
-  }
-
   findSessionByRefreshHash(refreshTokenHash: string): Promise<Session | null> {
     return this.prisma.session.findFirst({ where: { refreshTokenHash } });
   }
@@ -63,26 +57,6 @@ export class IdentityRepository {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-  }
-
-  // ─── 2fa ───────────────────────────────────────────────────────
-  findTwoFactorByUserId(userId: string): Promise<TwoFactorSettings | null> {
-    return this.prisma.twoFactorSettings.findUnique({ where: { userId } });
-  }
-
-  upsertTwoFactor(
-    userId: string,
-    data: Omit<Prisma.TwoFactorSettingsUncheckedCreateInput, 'userId'>,
-  ): Promise<TwoFactorSettings> {
-    return this.prisma.twoFactorSettings.upsert({
-      where: { userId },
-      create: { userId, ...data },
-      update: data,
-    });
-  }
-
-  deleteTwoFactor(userId: string): Promise<TwoFactorSettings> {
-    return this.prisma.twoFactorSettings.delete({ where: { userId } });
   }
 
   // ─── password resets ───────────────────────────────────────────

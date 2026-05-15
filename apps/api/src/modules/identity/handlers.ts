@@ -25,7 +25,6 @@ import { verifyAccessToken, jwtConfigFromEnv } from './jwt.util.js';
  * Rate limits are applied per-route via @Throttle({ name: '<bucket>' }) —
  * the named buckets are declared in app.module.ts ThrottlerModule.forRoot.
  *
- * TODO(prod): 2FA guard on sensitive actions (password change, account delete).
  */
 @Controller('auth')
 export class AuthController {
@@ -254,20 +253,3 @@ function readUserId(req: FastifyRequest): string {
   throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required' });
 }
 
-function readSessionId(req: FastifyRequest): string {
-  const authHeader = (req.headers['authorization'] as string | undefined) ?? '';
-  if (authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice('Bearer '.length).trim();
-    try {
-      const claims = verifyAccessToken(token, jwtConfigFromEnv());
-      return claims.jti;
-    } catch {
-      throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required' });
-    }
-  }
-  if (process.env['NODE_ENV'] !== 'production') {
-    const value = (req.headers['x-session-id'] as string | undefined) ?? '';
-    if (value) return value;
-  }
-  throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required' });
-}

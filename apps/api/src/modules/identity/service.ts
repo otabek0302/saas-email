@@ -30,7 +30,6 @@ import { TEMPLATE_IDS } from '../notification/events.js';
  *   - JWT access 15min (RS256 in prod, HS256 in dev/CI) + opaque
  *     refresh 30d. Refresh tokens stored as SHA-256 hex digests so
  *     the DB never holds the plaintext.
- *   - 2FA via TOTP (RFC 6238) — see totp.service.ts.
  *   - Mutations emit Kafka-shaped events via EventEmitter2.
  */
 @Injectable()
@@ -501,8 +500,8 @@ export class IdentityService implements IdentityPort {
 
   // ─── helpers ───────────────────────────────────────────────────
   /**
-   * Public so subscribing services (oauth, totp) can issue tokens
-   * after their own challenge completes.
+   * Issues an access + refresh token pair for the given user.
+   * Called after every successful auth flow (signin, signup, OAuth, refresh).
    */
   async issueTokens(user: {
     id: string;
