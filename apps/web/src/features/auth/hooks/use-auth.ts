@@ -19,7 +19,6 @@ import {
   type ResetInput,
   type SigninInput,
   type SigninSuccess,
-  type SigninTotpRequired,
   type SignupInput,
   type SignupResponse,
   type VerifyEmailResponse,
@@ -33,7 +32,7 @@ export function useSignup() {
 }
 
 export function useSignin() {
-  return useMutation<SigninSuccess | SigninTotpRequired, Error, SigninInput>({
+  return useMutation<SigninSuccess, Error, SigninInput>({
     mutationFn: (input) => authApi.signin(input),
   });
 }
@@ -92,19 +91,3 @@ export function useSignout() {
   });
 }
 
-export function useAcceptInviteExisting() {
-  return useMutation<{ workspaceId: string }, Error, string>({
-    mutationFn: (token) => authApi.acceptInviteExisting(token),
-  });
-}
-
-export function useAcceptInviteNew() {
-  return useMutation<
-    { workspaceId: string },
-    Error,
-    { token: string; password: string; name: string }
-  >({
-    mutationFn: ({ token, password, name }) =>
-      authApi.acceptInviteNew(token, password, name),
-  });
-}

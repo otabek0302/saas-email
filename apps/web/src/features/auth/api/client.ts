@@ -167,15 +167,6 @@ export const resetSchema = z
   });
 export type ResetInput = z.infer<typeof resetSchema>;
 
-export const totpChallengeSchema = z.object({
-  challengeToken: z.string().min(1),
-  code: z
-    .string()
-    .regex(/^\d{6}$/u, 'Enter the 6-digit code')
-    .or(z.string().regex(/^[A-Z0-9-]{10,}$/u, 'Enter a backup code')),
-});
-export type TotpChallengeInput = z.infer<typeof totpChallengeSchema>;
-
 export const profileSchema = z.object({
   firstName: z.string().min(1).max(80),
   lastName: z.string().min(1).max(80),
@@ -218,7 +209,6 @@ export interface SessionUser {
   /** Platform role — drives admin UI gating. */
   role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
   emailVerified: boolean;
-  twoFactorEnabled: boolean;
   timezone: string;
   locale: string;
   marketingOptIn: boolean;
@@ -239,30 +229,10 @@ export interface SigninSuccess {
   workspaces?: Array<{ id: string; name: string; role: string }>;
 }
 
-export interface SigninTotpRequired {
-  twoFactorRequired: true;
-  challengeToken: string;
-}
-
 export interface VerifyEmailResponse {
   userId: string;
   /** New token pair so the JWT carries `email_verified: true`. */
   tokens: { accessToken: string; refreshToken: string };
-}
-
-export interface TotpEnrollResponse {
-  secret: string;          // base32 — only consumed by enroll wizard
-  otpauthUri: string;      // otpauth://totp/PromptLab:user@x?secret=...&issuer=PromptLab
-  backupCodes: string[];   // shown once
-}
-
-export interface InvitePreview {
-  workspaceName: string;
-  invitedBy: string;
-  email: string;
-  role: 'workspace_admin' | 'workspace_reviewer' | 'workspace_member';
-  expiresAt: string;
-  status: 'pending' | 'expired' | 'revoked' | 'accepted';
 }
 
 // ─── API boundary mappers ─────────────────────────────────────────
@@ -280,7 +250,6 @@ interface ApiIdentityUser {
   status?: 'active' | 'suspended' | 'deleted';
   emailVerifiedAt: string | Date | null;
   language: string;
-  twoFactorEnabled: boolean;
 }
 
 function mapIdentityUserToSession(raw: ApiIdentityUser): SessionUser {
@@ -291,7 +260,6 @@ function mapIdentityUserToSession(raw: ApiIdentityUser): SessionUser {
     lastName: raw.lastName ?? '',
     role: raw.role ?? 'USER',
     emailVerified: raw.emailVerifiedAt !== null && raw.emailVerifiedAt !== undefined,
-    twoFactorEnabled: Boolean(raw.twoFactorEnabled),
     timezone: 'UTC',
     locale: raw.language ?? 'en',
     marketingOptIn: false,
@@ -308,7 +276,6 @@ const MOCK_USER: SessionUser = {
   lastName: 'User',
   role: 'USER',
   emailVerified: true,
-  twoFactorEnabled: false,
   timezone: 'UTC',
   locale: 'en',
   marketingOptIn: false,
@@ -347,7 +314,7 @@ export const authApi = {
     });
   },
 
-  async signin(input: SigninInput): Promise<SigninSuccess | SigninTotpRequired> {
+  async signin(input: SigninInput): Promise<SigninSuccess> {
     const body = signinSchema.parse(input);
     if (USE_MOCKS) {
       return mockOk<SigninSuccess>({
@@ -356,7 +323,7 @@ export const authApi = {
         workspaces: [{ id: 'ws_mock_1', name: 'Acme Workspace', role: 'workspace_owner' }],
       });
     }
-    return call<SigninSuccess | SigninTotpRequired>('/auth/signin', {
+    return call<SigninSuccess>('/auth/signin', {
       method: 'POST',
       body,
     });
@@ -401,75 +368,6 @@ export const authApi = {
     // source of truth.
     await call<unknown>('/auth/email/verify-request', { method: 'POST', body: {} });
     return { sent: true as const };
-  },
-
-  async totpChallenge(input: TotpChallengeInput): Promise<SigninSuccess> {
-    const body = totpChallengeSchema.parse(input);
-    if (USE_MOCKS) {
-      return mockOk<SigninSuccess>({
-        user: { ...MOCK_USER, twoFactorEnabled: true },
-        tokens: { accessToken: 'mock.jwt.token', refreshToken: 'mock.refresh.token' },
-        workspaces: [{ id: 'ws_mock_1', name: 'Acme Workspace', role: 'workspace_owner' }],
-      });
-    }
-    return call<SigninSuccess>('/auth/2fa/challenge', { method: 'POST', body });
-  },
-
-  async totpEnrollStart(): Promise<TotpEnrollResponse> {
-    if (USE_MOCKS) {
-      return mockOk({
-        secret: 'JBSWY3DPEHPK3PXP',
-        otpauthUri:
-          'otpauth://totp/PromptLab:user@example.com?secret=JBSWY3DPEHPK3PXP&issuer=PromptLab&algorithm=SHA1&digits=6&period=30',
-        backupCodes: [
-          'ABCD-1234-EFGH',
-          'IJKL-5678-MNOP',
-          'QRST-9012-UVWX',
-          'YZAB-3456-CDEF',
-          'GHIJ-7890-KLMN',
-          'OPQR-1122-STUV',
-          'WXYZ-3344-ABCD',
-          'EFGH-5566-IJKL',
-        ],
-      });
-    }
-    return call<TotpEnrollResponse>('/auth/2fa/enroll', { method: 'POST' });
-  },
-
-  async totpEnrollConfirm(code: string) {
-    if (USE_MOCKS) return mockOk({ enabled: true });
-    return call<{ enabled: true }>('/auth/2fa/verify', {
-      method: 'POST',
-      body: { code },
-    });
-  },
-
-  async totpDisable(password: string, code: string) {
-    if (USE_MOCKS) return mockOk({ disabled: true });
-    return call<{ disabled: true }>('/auth/2fa/disable', {
-      method: 'POST',
-      body: { password, code },
-    });
-  },
-
-  async backupCodesRegenerate(): Promise<{ backupCodes: string[] }> {
-    if (USE_MOCKS) {
-      return mockOk({
-        backupCodes: [
-          'NEW1-AAAA-1111',
-          'NEW2-BBBB-2222',
-          'NEW3-CCCC-3333',
-          'NEW4-DDDD-4444',
-          'NEW5-EEEE-5555',
-          'NEW6-FFFF-6666',
-          'NEW7-GGGG-7777',
-          'NEW8-HHHH-8888',
-        ],
-      });
-    }
-    return call<{ backupCodes: string[] }>('/auth/2fa/backup-codes/regenerate', {
-      method: 'POST',
-    });
   },
 
   async me(): Promise<SessionUser> {
@@ -519,37 +417,6 @@ export const authApi = {
   async signout() {
     if (USE_MOCKS) return mockOk({ ok: true });
     return call<{ ok: true }>('/auth/signout', { method: 'POST' });
-  },
-
-  // ─── Invite ────────────────────────────────────────────────────
-
-  async getInvite(token: string): Promise<InvitePreview> {
-    if (USE_MOCKS) {
-      return mockOk({
-        workspaceName: 'Acme Procurement',
-        invitedBy: 'jane@acme.com',
-        email: 'newuser@example.com',
-        role: 'workspace_member',
-        expiresAt: new Date(Date.now() + 6 * 24 * 3600_000).toISOString(),
-        status: 'pending',
-      } as InvitePreview);
-    }
-    return call<InvitePreview>(`/auth/invite/${encodeURIComponent(token)}`);
-  },
-
-  async acceptInviteExisting(token: string) {
-    if (USE_MOCKS) return mockOk({ workspaceId: 'ws_mock_2' });
-    return call<{ workspaceId: string }>(`/auth/invite/${encodeURIComponent(token)}/accept`, {
-      method: 'POST',
-    });
-  },
-
-  async acceptInviteNew(token: string, password: string, name: string) {
-    if (USE_MOCKS) return mockOk({ workspaceId: 'ws_mock_2' });
-    return call<{ workspaceId: string }>(`/auth/invite/${encodeURIComponent(token)}/accept`, {
-      method: 'POST',
-      body: { password, name },
-    });
   },
 };
 
