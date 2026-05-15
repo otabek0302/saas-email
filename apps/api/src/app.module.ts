@@ -7,13 +7,11 @@ import { IdentityModule } from './modules/identity/identity.module.js';
 import { NotificationModule } from './modules/notification/notification.module.js';
 import { WorkspaceModule } from './modules/workspace/workspace.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
-import { AuditModule } from './modules/audit/audit.module.js';
 import { ConnectorModule } from './modules/connector/connector.module.js';
 import { SyncModule } from './modules/sync/sync.module.js';
 import { ExtractionAiModule } from './modules/extraction-ai/extraction-ai.module.js';
 import { DataModule } from './modules/data/data.module.js';
 import { ExportModule } from './modules/export/export.module.js';
-import { AdminModule } from './modules/admin/admin.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 
 /**
@@ -79,13 +77,11 @@ function bullConnectionFromEnv(): {
     NotificationModule,
     WorkspaceModule,
     PaymentModule,
-    AuditModule,
     ConnectorModule,
     SyncModule,
     ExtractionAiModule,
     DataModule,
     ExportModule,
-    AdminModule,
     DashboardModule,
   ],
   controllers: [HealthController],

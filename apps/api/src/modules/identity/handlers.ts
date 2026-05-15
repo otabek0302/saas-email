@@ -14,7 +14,6 @@ import {
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiSuccess } from '@promptlab/types';
 import { IdentityService } from './service.js';
-import { TotpService } from './totp.service.js';
 import { verifyAccessToken, jwtConfigFromEnv } from './jwt.util.js';
 
 /**
@@ -29,7 +28,6 @@ import { verifyAccessToken, jwtConfigFromEnv } from './jwt.util.js';
 export class AuthController {
   constructor(
     private readonly identity: IdentityService,
-    private readonly totp: TotpService,
   ) {}
 
   // ─── core auth ─────────────────────────────────────────────────
@@ -52,23 +50,6 @@ export class AuthController {
   @HttpCode(200)
   async signin(@Body() body: { email: string; password: string }) {
     const result = await this.identity.signin(body);
-    return ok(result);
-  }
-
-  // Two-factor challenge completion. The signin response returns a
-  // 5-minute signed challenge token when 2FA is enabled; the client
-  // posts it back here with the 6-digit code (or backup code) and
-  // receives the real session tokens.
-  @Post('2fa/challenge')
-  @HttpCode(200)
-  async twoFactorChallenge(
-    @Body() body: { challengeToken: string; code: string },
-  ) {
-    const result = await this.identity.completeTotpChallenge(
-      body.challengeToken,
-      body.code,
-      (userId, code) => this.totp.verify(userId, code),
-    );
     return ok(result);
   }
 
@@ -185,47 +166,6 @@ export class AuthController {
     return ok({});
   }
 
-  // ─── 2fa ── delegates to TotpService ──────────────────────────
-  @Post('2fa/enroll')
-  @HttpCode(200)
-  async enrollTwoFactor(
-    @Req() req: FastifyRequest,
-    @Body() body: { accountLabel?: string },
-  ) {
-    const userId = readUserId(req);
-    const result = await this.totp.enroll(userId, body.accountLabel ?? 'PromptLab');
-    return ok(result);
-  }
-
-  @Post('2fa/verify')
-  @HttpCode(200)
-  async verifyTwoFactor(
-    @Req() req: FastifyRequest,
-    @Body() body: { code: string },
-  ) {
-    const userId = readUserId(req);
-    const result = await this.totp.verify(userId, body.code);
-    return ok(result);
-  }
-
-  @Post('2fa/disable')
-  @HttpCode(200)
-  async disableTwoFactor(
-    @Req() req: FastifyRequest,
-    @Body() body: { code: string },
-  ) {
-    const userId = readUserId(req);
-    await this.totp.disable(userId, body.code);
-    return ok({ disabled: true });
-  }
-
-  @Post('2fa/backup-codes/regenerate')
-  @HttpCode(200)
-  async regenerateBackupCodes(@Req() req: FastifyRequest) {
-    const userId = readUserId(req);
-    const result = await this.totp.regenerateBackupCodes(userId);
-    return ok(result);
-  }
 }
 
 @Controller('me')

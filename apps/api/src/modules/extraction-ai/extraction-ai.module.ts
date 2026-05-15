@@ -9,7 +9,6 @@ import { ConfidenceCalculator } from './confidence.calculator.js';
 import { AiParseProcessor } from './ai-parse.processor.js';
 import { GeminiAdapter } from './adapters/gemini.adapter.js';
 import { GroqAdapter } from './adapters/groq.adapter.js';
-import { EvalRunner } from './eval/runner.js';
 import { EXTRACTION_PORT, localExtractionAdapter } from './adapters/local.js';
 
 /**
@@ -44,7 +43,6 @@ import { EXTRACTION_PORT, localExtractionAdapter } from './adapters/local.js';
     GeminiAdapter,
     GroqAdapter,
     AiParseProcessor,
-    EvalRunner,
     ExtractionService,
     {
       provide: EXTRACTION_PORT,
