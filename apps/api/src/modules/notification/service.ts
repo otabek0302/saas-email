@@ -140,7 +140,7 @@ export class NotificationService implements NotificationPort {
 
   // ─── Preferences (TASK-040) ────────────────────────────────────
   async getPreferences(_userId: string): Promise<NotificationPreferences> {
-    // TODO(TASK-040): persist preferences (workspace_user_preferences table)
+    // TODO(prod): persist preferences (workspace_user_preferences table)
     return { ...DEFAULT_PREFERENCES };
   }
 
@@ -148,7 +148,7 @@ export class NotificationService implements NotificationPort {
     _userId: string,
     patch: Partial<NotificationPreferences>,
   ): Promise<NotificationPreferences> {
-    // TODO(TASK-040): upsert preferences row, validate values
+    // TODO(prod): upsert preferences row, validate values
     return { ...DEFAULT_PREFERENCES, ...patch };
   }
 

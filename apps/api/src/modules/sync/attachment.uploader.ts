@@ -39,7 +39,7 @@ export class AttachmentUploader {
     mime: string;
     data: Buffer;
   }): Promise<UploadedAttachment> {
-    // TODO(TASK-070): real Cloudinary upload via upload_stream:
+    // TODO(prod): real Cloudinary upload via upload_stream:
     //   cloudinary.uploader.upload_stream(
     //     { folder: `workspaces/${workspaceId}/${rawEmailId}`,
     //       resource_type: 'auto',
@@ -63,13 +63,13 @@ export class AttachmentUploader {
 
   /** Delete all attachments for a workspace (Process A — workspace deletion). */
   async deleteForWorkspace(workspaceId: string): Promise<void> {
-    // TODO(TASK-070): cloudinary.api.delete_resources_by_prefix(`workspaces/${workspaceId}/`)
+    // TODO(prod): cloudinary.api.delete_resources_by_prefix(`workspaces/${workspaceId}/`)
     this.logger.debug(`AttachmentUploader.deleteForWorkspace (stub) — workspace=${workspaceId}`);
   }
 
   /** Delete attachments for a single raw email (retention expiry). */
   async deleteForRawEmail(workspaceId: string, rawEmailId: string): Promise<void> {
-    // TODO(TASK-070): delete_resources_by_prefix(`workspaces/${workspaceId}/${rawEmailId}/`)
+    // TODO(prod): delete_resources_by_prefix(`workspaces/${workspaceId}/${rawEmailId}/`)
     this.logger.debug(`AttachmentUploader.deleteForRawEmail (stub) — workspace=${workspaceId} email=${rawEmailId}`);
   }
 }

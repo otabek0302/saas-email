@@ -42,7 +42,7 @@ export class SyncGateway {
   private readonly subscribers = new Map<string, Set<string>>();
 
   /**
-   * TODO(TASK-072): replace this stub with a real @WebSocketGateway
+   * TODO(prod): replace this stub with a real @WebSocketGateway
    * connecting via @nestjs/platform-fastify + @fastify/websocket.
    * For now, processors call broadcast* methods directly via DI; the
    * EventBus subscriber will then push to subscribed sockets.
@@ -83,7 +83,7 @@ export class SyncGateway {
   private send(accountId: string, _eventName: string, _payload: unknown): void {
     const set = this.subscribers.get(accountId);
     if (!set || set.size === 0) return;
-    // TODO(TASK-072): for each socketId in set → server.to(socketId).emit(eventName, payload)
+    // TODO(prod): for each socketId in set → server.to(socketId).emit(eventName, payload)
     this.logger.debug(`SyncGateway broadcast (stub) account=${accountId} sockets=${set.size}`);
   }
 }

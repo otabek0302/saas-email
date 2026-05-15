@@ -23,7 +23,7 @@ import { verifyAccessToken, jwtConfigFromEnv } from '../identity/jwt.util.js';
  * NOTE: WebSocket route `/ws/sync/:accountId` lives in sync.gateway.ts
  * (TODO TASK-072 — wire @WebSocketGateway adapter).
  *
- * TODO(TASK-070): AuthGuard + workspace membership guard.
+ * TODO(prod): AuthGuard + workspace membership guard.
  */
 @Controller('accounts')
 export class SyncController {

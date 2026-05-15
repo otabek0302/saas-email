@@ -54,7 +54,7 @@ export class SidePanelService {
 
     const edits = await this.repo.listFieldEdits(recordId);
 
-    // TODO(TASK-090): inject SyncPort and call `getRawEmail(record.rawEmailId)`
+    // TODO(prod): inject SyncPort and call `getRawEmail(record.rawEmailId)`
     // returning decrypted preview + attachment metadata. Stubbed for now.
     const sourceEmail = null;
 

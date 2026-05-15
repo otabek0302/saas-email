@@ -143,13 +143,13 @@ export class SyncService implements SyncPort {
 
   async pauseAccount(accountId: string): Promise<void> {
     await this.repo.pauseActiveJobsForAccount(accountId);
-    // TODO(TASK-072): also pause BullMQ queue for this account via job.discard()
+    // TODO(prod): also pause BullMQ queue for this account via job.discard()
     // and matching queue.removeJobs(`bf-${accountId}-*`).
   }
 
   async resumeAccount(accountId: string): Promise<void> {
     await this.repo.resumePausedJobsForAccount(accountId);
-    // TODO(TASK-072): re-enqueue paused jobs into BullMQ.
+    // TODO(prod): re-enqueue paused jobs into BullMQ.
   }
 
   async getRawEmail(id: string): Promise<RawEmailRef | null> {
@@ -226,7 +226,7 @@ export class SyncService implements SyncPort {
       status: 'pending',
       cursor: latest.cursor,
     });
-    // TODO(TASK-070): also push to `sync.incremental` queue once the
+    // TODO(prod): also push to `sync.incremental` queue once the
     // adapter-level delta calls are wired (Agent A in flight).
     return { jobId: job.id };
   }

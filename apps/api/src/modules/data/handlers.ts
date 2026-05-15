@@ -21,9 +21,9 @@ import type { BulkAction } from './bulk.service.js';
  * Route prefix `api` is set globally by main.ts. All routes return the
  * canonical `{ success: true, data }` envelope.
  *
- * TODO(TASK-090): replace header-based auth stubs with the JWT AuthGuard
+ * TODO(prod): replace header-based auth stubs with the JWT AuthGuard
  *   from S1 once it lands. Same TODO applies across all modules.
- * TODO(TASK-091): role guard — Member role gets `restrictToConfirmed=true`.
+ * TODO(prod): role guard — Member role gets `restrictToConfirmed=true`.
  */
 @Controller('inbox/extracted')
 export class InboxExtractedController {
@@ -175,7 +175,7 @@ function clampLimit(n: number): number {
   return Math.min(Math.max(n, 1), 200);
 }
 
-// TODO(TASK-090): replace with proper AuthGuard / TenantGuard.
+// TODO(prod): replace with proper AuthGuard / TenantGuard.
 function readUserId(req: FastifyRequest): string {
   const v = (req.headers['x-user-id'] as string | undefined) ?? '';
   if (!v) throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Authentication required' });

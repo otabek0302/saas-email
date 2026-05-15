@@ -404,7 +404,7 @@ export class ConnectorService implements ConnectorPort {
     return this.initiateOAuth({
       provider: account.provider,
       workspaceId: account.workspaceId,
-      userId: 'unknown', // TODO(TASK-060): pull from auth context
+      userId: 'unknown', // TODO(prod): pull from auth context
       backfillWindowDays: account.backfillWindowDays as BackfillWindow,
       redirectUri,
     });

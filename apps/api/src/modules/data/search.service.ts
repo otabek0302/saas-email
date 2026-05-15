@@ -87,7 +87,7 @@ export class SearchService {
     const byStatus: Record<string, number> = {};
     for (const r of byStatusRows) byStatus[r.status] = r._count._all;
 
-    // TODO(TASK-090): supplier/currency facets via raw query against fields JSONB
+    // TODO(prod): supplier/currency facets via raw query against fields JSONB
     // with `jsonb_path_query_first(fields, '$.supplier')`. Stub returns empty.
     return {
       byStatus,

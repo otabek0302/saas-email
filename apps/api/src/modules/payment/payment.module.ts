@@ -22,7 +22,7 @@ import { paymentLocalProvider, PAYMENT_PORT } from './adapters/local.js';
  *   subscription.trial.started / extended / expiring / expired
  *   subscription.upgraded / canceled
  *
- * TODO(TASK-030) â€” register BullMQ Processor for trial-sweep cron
+ * TODO(prod):€” register BullMQ Processor for trial-sweep cron
  * and dunning cron when @nestjs/bull integration lands.
  */
 @Module({

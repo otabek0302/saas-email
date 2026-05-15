@@ -60,7 +60,7 @@ export class ExtractionService implements ExtractionPort {
   // ─── ExtractionPort surface ──────────────────────────────────────
 
   async enqueue(rawEmailId: string): Promise<{ runId: string }> {
-    // TODO(TASK-081): real call path —
+    // TODO(prod): real call path —
     //   1. Look up workspaceId via SyncPort.getRawEmailMeta(rawEmailId)
     //   2. Look up plan + seatCount via WorkspacePort
     //   3. Look up provider preference (workspace.llmProvider)
@@ -81,7 +81,7 @@ export class ExtractionService implements ExtractionPort {
   }
 
   async reparse(recordId: string): Promise<{ runId: string }> {
-    // TODO(TASK-082): look up prior runId via DataPort.getRecord(recordId).
+    // TODO(prod): look up prior runId via DataPort.getRecord(recordId).
     // Stub uses recordId as the prior runId so the flow compiles end-to-end.
     const provider: PrismaLlmProvider = 'gemini_flash';
     const out = await this.reparseService.createReparseRun({
@@ -140,13 +140,13 @@ export class ExtractionService implements ExtractionPort {
   // ─── Preview + Run (TASK-081) ───────────────────────────────────
 
   async previewRule(input: { ruleId: string; sampleSize: number }) {
-    // TODO(TASK-081): use ConnectorPort + SyncPort to dry-run the rule
+    // TODO(prod): use ConnectorPort + SyncPort to dry-run the rule
     // against the most recent N emails and return matched count + sample.
     return { ruleId: input.ruleId, matched: 0, sample: [] as Array<{ rawEmailId: string }> };
   }
 
   async runRule(input: RunRuleInput): Promise<{ enqueued: number }> {
-    // TODO(TASK-081): expand `input.rawEmailIds` → cap check per id → enqueue.
+    // TODO(prod): expand `input.rawEmailIds` → cap check per id → enqueue.
     //
     // Auto-parse-on-sync (the SYNC_EVENTS.COMPLETED fanout) is owned by
     // AiParseProcessor.onSyncCompleted — separate concern from this

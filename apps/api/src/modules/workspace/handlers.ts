@@ -23,7 +23,7 @@ const updateMemberSchema = z.object({ role: z.enum(WORKSPACE_ROLES) });
 /**
  * Workspace endpoints. All return the `{ success, data }` envelope.
  *
- * Auth + workspace-membership middleware are TODO(TASK-006/021) â€” handlers
+ * Auth + workspace-membership middleware are TODO(prod):€” handlers
  * read `x-user-id` header as a stand-in until S1 IDENTITY ships JWT guards.
  */
 @Controller()

@@ -63,7 +63,7 @@ export class BulkService {
     for (const recordId of input.recordIds) {
       try {
         if (input.action === 'reparse') {
-          // TODO(TASK-092): inject ExtractionPort and call
+          // TODO(prod): inject ExtractionPort and call
           //   `extractionPort.reparse(recordId)`. Until then we just mark
           //   the row as succeeded so the UI completes; the actual
           //   `extraction.record.reparsed` event will fire from S10 once

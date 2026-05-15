@@ -5,7 +5,7 @@ import { Injectable, Logger } from '@nestjs/common';
  *
  * Route: `WS /ws/notifications`.
  *
- * TODO(TASK-040): wire @nestjs/websockets + Fastify-compatible adapter
+ * TODO(prod): wire @nestjs/websockets + Fastify-compatible adapter
  * (e.g. @fastify/websocket). Listen for NOTIFICATION_CREATED in-process
  * events and fan out to authenticated user sockets keyed by userId.
  *
@@ -26,7 +26,7 @@ import { Injectable, Logger } from '@nestjs/common';
 export class NotificationsGateway {
   private readonly logger = new Logger(NotificationsGateway.name);
 
-  // TODO(TASK-040): full implementation
+  // TODO(prod): full WS implementation — see file header.
   // private readonly sockets = new Map<string, Set<WebSocket>>();
   // handleConnection(socket: WebSocket, req: IncomingMessage) { ... }
   // handleDisconnect(socket: WebSocket) { ... }

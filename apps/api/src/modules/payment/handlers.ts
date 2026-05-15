@@ -10,7 +10,7 @@ const checkoutSchema = z.object({
 /**
  * Billing endpoints. All scoped by `x-workspace-id` header which
  * the workspace middleware will populate from JWT + membership check
- * (TODO(TASK-021)). For now read directly from header.
+ * (TODO(prod)). For now read directly from header.
  */
 @Controller('billing')
 export class BillingController {

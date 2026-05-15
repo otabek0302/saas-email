@@ -28,7 +28,7 @@ import { ExtractionService } from './service.js';
  *   POST   /api/extractions/runs/:id/cancel
  *   GET    /api/extractions/rules/:id/runs
  *
- * TODO(TASK-080..082): replace header-based auth with JWT guard.
+ * TODO(prod): replace header-based auth with JWT guard.
  */
 @Controller('extractions/rules')
 export class ExtractionRulesController {

@@ -16,7 +16,7 @@ export class DunningService {
   /**
    * Sweep past_due subscriptions and trigger retry / notify.
    *
-   * TODO(TASK-030) â€” BullMQ Processor with cron expression `0 0,6,12,18 * * *`.
+   * TODO(prod):€” BullMQ Processor with cron expression `0 0,6,12,18 * * *`.
    * Implementation steps:
    *   1. Find subscriptions where status='past_due'
    *   2. Attempt Stripe.invoices.pay() for latest open invoice
@@ -24,7 +24,7 @@ export class DunningService {
    */
   async sweepPastDue(now: Date = new Date()): Promise<{ scanned: number }> {
     this.logger.debug(`[stub] dunning sweep @ ${now.toISOString()}`);
-    // TODO(TASK-030) â€” implement retry logic
+    // TODO(prod):€” implement retry logic
     return { scanned: 0 };
   }
 }

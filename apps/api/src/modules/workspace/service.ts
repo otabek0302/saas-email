@@ -181,7 +181,7 @@ export class WorkspaceService {
         ownerUserId: payload.userId,
       });
     } catch {
-      // TODO(TASK-020) â€” structured logging when logger is wired.
+      // TODO(prod):€” structured logging when logger is wired.
       // Swallow to avoid blocking signup if workspace creation fails.
     }
   }

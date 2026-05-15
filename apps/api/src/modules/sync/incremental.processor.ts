@@ -50,7 +50,7 @@ export class IncrementalProcessor extends WorkerHost implements OnModuleInit {
   /**
    * BullMQ Worker entrypoint for incremental sync.
    *
-   * TODO(TASK-070): replace stub with provider-specific delta loop once
+   * TODO(prod): replace stub with provider-specific delta loop once
    * `gmail.listHistorySince` + `graph.listDelta` adapters are ready.
    */
   async process(job: Job<IncrementalJobData>): Promise<void> {
@@ -76,7 +76,7 @@ export class IncrementalProcessor extends WorkerHost implements OnModuleInit {
       startedAt: new Date(),
     });
 
-    // TODO(TASK-070): real delta call + persistence (see backfill processor pattern).
+    // TODO(prod): real delta call + persistence (see backfill processor pattern).
     await this.syncRepo.updateJob(created.id, {
       status: 'completed',
       completedAt: new Date(),

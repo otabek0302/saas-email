@@ -21,7 +21,7 @@ import { verifyAccessToken, jwtConfigFromEnv } from '../identity/jwt.util.js';
  *
  * Route prefix is added by main.ts (`app.setGlobalPrefix('api')`).
  *
- * TODO(TASK-040): rate-limit guard on POST + use real AuthGuard.
+ * TODO(prod): rate-limit guard on POST + use real AuthGuard.
  */
 @Controller('notifications')
 export class NotificationsController {
