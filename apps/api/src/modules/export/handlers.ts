@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   Post,
   Req,
@@ -69,8 +70,7 @@ export class ExportController {
   async getOne(@Param('id') id: string) {
     const row = await this.export_.get(id);
     if (!row) {
-      // Use canonical 404 shape — Nest will translate
-      throw new UnauthorizedException({ code: 'EXPORT_NOT_FOUND', message: 'Export not found' });
+      throw new NotFoundException({ code: 'EXPORT_NOT_FOUND', message: 'Export not found' });
     }
     return ok(row);
   }
