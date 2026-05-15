@@ -13,7 +13,6 @@
 
 export type { IdentityPort } from './identity.js';
 export type { NotificationPort } from './notification.js';
-export type { AuditPort } from './audit.js';
 export type { PaymentPort, SubscriptionSnapshot } from './payment.js';
 export type { WorkspacePort, WorkspaceSummary, MembershipCheck } from './workspace.js';
 export type { ConnectorPort } from './connector.js';
