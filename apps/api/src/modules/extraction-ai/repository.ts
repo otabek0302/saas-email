@@ -70,13 +70,6 @@ export class ExtractionRepository {
     });
   }
 
-  listRunsForEmail(rawEmailId: string): Promise<ExtractionRun[]> {
-    return this.prisma.extractionRun.findMany({
-      where: { rawEmailId },
-      orderBy: { startedAt: 'desc' },
-    });
-  }
-
   /** Mark a run cancelled if (and only if) it is still queued/running. */
   cancelRun(id: string): Promise<Prisma.BatchPayload> {
     return this.prisma.extractionRun.updateMany({

@@ -8,13 +8,11 @@ import type { LlmProvider } from '@promptlab/types';
 import type {
   ExtractionRun,
   ExtractionRunStatus as PrismaRunStatus,
-  LlmProvider as PrismaLlmProvider,
 } from '@prisma/client';
 import { ExtractionRepository } from './repository.js';
 import { CostCapService } from './cost-cap.service.js';
 import { ReparseService } from './reparse.service.js';
 import { AiParseProcessor } from './ai-parse.processor.js';
-import { GeminiAdapter } from './adapters/gemini.adapter.js';
 
 export interface CreateRuleInput {
   workspaceId: string;
@@ -53,44 +51,10 @@ export class ExtractionService implements ExtractionPort {
     private readonly costCap: CostCapService,
     private readonly reparseService: ReparseService,
     private readonly processor: AiParseProcessor,
-    private readonly gemini: GeminiAdapter,
     private readonly events: EventEmitter2,
   ) {}
 
   // ─── ExtractionPort surface ──────────────────────────────────────
-
-  async enqueue(rawEmailId: string): Promise<{ runId: string }> {
-    // TODO(prod): real call path —
-    //   1. Look up workspaceId via SyncPort.getRawEmailMeta(rawEmailId)
-    //   2. Look up plan + seatCount via WorkspacePort
-    //   3. Look up provider preference (workspace.llmProvider)
-    //   4. assertWithinCap()
-    //   5. createRun({ status: 'queued' })
-    //   6. queue.add('ai-parse', payload)
-    // Stub returns a freshly-created row without dispatch.
-    this.logger.warn(`enqueue stub for raw_email=${rawEmailId}`);
-    const provider: PrismaLlmProvider = 'gemini_flash';
-    const run = await this.repo.createRun({
-      workspaceId: '00000000-0000-0000-0000-000000000000',
-      rawEmailId,
-      provider,
-      modelVersion: this.gemini.meta().promptVersion,
-      status: 'queued',
-    });
-    return { runId: run.id };
-  }
-
-  async reparse(recordId: string): Promise<{ runId: string }> {
-    // TODO(prod): look up prior runId via DataPort.getRecord(recordId).
-    // Stub uses recordId as the prior runId so the flow compiles end-to-end.
-    const provider: PrismaLlmProvider = 'gemini_flash';
-    const out = await this.reparseService.createReparseRun({
-      priorRunId: recordId,
-      provider,
-      modelVersion: this.gemini.meta().promptVersion,
-    });
-    return { runId: out.runId };
-  }
 
   async getRun(id: string): Promise<ExtractionRunSnapshot | null> {
     const row = await this.repo.findRunById(id);

@@ -11,8 +11,6 @@ import { ExtractionService } from '../service.js';
  * is extracted out of the monolith.
  */
 export const localExtractionAdapter = (service: ExtractionService): ExtractionPort => ({
-  enqueue: (rawEmailId) => service.enqueue(rawEmailId),
-  reparse: (recordId) => service.reparse(recordId),
   getRun: (id) => service.getRun(id),
   monthlyCost: (workspaceId) => service.monthlyCost(workspaceId),
 });

@@ -16,8 +16,6 @@ export interface ExtractionRunSnapshot {
 }
 
 export interface ExtractionPort {
-  enqueue(rawEmailId: string): Promise<{ runId: string }>;
-  reparse(recordId: string): Promise<{ runId: string }>;
   getRun(id: string): Promise<ExtractionRunSnapshot | null>;
   monthlyCost(workspaceId: string): Promise<number>;
 }
