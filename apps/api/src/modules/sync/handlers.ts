@@ -24,7 +24,8 @@ import { verifyAccessToken, jwtConfigFromEnv } from '../identity/jwt.util.js';
  * for starting a sync. No WebSocket live updates, no incremental cron —
  * progress is polled via `GET :id/sync` from the web side.
  *
- * TODO(prod): AuthGuard + workspace membership guard.
+ * Auth is handled globally via the onRequest hook (Bearer JWT → x-user-id).
+ * A NestJS-level AuthGuard + workspace membership guard is still pending.
  */
 @Controller('accounts')
 export class SyncController {

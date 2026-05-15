@@ -22,8 +22,8 @@ async function bootstrap() {
   // default JSON parser rejects empty bodies with "Body cannot be
   // empty when content-type is set to 'application/json'", which
   // breaks every POST that doesn't carry a payload (signout, refresh,
-  // resend-verification, 2fa/enroll, etc.). Most browser fetch calls
-  // pin Content-Type: application/json reflexively; tolerating no body
+  // resend-verification, etc.). Most browser fetch calls pin
+  // Content-Type: application/json reflexively; tolerating no body
   // is the simplest cross-cutting fix.
   fastify.addContentTypeParser(
     'application/json',

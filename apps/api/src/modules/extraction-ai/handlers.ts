@@ -28,7 +28,8 @@ import { ExtractionService } from './service.js';
  *   POST   /api/extractions/runs/:id/cancel
  *   GET    /api/extractions/rules/:id/runs
  *
- * TODO(prod): replace header-based auth with JWT guard.
+ * Auth is handled globally via the onRequest hook (Bearer JWT → x-user-id).
+ * A NestJS-level AuthGuard is still pending.
  */
 @Controller('extractions/rules')
 export class ExtractionRulesController {
