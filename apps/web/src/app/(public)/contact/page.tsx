@@ -56,7 +56,6 @@ export default async function ContactPage() {
                 We're a small team based in the EU. Pick the channel that fits — we read every message.
               </p>
             </div>
-            {/* TODO(i18n): CHANNELS cards body copy + address still English. */}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {CHANNELS.map(({ icon: Icon, title, body, href, cta }) => (

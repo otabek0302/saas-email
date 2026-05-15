@@ -79,7 +79,6 @@ export default async function FeaturesPage() {
         primaryCtaLabel="Start free trial"
         secondaryCtaLabel="See pricing"
       />
-      {/* TODO(i18n): deep body copy in ValueProps / FeatureGrid still English. */}
       <ValueProps />
       <FeatureGrid />
       <SocialProof />

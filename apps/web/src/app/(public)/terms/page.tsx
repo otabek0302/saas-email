@@ -75,7 +75,6 @@ export default async function TermsPage() {
           <p className="text-sm text-muted-foreground">
             The contract you accept by creating a PromptLab account or using the service on behalf of an organisation.
           </p>
-          {/* TODO(i18n): SECTIONS body copy still English — legal review pending. */}
           <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-xs">
             <p className="font-medium">⚠ Pending legal review.</p>
             <p className="mt-1 text-muted-foreground">

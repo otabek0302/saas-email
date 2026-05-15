@@ -58,8 +58,6 @@ export default async function SecurityPage() {
             PromptLab is built to never write to your mailbox. The most common email-AI failure mode (an agent that "helpfully" sends a reply) is structurally impossible here — we don't even request the OAuth scopes that would allow it.
           </p>
         </header>
-        {/* TODO(i18n): SecuritySection body + Responsible disclosure section still English. */}
-
         <ComplianceBadges />
 
         <SecuritySection />

@@ -67,7 +67,6 @@ export default async function PrivacyPage() {
           <p className="text-sm text-muted-foreground">
             How PromptLab handles your data — GDPR-aligned retention, your rights, and our sub-processors.
           </p>
-          {/* TODO(i18n): SECTIONS body copy still English — legal review pending. */}
           <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-xs">
             <p className="font-medium">⚠ Pending legal review.</p>
             <p className="mt-1 text-muted-foreground">
