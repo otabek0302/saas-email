@@ -1,12 +1,8 @@
 /**
- * Inbox extracted-records API client (TASK-093 / TASK-094).
+ * Inbox extracted-records API client.
  *
  * Wraps `/inbox/extracted` endpoints (real API controller at
- * `apps/api/src/modules/data/handlers.ts`). Returns typed envelopes. Mock fallback
- * served when `NEXT_PUBLIC_USE_MOCK_INBOX !== 'false'` so the UI is reviewable
- * before the API agent ships TASK-058..TASK-061.
- *
- * TODO(api-handoff): swap mock fallback for real fetch once API confirms.
+ * `apps/api/src/modules/data/handlers.ts`). Returns typed envelopes.
  */
 import type { ApiResponse } from '@promptlab/types';
 import type {
@@ -15,7 +11,6 @@ import type {
   ExtractedRecord,
   PaginatedExtracted,
 } from '../types';
-import { buildMockRecords } from './mock-data';
 
 function resolveApiBase(): string {
   const fromEnv = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -25,13 +20,6 @@ function resolveApiBase(): string {
   }
   return '/api';
 }
-
-// Default to REAL backend. The `/api/inbox/extracted` controller is live
-// (apps/api/src/modules/data/handlers.ts) and verified to honor the
-// Authorization Bearer + X-Workspace-Id headers, returning the envelope
-// `{ success, data: rows[], meta: { total, page, limit } }`. Set
-// NEXT_PUBLIC_USE_MOCK_INBOX=true to opt back into the offline fixtures.
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_INBOX === 'true';
 
 const WS_COOKIE = 'promptlab_workspace_id';
 function readWorkspaceCookie(): string | null {
@@ -102,24 +90,22 @@ async function request<T>(
 /**
  * Flatten the API's `{id, status, fields:{...14 fields}, confidence, createdAt}`
  * envelope into the web's flat `ExtractedRecord` shape (with all 14 fields at
- * the top level). Provides safe defaults for fields the API doesn't return
- * (attachments, source_email, account_label) so the row renders without
- * crashing.
+ * the top level). Provides safe defaults for fields the API doesn't return.
  */
-function flattenApiRecord(api: any): ExtractedRecord {
+function flattenApiRecord(api: Record<string, unknown>): ExtractedRecord {
   const fields = (api?.fields ?? {}) as Record<string, unknown>;
   const createdAt =
     typeof api?.createdAt === 'string'
       ? api.createdAt
       : api?.createdAt instanceof Date
-        ? api.createdAt.toISOString()
+        ? (api.createdAt as Date).toISOString()
         : new Date().toISOString();
   return {
-    id: api?.id ?? '',
+    id: (api?.id as string) ?? '',
     account_id: (fields['account_id'] as string) ?? '',
     account_label: (fields['account_label'] as string) ?? '',
     source_email: {
-      message_id: (fields['message_id'] as string) ?? api?.rawEmailId ?? '',
+      message_id: (fields['message_id'] as string) ?? (api?.rawEmailId as string) ?? '',
       subject: (fields['subject'] as string) ?? '',
       from: (fields['from'] as string) ?? '',
       to: (fields['to'] as string[]) ?? [],
@@ -130,9 +116,8 @@ function flattenApiRecord(api: any): ExtractedRecord {
     created_at: createdAt,
     updated_at: createdAt,
     llm_provider: (fields['llm_provider'] as string) ?? 'gemini_flash',
-    status: (api?.status ?? 'needs-review') as ExtractedRecord['status'],
-    date_received:
-      (fields['date_received'] as string) ?? createdAt,
+    status: ((api?.status as string) ?? 'needs-review') as ExtractedRecord['status'],
+    date_received: (fields['date_received'] as string) ?? createdAt,
     supplier: (fields['supplier'] as string) ?? '',
     product_or_sku:
       (fields['product_or_sku'] as string | undefined) ??
@@ -142,29 +127,24 @@ function flattenApiRecord(api: any): ExtractedRecord {
     unit_price: (fields['unit_price'] as number) ?? null,
     total: (fields['total'] as number) ?? null,
     currency: (fields['currency'] as string) ?? '',
-    delivery_type: (fields['delivery_type'] as any) ?? null,
+    delivery_type: (fields['delivery_type'] as ExtractedRecord['delivery_type']) ?? null,
     lead_time: (fields['lead_time'] as string) ?? '',
     payment_terms: (fields['payment_terms'] as string) ?? '',
-    payment_method: (fields['payment_method'] as any) ?? null,
+    payment_method: (fields['payment_method'] as ExtractedRecord['payment_method']) ?? null,
     attachments: (fields['attachments'] as ExtractedRecord['attachments']) ?? [],
-    confidence: (api?.confidence ?? {}) as Record<string, number>,
+    confidence: ((api?.confidence ?? {}) as Record<string, number>),
   } as ExtractedRecord;
 }
 
 export async function listExtracted(
   filters: ExtractedFilters,
 ): Promise<PaginatedExtracted> {
-  if (USE_MOCK) {
-    return buildMockRecords(filters);
-  }
-  // API returns `{ success, data: rows[], meta: { total, page, limit } }`.
-  // The row envelope ({fields, confidence}) is flattened on the client.
   const { data, meta } = await request<unknown[]>(
     `/inbox/extracted?${buildQuery(filters)}`,
   );
   const rows = Array.isArray(data) ? data : [];
   return {
-    records: rows.map(flattenApiRecord),
+    records: rows.map((r) => flattenApiRecord(r as Record<string, unknown>)),
     total: meta?.total ?? rows.length,
     page: meta?.page ?? filters.page ?? 1,
     limit: meta?.limit ?? filters.limit ?? 50,
@@ -172,36 +152,26 @@ export async function listExtracted(
 }
 
 export async function getExtractedById(id: string): Promise<ExtractedRecord> {
-  if (USE_MOCK) {
-    const { records } = await buildMockRecords({});
-    const found = records.find((r) => r.id === id);
-    if (!found) {
-      throw new Error(`Record ${id} not found`);
-    }
-    return found;
-  }
-  // API returns `{ record, sourceEmail, editHistory }` envelope. Flatten into
-  // the web's ExtractedRecord shape and merge sourceEmail when present.
   const { data } = await request<{
-    record: any;
-    sourceEmail: any | null;
+    record: Record<string, unknown>;
+    sourceEmail: Record<string, unknown> | null;
     editHistory: unknown[];
   }>(`/inbox/extracted/${id}`);
-  const base = flattenApiRecord(data?.record);
+  const base = flattenApiRecord(data?.record ?? {});
   if (data?.sourceEmail) {
     return {
       ...base,
       source_email: {
-        message_id: data.sourceEmail.id ?? base.source_email.message_id,
-        subject: data.sourceEmail.subject ?? '',
-        from: data.sourceEmail.fromEmail ?? '',
+        message_id: (data.sourceEmail['id'] as string) ?? base.source_email.message_id,
+        subject: (data.sourceEmail['subject'] as string) ?? '',
+        from: (data.sourceEmail['fromEmail'] as string) ?? '',
         to: base.source_email.to,
         received_at:
-          (data.sourceEmail.receivedAt as string) ?? base.source_email.received_at,
+          (data.sourceEmail['receivedAt'] as string) ?? base.source_email.received_at,
         body_html: null,
-        body_text: data.sourceEmail.bodyPreview ?? null,
+        body_text: (data.sourceEmail['bodyPreview'] as string) ?? null,
       },
-      attachments: data.sourceEmail.attachments ?? base.attachments,
+      attachments: (data.sourceEmail['attachments'] as ExtractedRecord['attachments']) ?? base.attachments,
     };
   }
   return base;
@@ -211,11 +181,6 @@ export async function updateExtracted(
   id: string,
   patch: Partial<ExtractedRecord>,
 ): Promise<ExtractedRecord> {
-  if (USE_MOCK) {
-    const current = await getExtractedById(id);
-    return { ...current, ...patch, updated_at: new Date().toISOString() };
-  }
-  // API expects `{ patch: {...} }` — see `handlers.ts` patchFields.
   const { data } = await request<{ fields: Partial<ExtractedRecord> }>(
     `/inbox/extracted/${id}/fields`,
     {
@@ -223,8 +188,6 @@ export async function updateExtracted(
       body: JSON.stringify({ patch }),
     },
   );
-  // Merge server-confirmed fields back over the cached record. Caller will
-  // refetch the full record after invalidation.
   const current = await getExtractedById(id);
   return { ...current, ...data.fields } as ExtractedRecord;
 }
@@ -233,10 +196,6 @@ export async function bulkAction(
   ids: string[],
   action: BulkAction,
 ): Promise<{ updated: number }> {
-  if (USE_MOCK) {
-    return { updated: ids.length };
-  }
-  // API expects `{ recordIds, action }` (see data/handlers.ts BulkBody).
   const { data } = await request<{ updated: number }>(`/inbox/extracted/bulk`, {
     method: 'POST',
     body: JSON.stringify({ recordIds: ids, action }),

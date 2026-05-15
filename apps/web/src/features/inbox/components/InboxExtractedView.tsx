@@ -3,15 +3,13 @@
 /**
  * InboxExtractedView — top-level client component for /inbox/extracted.
  *
- * Composes filters, selection, bulk toolbar, the 14-column table,
- * live WS updates, and the side-panel detail Sheet. Owns selection
- * state (rows are addressed by id).
+ * Composes filters, selection, bulk toolbar, the 14-column table, and the
+ * side-panel detail Sheet. Owns selection state (rows are addressed by id).
  */
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useExtractedRecords } from '../hooks/use-extracted-records';
-import { useLiveRecords } from '../hooks/use-live-records';
 import { useSidePanel } from '../hooks/use-side-panel';
 import { bulkAction } from '../api/client';
 import type { BulkAction } from '../types';
@@ -20,7 +18,6 @@ import { FilterBar } from './FilterBar';
 import { FilterChips } from './FilterChips';
 import { BulkToolbar } from './BulkToolbar';
 import { EmptyState } from './EmptyState';
-import { LiveToast } from './LiveToast';
 import { RecordDetailSheet } from './RecordDetailSheet';
 
 interface InboxExtractedViewProps {
@@ -54,7 +51,6 @@ export function InboxExtractedView({
     [setFilters, totalPages],
   );
 
-  const { flashIds, clearFlash, lastReceivedId } = useLiveRecords();
   const { selectedId, open: openPanel, close: closePanel } = useSidePanel();
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -113,8 +109,6 @@ export function InboxExtractedView({
       if (anyFilter) {
         return <EmptyState variant="filtered" onClearFilters={resetFilters} />;
       }
-      // No filters + no records → assume not-yet-connected; TODO(api-handoff):
-      // hit /v1/accounts to disambiguate "no-mailbox" vs "no-records".
       return <EmptyState variant="no-mailbox" />;
     }
     return null;
@@ -159,12 +153,12 @@ export function InboxExtractedView({
           <ExtractedTable
             records={records}
             selectedIds={selectedIds}
-            flashIds={flashIds}
+            flashIds={new Set()}
             isLoading={isLoading}
             onToggleSelect={toggleSelect}
             onToggleSelectAll={toggleSelectAll}
             onOpenRow={openPanel}
-            onClearFlash={clearFlash}
+            onClearFlash={() => undefined}
           />
           {total > limit ? (
             <nav
@@ -194,7 +188,7 @@ export function InboxExtractedView({
                   disabled={page <= 1}
                   aria-label="Previous page"
                 >
-                  ← Previous
+                  Previous
                 </button>
                 <span className="font-mono text-xs">
                   Page {page} / {totalPages}
@@ -206,7 +200,7 @@ export function InboxExtractedView({
                   disabled={page >= totalPages}
                   aria-label="Next page"
                 >
-                  Next →
+                  Next
                 </button>
               </div>
             </nav>
@@ -215,10 +209,6 @@ export function InboxExtractedView({
       )}
 
       <RecordDetailSheet recordId={selectedId} onClose={closePanel} />
-      <LiveToast
-        lastReceivedId={lastReceivedId}
-        onJumpToTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      />
     </div>
   );
 }

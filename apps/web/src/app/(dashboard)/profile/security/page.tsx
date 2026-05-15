@@ -1,28 +1,22 @@
 'use client';
 
 /**
- * Security — 2FA enroll/regen + active sessions placeholder + sign-out-everywhere.
+ * Security — active sessions sign-out.
  *
- * Reuses TwoFactorOverview for the 2FA surface. There is currently no
- * `listSessions` endpoint on the auth client; we expose a "Sign out of all
- * devices" CTA backed by `useSignout()` (the same mutation `/auth/signout`),
- * which the backend treats as a global revocation per security policy.
+ * 2FA was over-spec and has been removed. This page now only exposes a
+ * "Sign out of all devices" CTA backed by `useSignout()` which the backend
+ * treats as a global revocation.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { TwoFactorOverview } from '@/features/auth/components/TwoFactorOverview';
-import { useSession } from '@/features/auth/hooks/use-session';
 import { useSignout } from '@/features/auth/hooks/use-auth';
 
 export default function ProfileSecurityPage() {
-  const session = useSession();
   const router = useRouter();
   const signout = useSignout();
   const [signoutError, setSignoutError] = React.useState<string | null>(null);
-
-  if (!session.user) return null;
 
   async function handleSignOutEverywhere() {
     setSignoutError(null);
@@ -36,17 +30,7 @@ export default function ProfileSecurityPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">Two-factor authentication</h2>
-          <p className="text-sm text-muted-foreground">
-            Add a second verification step to your sign-in.
-          </p>
-        </div>
-        <TwoFactorOverview user={session.user} />
-      </section>
-
-      <section className="flex flex-col gap-3 border-t border-border pt-6">
+      <section className="flex flex-col gap-3">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Active sessions</h2>
           <p className="text-sm text-muted-foreground">

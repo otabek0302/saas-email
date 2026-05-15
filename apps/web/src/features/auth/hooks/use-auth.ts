@@ -22,7 +22,6 @@ import {
   type SigninTotpRequired,
   type SignupInput,
   type SignupResponse,
-  type TotpChallengeInput,
   type VerifyEmailResponse,
 } from '@/features/auth/api/client';
 import { clearTokens } from '@/features/auth/api/token-store';
@@ -60,44 +59,6 @@ export function useVerifyEmail() {
 export function useResendVerification() {
   return useMutation<{ sent: boolean }, Error, string>({
     mutationFn: (email) => authApi.resendVerification(email),
-  });
-}
-
-export function useTotpChallenge() {
-  return useMutation<SigninSuccess, Error, TotpChallengeInput>({
-    mutationFn: (input) => authApi.totpChallenge(input),
-  });
-}
-
-export function useTotpEnrollStart() {
-  return useMutation({
-    mutationFn: () => authApi.totpEnrollStart(),
-  });
-}
-
-export function useTotpEnrollConfirm() {
-  const qc = useQueryClient();
-  return useMutation<{ enabled: boolean }, Error, string>({
-    mutationFn: (code) => authApi.totpEnrollConfirm(code),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['auth', 'me'] });
-    },
-  });
-}
-
-export function useTotpDisable() {
-  const qc = useQueryClient();
-  return useMutation<{ disabled: boolean }, Error, { password: string; code: string }>({
-    mutationFn: ({ password, code }) => authApi.totpDisable(password, code),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['auth', 'me'] });
-    },
-  });
-}
-
-export function useBackupCodesRegenerate() {
-  return useMutation({
-    mutationFn: () => authApi.backupCodesRegenerate(),
   });
 }
 
